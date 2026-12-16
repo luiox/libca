@@ -19,7 +19,7 @@ xmake ≥ 2.8.3，包定义来自 [luiox-repo](https://github.com/luiox/luiox-re
 
 ```lua
 add_repositories("luiox-repo https://github.com/luiox/luiox-repo.git")
-add_requires("libca 0.0.13")   -- 默认链接除 test 外全部模块
+add_requires("libca 0.0.17")   -- 默认链接除 test 外全部模块
 
 target("app")
     set_kind("binary")
@@ -30,7 +30,7 @@ target("app")
 只链子集（依赖闭包自动补全，拼错直接报错）：
 
 ```lua
-add_requires("libca 0.0.13", {configs = {modules = "core,str,json"}})
+add_requires("libca 0.0.17", {configs = {modules = "core,str,json"}})
 ```
 
 ### 代码
