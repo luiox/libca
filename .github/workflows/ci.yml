@@ -71,8 +71,15 @@ jobs:
       # 版本必须钉死（与本地实测同版）：Doxyfile 的 WARN_* 档随版本增减标签，
       # 老版本会把不认识的标签报成告警，WARN_AS_ERROR 下直接变红。
       - name: Install Doxygen (pinned 1.18.0)
+        env:
+          # doxygen.nl 走 Cloudflare，GitHub runner 上间歇性返回 403/挑战页，
+          # curl -f 抓不到错误，tar 才炸。改从 GitHub release 拿同名同尺寸资产，
+          # 并钉死 sha256：内容不对在下载步就红，不会拖到解压。
+          DOX_URL: https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0.linux.bin.tar.gz
+          DOX_SHA256: 14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90
         run: |
-          curl -fsSL https://www.doxygen.nl/files/doxygen-1.18.0.linux.bin.tar.gz -o /tmp/dox.tar.gz
+          curl -fsSL --retry 3 --retry-delay 2 "$DOX_URL" -o /tmp/dox.tar.gz
+          echo "$DOX_SHA256  /tmp/dox.tar.gz" | sha256sum -c -
           mkdir -p "$HOME/doxygen"
           tar xzf /tmp/dox.tar.gz -C "$HOME/doxygen" --strip-components=1
           test -x "$HOME/doxygen/bin/doxygen"
