@@ -308,6 +308,43 @@ UDP 保留消息边界，因此不能实现面向连续字节流的 ``Reader`` /
 - 移动后对象为空，继续操作返回 ``InvalidInput``。
 - Windows Winsock 初始化由模块内部按进程执行一次，调用方不需要手工调用 ``WSAStartup()``。
 
+.. _net-design-event-poller:
+
+EventPoller
+------------
+
+``event_poller.hpp`` 提供跨平台 socket readiness 轮询器，是事件循环的地基（reactor 的 poll 部分）；它不提供回调、定时器或任务队列。
+
+.. code-block:: cpp
+
+   enum class PollInterest : u8 { None, Read, Write };       // 可组合
+   enum class PollEvents : u8 { None, Readable, Writable, Error, Hangup, Invalid };
+
+   struct PollEvent { RawSocket socket; PollEvents events; };
+
+   class EventPoller
+   {
+   public:
+       static io::IoResult<EventPoller> create();
+       io::IoResult<void> add(RawSocket socket, PollInterest interest);
+       io::IoResult<void> modify(RawSocket socket, PollInterest interest);
+       io::IoResult<void> remove(RawSocket socket);
+       io::IoResult<std::vector<PollEvent>> wait(
+           std::optional<std::chrono::milliseconds> timeout);
+       usize size() const noexcept;
+       bool  contains(RawSocket socket) const noexcept;
+   };
+
+- Windows 用 ``WSAPoll``，POSIX 用 ``poll()``。两者都返回 ``revents`` 位掩码，实现统一映射到 ``PollEvents``（``POLLRDNORM``/``POLLIN`` → Readable，``POLLWRNORM``/``POLLOUT`` → Writable，``POLLERR``/``POLLHUP``/``POLLNVAL`` → Error/Hangup/Invalid）。
+- ``wait()`` 只报告就绪状态，**不做读写**；调用方拿到事件后在非阻塞 socket 上自行 accept / read / write。
+- 不持有 socket 所有权，也不改变其非阻塞状态：注册的 ``RawSocket`` 必须保持有效且非阻塞，直到 ``remove()``。在 poller 存活期间关闭已注册 socket 前必须先 ``remove()``，否则 ``wait()`` 可能报告 ``Invalid``/``Error``（POSIX ``POLLNVAL``）。
+- ``timeout`` 为 ``nullopt`` 表示无限等待，``0`` 表示一次非阻塞轮询；超时返回空列表而不是错误。POSIX 被信号打断返回 ``Interrupted``。
+- 空表 ``wait()`` 不调用系统 ``poll``（Windows ``WSAPoll`` 对空表返回 ``WSAEINVAL``），按 timeout sleep 后返回空列表，保持跨平台一致。
+- 注册表是线性 ``std::vector``：几百连接时足够；未做 epoll/IOCP 的 O(1) 就绪队列，也没有边沿/水平触发模式选项（就是水平触发）。
+- 错误：``add`` 无效 socket/interest → ``InvalidInput``，重复 → ``AlreadyExists``；``modify``/``remove`` 未注册 → ``NotFound``。
+- ``wait()`` 是阻塞调用，不做线程安全承诺：并发 add/modify/remove 需要调用方加锁。不拥有 socket，析构不会关闭它们。
+- 新代码的定位：``net/README.md`` 早先说"首版不包含异步事件循环"——这里补的是**轮询器原语**，不是完整 reactor；设计取舍的上位判断（何时需要事件循环、用在哪）仍沿用 roadmap 的按需原则。
+
 测试策略
 ---------
 
@@ -324,6 +361,9 @@ UDP 保留消息边界，因此不能实现面向连续字节流的 ``Reader`` /
 - DNS 缓存用注入计数 resolver 与假时钟验证命中、过期、LRU 淘汰、负项不缓存和并发
   smoke（总截止 5 秒），不做真实外网 DNS 的硬依赖断言（保留宽松可跳过的 smoke）。
 - TlsStream：内存自环真实握手（见 :ref:`net-design-tls`），单测不起网络。
+- EventPoller：loopback 真实监听/连接验证 accept 就绪、写数据后可读、``modify`` 切 Write 后
+  可写、对端 shutdown 后报告可读/挂断、0 超时不阻塞；以及 add/modify/remove 的
+  ``InvalidInput``/``AlreadyExists``/``NotFound`` 错误分支（``unittest/event_poller_test.cpp``）。
 - Windows 本地测试和 Linux Core CI 使用同一套 Google Test。CI 另有独立 job
   "build & test HTTP (linux, OpenSSL 3)" 作为 TLS/HTTPS 回归兜底。
 
