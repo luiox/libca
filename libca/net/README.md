@@ -56,6 +56,21 @@ socket.set_read_timeout(std::chrono::milliseconds(200));
 
 清除 timeout 传 `std::nullopt`。非阻塞暂时不可完成时返回 `WouldBlock`；POSIX 读写 timeout 到期内核也可能报告为 `WouldBlock`，跨平台代码应同时处理 `WouldBlock` 和 `TimedOut`。 hostname 版本的连接 timeout 从 DNS 解析完成后开始计时，并由所有候选地址共享。
 
+## EventPoller 就绪轮询
+
+```cpp
+auto poller = ca::net::EventPoller::create().unwrap();
+poller.add(stream.native_socket(), ca::net::PollInterest::Read);
+auto events = poller.wait(std::chrono::milliseconds(100)).unwrap();
+for (const auto& e : events) {
+    if (e.is_readable()) { /* accept / read：socket 应设为非阻塞 */ }
+}
+```
+
+`EventPoller` 是跨平台 readiness 轮询器（Windows `WSAPoll` / POSIX `poll()`）：
+`wait()` 只报告就绪状态，不读写、不持有 socket、不改变其非阻塞状态。
+注册前先 `set_nonblocking(true)`，注销后再关闭 socket。设计见 `doc:net-design-event-poller`。
+
 ## UDP
 
 ```cpp

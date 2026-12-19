@@ -7,6 +7,15 @@
 - 每个条目注明影响范围（libca / libca.em / 构建 / 全局）与升级注意事项
 - 不兼容变更必须在合并前补充条目（见 README说明）
 
+## [Unreleased]
+
+### libca
+
+- **[net]** 新增 `EventPoller`：跨平台 socket readiness 轮询器（Windows `WSAPoll` / POSIX `poll()`），
+  `add`/`modify`/`remove`/`wait` 加 `PollInterest`/`PollEvents`/`PollEvent`，支持超时与 0 超时非阻塞轮询；
+  不持有 socket、不做读写，是事件驱动循环（reactor）的 poll 地基。纯新增 API，无破坏性变更。
+  （详见 `doc/net-design.rst` 的 EventPoller 一节。）
+
 ## [0.0.17] - 2026-12-16
 
 ### libca
