@@ -113,8 +113,8 @@ libca 模块地图
      - 职责
      - 规格
    * - net
-     - 同步网络基础设施：socket/TCP/UDP、DNS 与缓存、``TlsStream``\ （with_openssl 门控）
-     - :ref:`net-design`\（错误模型 :ref:`net-design-error-model`\、DNS 缓存 :ref:`net-design-dns-cache`\、TLS :ref:`net-design-tls`\）
+     - 同步网络基础设施：socket/TCP/UDP、DNS 与缓存、``TlsStream``\ （with_openssl 门控）、``EventPoller`` 就绪轮询
+     - :ref:`net-design`\（错误模型 :ref:`net-design-error-model`\、DNS 缓存 :ref:`net-design-dns-cache`\、TLS :ref:`net-design-tls`\、就绪轮询 :ref:`net-design-event-poller`\）
    * - http
      - HTTP 报文层与 client/server，建立在 net/io 之上
      - :ref:`http-design`\（framing 安全 :ref:`http-design-framing`\）

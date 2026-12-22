@@ -25,7 +25,7 @@
 /// 功能裁切（构建期裁掉选项组）通过条件注册自然实现：未注册的名字走 UnknownOption
 /// 路径 fail-closed，help 由剩余选项自动生成。
 ///
-/// 设计与取舍详见 `libca/opt/doc/opt设计文档.md`。
+/// 设计与取舍详见 doc:opt-design。
 namespace ca::opt {
 
 /// @brief 选项取值类型。

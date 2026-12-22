@@ -70,7 +70,7 @@ API 即文档：所有公开接口都有 Doxygen 头注释，查头文件即得�
 | **csv / ini** | CSV / INI 读写 |
 | **fs** | 文件与路径（封装 std::filesystem） |
 | **io** | Reader/Writer 抽象、buffer 与 native stream |
-| **net / http** | Socket/DNS（带 TTL 缓存，可注入解析器）/TCP/UDP/TLS 适配层/SockUtil；HTTP client/server（可选 OpenSSL，可选共享连接池与 DNS 缓存） |
+| **net / http** | Socket/DNS（带 TTL 缓存，可注入解析器）/TCP/UDP/TLS 适配层/SockUtil/EventPoller 就绪轮询；HTTP client/server（可选 OpenSSL，可选共享连接池与 DNS 缓存） |
 | **thread** | 结构化并发及定时调度，含 ThreadPool、ScheduledExecutor、StopToken、BoundedQueue、Timer、EventBus、MessageLoop |
 | **process** | 子进程控制 + IPC（管道/共享内存/信号量/消息队列/无内核对象共享内存环 ShmRingQueue） |
 | **crypto** | SHA-1/2/3、MD5、HMAC/HKDF/PBKDF2、CRC、base64/base32；AES（ECB/CBC/CTR，内置实现 + 可选 OpenSSL/CNG 后端） |
@@ -89,6 +89,14 @@ API 即文档：所有公开接口都有 Doxygen 头注释，查头文件即得�
 - YAML 配置子集只接受单文档，遇到锚点或别名时会报错。
 - XML 配置子集接受 XML 声明，遇到 DOCTYPE / DTD 或其他处理指令（PI）时会报错。
 
+## 非目标
+
+- **Fiber / 栈式协程**：异步路线为 `MessageLoop` → `EventPoller` / event loop（按需）→ C++20 协程壳，不做隐式 fiber。
+- **ORM 代码生成**：C++17 无反射，数据库封装按需手写映射。
+- **自写 TLS / 内置 ICU**：TLS 只做成熟后端适配层；编码用内置 WHATWG 表自给，不引入 ICU。
+- **RSA / DES / RC4 新用途**：需要 RSA 时走 OpenSSL 后端。
+- **零拷贝 Buffer 新抽象 / util 大杂烩模块**：杂件按落位原则归现有模块。
+
 ## 构建（本仓库开发）
 
 ```bash
@@ -99,6 +107,10 @@ xmake test -g libca/test
 ```
 
 模块库 target 在 `libca` 组，单测在 `libca/test` 组（另有 `libca/benchmark`、`libca/perf`，默认不构建）。`libca_<模块>_unittest` 等 test target 只在 `--with_tests=y` 时定义；经 xrepo 包消费时包定义强制关闭测试，不向下游导出任何 test target、也不拉 gtest，与下游工程的同名 target 无冲突。
+
+## 参与贡献
+
+贡献流程、本地构建与文档门禁见 [CONTRIBUTING.md](CONTRIBUTING.md)，编码规范见 [CODING_STYLE.md](CODING_STYLE.md)。
 
 ## License
 

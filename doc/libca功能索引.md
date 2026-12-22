@@ -35,7 +35,7 @@
 - Minidump：Windows 崩溃转储落盘（dbghelp），非 Windows 平台返回不支持。
 
 设计文档：
-- `libca/core/doc/core设计文档.md`
+- `doc/core-design.rst`
 
 ## str
 
@@ -71,7 +71,7 @@ UTF-8 字符串与所有权模型模块。
 - `detect_bom` / `strip_bom`：UTF BOM 检测与剥离（UTF-8/16/32，最长匹配优先）。
 
 设计文档：
-- `libca/str/doc/str设计文档.md`
+- `doc/str-design.rst`
 
 ## fs
 
@@ -93,7 +93,7 @@ UTF-8 字符串与所有权模型模块。
 - `FsError`：文件操作错误码与可读文本转换。
 
 设计文档：
-- `libca/fs/doc/fs设计文档.md`
+- `doc/fs-design.rst`
 
 ## io
 
@@ -119,7 +119,7 @@ UTF-8 字符串与所有权模型模块。
 - `NativeStream`：基于原生 handle/fd 的 Reader、Writer 和 Seek 实现。
 
 设计与使用文档：
-- `libca/io/doc/io设计文档.md`
+- `doc/io-design.rst`
 - `libca/io/README.md`（快速示例）
 
 ## ini
@@ -143,7 +143,7 @@ INI 配置读写模块，保格式（读改写时保留人工注释、空行和�
 - 选项：`allow_global_keys`、`hash_comment`/`semicolon_comment`、 `on_duplicate_section`/`on_duplicate_key`（`KeepLast`/`Error`）、 `inline_comment_strict_whitespace`；Writer 的 `line_ending`。
 
 设计与使用文档：
-- `libca/ini/doc/ini设计文档.md`
+- `doc/ini-design.rst`
 - `libca/ini/README.md`（快速示例）
 
 ## csv
@@ -167,7 +167,7 @@ CSV 表格读写模块（RFC 4180）。采用 **Arena 架构**：`CsvDocument` �
 - DSV 预设：Reader/Writer 选项均提供 `csv()` / `tsv()` / `delimited(char)` 快捷构造。
 
 设计与使用文档：
-- `libca/csv/doc/csv设计文档.md`
+- `doc/csv-design.rst`
 - `libca/csv/README.md`（快速示例）
 
 ## json
@@ -200,7 +200,7 @@ JSON 读写模块，提供 SAX（事件流）与 DOM（树）两种形态。采�
 - 宽松选项：尾随逗号、`//` 与 `/* */` 注释（默认严格 RFC 8259）。
 
 设计与使用文档：
-- `libca/json/doc/json设计文档.md`
+- `doc/json-design.rst`
 - `libca/json/README.md`（快速示例）
 
 ## toml
@@ -227,8 +227,7 @@ TOML 1.0 读写模块（DOM 形态）。采用 **Arena 架构**：DOM 节点存 
 - 整数超 i64 报错（与 TOML 严格语义一致，不降级 float）；重复 key / 重复 table header / parent-after-child 表头全部报错。允许 UTF-8 BOM。
 
 设计与使用文档：
-- `libca/toml/doc/toml设计文档.md`
-- `libca/toml/doc/dev_plan.md`（开发接力文档，含 Arena 架构设计动机）
+- `doc/toml-design.rst`
 - `libca/toml/README.md`（快速示例）
 
 ## yaml
@@ -253,7 +252,7 @@ YAML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - 标量溢出退化为 String（core schema 语义，不像 toml 报错）。锚点/别名/标签/多文档/复杂键/ 合并键/显式缩进指示符/`%` 指令全部报错。
 
 设计与使用文档：
-- `libca/yaml/doc/yaml设计文档.md`
+- `doc/yaml-design.rst`
 - `libca/yaml/README.md`（快速示例）
 
 ## xml
@@ -278,7 +277,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - 多根、闭合标签不匹配、重复属性、未知实体、DOCTYPE/DTD、非声明 PI 全部报错。
 
 设计与使用文档：
-- `libca/xml/doc/xml设计文档.md`
+- `doc/xml-design.rst`
 - `libca/xml/README.md`（快速示例）
 
 ## net
@@ -296,6 +295,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - `<libca/net/socket_error.hpp>`
 - `<libca/net/sock_util.hpp>`
 - `<libca/net/tls_stream.hpp>`
+- `<libca/net/event_poller.hpp>`
 
 功能：
 - `IpAddress` / `SocketAddress`：IPv4、IPv6、端口、flow info 和 scope id 值类型。
@@ -307,9 +307,10 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - `SocketError`：原生 socket 错误码归一化（WSA/errno 双路），可桥接 `IoErrorKind`。
 - `sock_util`：`get_local_ip`（UDP connect 探路由，离线回落 loopback）、 `set_tcp_keepalive`、`interface_list`（本机接口与地址枚举）。
 - `TlsStream`：TLS 适配层（可选 OpenSSL，`with_openssl` 开关；未启用时为 stub）。 memory-BIO 包装任意 `io::Reader`/`io::Writer`，明文侧实现 Reader/Writer；证书校验与主机名验证默认开启、SNI 默认 = host、最低 TLS 1.2、错误分类可判别。 TLS 协议本身永远不内置，只做成熟后端适配。
+- `EventPoller`：跨平台 socket readiness 轮询器（Windows `WSAPoll` / POSIX `poll()`），`add`/`modify`/`remove`/`wait` 与 `PollInterest`/`PollEvents`/`PollEvent`，支持超时与 0 超时非阻塞轮询；不持有 socket、不做读写，是事件驱动循环（reactor）的 poll 地基。
 
 设计与使用文档：
-- `libca/net/doc/net设计文档.md`
+- `doc/net-design.rst`
 - `libca/net/README.md`（快速示例）
 
 ## http
@@ -343,7 +344,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - 严格拒绝 CL/TE 冲突、冲突 Content-Length、裸 LF、obs-fold、重复 Host 和超限报文。
 
 设计与使用文档：
-- `libca/http/doc/http设计文档.md`
+- `doc/http-design.rst`
 - `libca/http/README.md`（快速示例）
 
 ## crypto
@@ -384,7 +385,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - AES（ECB/CBC/CTR，128/192/256）：`AesBackend` 后端选择（Builtin/OpenSsl/Cng/Auto）。 Builtin 为参考实现、任何构建可用但不承诺常量时间；防时序攻击场景显式选 OpenSSL/CNG。**AES-GCM 仅外部后端提供**（内置请求返回 `UNSUPPORTED_ALGORITHM`）。
 
 设计文档：
-- `libca/crypto/doc/crypto设计文档.md`
+- `doc/crypto-design.rst`
 
 ## time
 
@@ -430,7 +431,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - `LruCache<K, V>`：容量淘汰缓存，get 提升热度，带命中/淘汰统计与 on_evict 回调。
 
 设计文档：
-- `libca/collection/doc/collection设计文档.md`
+- `doc/collection-design.rst`
 
 ## thread
 
@@ -485,7 +486,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - `ipc::ShmRingQueue`：无内核对象的共享内存环形队列（128B 头 + 环形槽位），写者活性经心跳 + 出生时间戳判定、支持代际接管（写者崩溃后可恢复），适合高频小消息同机通信；与 `MessageQueue` 并存不互替。
 
 相关文档：
-- `libca/process/doc/process设计文档.md`
+- `doc/process-design.rst`
 
 ## config
 
@@ -504,7 +505,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - `Config::visit`：遍历全部已注册配置项（快照，锁外渲染）。
 
 相关文档：
-- `libca/config/doc/config设计文档.md`
+- `doc/config-design.rst`
 
 ## opt
 
@@ -521,7 +522,7 @@ XML **配置子集**读写模块（DOM 形态）。手写解析器、零第三�
 - help 分组渲染 / 自定义 usage / `Parser::root()` 元数据只读访问
 
 相关文档：
-- `libca/opt/doc/opt设计文档.md`
+- `doc/opt-design.rst`
 
 ## env
 
@@ -580,7 +581,8 @@ UUID v4 生成与校验（不做 v1/v3/v5）。底层随机源复用系统 CSPRN
 - `GzipReader` / `GzipWriter`：流式 gzip（RFC 1952 头部逐 flag 解析）。
 - CRC32 等校验和。
 
-设计文档：本模块暂无，API 以头文件 Doxygen 注释为准。
+设计文档：
+- `doc/zip-design.rst`
 
 ## resources
 
@@ -596,6 +598,9 @@ UUID v4 生成与校验（不做 v1/v3/v5）。底层随机源复用系统 CSPRN
 - 字节经 `ca::core::ByteSlice` 暴露，纯内存视图，无写盘接口。
 - constexpr 方案单文件上限 1 MiB，更大文件待 obj 嵌入方案。
 
+设计文档：
+- `doc/resources-design.rst`
+
 ## i18n
 
 嵌入式 CLI 消息国际化（header-only）。配套构建 rule `libca.i18n.embed-lang` 从 `translations/*.lang`（UTF-8 properties 风格）生成 constexpr 头嵌入二进制。
@@ -610,6 +615,9 @@ UUID v4 生成与校验（不做 v1/v3/v5）。底层随机源复用系统 CSPRN
 - `tr(key)`：当前语言 → zh_CN → key 原样的回退查询（渐进迁移友好）。
 - `trf(key, args)`：`{0}` `{1}` 占位符格式化（可乱序/重复），返回 `Utf8String`。
 - 构建期校验：key 命名约定与 zh_CN 超集（其他语言缺 key 会报错）。
+
+设计文档：
+- `doc/i18n-design.rst`
 
 ## test
 
@@ -645,7 +653,7 @@ UUID v4 生成与校验（不做 v1/v3/v5）。底层随机源复用系统 CSPRN
 - `SimpleLogBackend`：控制台（彩色）/ 文件输出的零依赖同步后端。
 
 设计文档：
-- `libca/log/doc/log设计文档.md`
+- `doc/log-design.rst`
 
 ## 暂未作为主线使用的代码
 

@@ -5,12 +5,11 @@
 - `libca/`：C++17 桌面端基础设施（Rust 语义对齐的现代 C++ 标准库补充）
 - 嵌入式 MCU 组件（`em_` 系列，原 `libca.em/`）已拆分至独立仓库 <https://github.com/luiox/libca-em>，其编码规则与源码包接入契约见该仓库
 
-## 规则优先级与编码规范
+## 规范入口
 
-规则优先级：**`prompt/` > 用户指令 > `doc/`**。
-
-- libca 系列 (C++)：遵守 `prompt/code_rule.md`（唯一权威）
-- 命名/风格（全库）：函数/变量 `snake_case`、类型 `CamelCase`、常量 `UPPER_SNAKE`、全局变量 `g_` 前缀；4 空格缩进、K&R 花括号、单行最长 120；注释用中文（英文技术术语不翻译）。`.clang-format` 是格式化工具，与规则文件冲突时以规则文件为准。
+- 编码规范（命名、格式、注释、测试）：[CODING_STYLE.md](CODING_STYLE.md)，唯一权威，与 `.clang-format` 冲突时以它为准
+- 贡献流程（构建、测试、文档门禁、分支与 PR）：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 冲突时的优先级：**用户指令 > CODING_STYLE.md / CONTRIBUTING.md > `doc/`**
 
 ## 仓库结构
 
@@ -47,10 +46,11 @@ L3  业务 / 上层
 | 构建 | `xmake` |
 | C++ 全量测试 | `xmake test -g libca/test` |
 | 单个 C++ 测试 | `xmake run libca_<模块>_unittest` |
+| 文档引用门禁 | `python doc/check_refs.py .` |
 
 ## Git 与 PR 工作流
 
-- 禁止直接推 `main`；功能分支用 `feat/xxx`、`fix/xxx`，提交信息带范围前缀（`[libca]` / `[global]`）
+- 禁止直接推 `main`；功能分支用 `feat/xxx`、`fix/xxx`、`docs/xxx`、`chore/xxx`，提交信息带范围前缀（`[libca]` / `[libca.<模块>]` / `[global]`）；完整约定见 `CONTRIBUTING.md`
 - 合入 main 多为 squash/rebase：合并后远端分支通常被删除，本地分支的提交 hash 不会出现在 main（`git cherry`/patch-id 对不上是正常的，不代表未合并）
 - 清理本地分支前先用 `gh` 确认：`gh pr list --head <branch> --state merged` 或 `gh pr view <PR>`。PR 已合并、或远端分支仍存在（可恢复）才删除：`git branch -D <branch>`
 - 判断 squash 后是否真的合入，看内容：对应类/文件是否在 main、`git diff origin/main <branch>` 是否为空或只增不减
@@ -59,6 +59,7 @@ L3  业务 / 上层
 
 - 头文件 Doxygen 注释是 API 使用方式的唯一事实来源；`doc/` 只记录设计与取舍，不维护接口清单
 - 不兼容变更需在 README / CHANGELOG / 模块文档中通知下游
+- 代码/测试/构建脚本引用设计规格时用 `doc:<label>`，先写进对应 `<mod>-design.rst` 再从代码引用
 
 ## 文档规范
 
@@ -67,8 +68,8 @@ L3  业务 / 上层
 | 载体 | 层 | 写什么 | 谁能引用它 |
 |---|---|---|---|
 | `///` Doxygen | 微观 | 单个符号的契约：参数、返回、失败模式、不变量；单模块的背景/定位（`@defgroup` 组注） | 随代码移动 |
-| `doc/*.rst`（仓库级 + 各模块 doc/） | 宏观 | 跨模块设计、模块思想、类型组织与重要取舍 | 代码/测试/构建脚本 |
-| `*.md` | 人 + AI 方向 | README、AGENTS、路线图、方案规划等流程文档 | 只有人和 AI 读 |
+| `doc/*.rst` | 宏观 | 跨模块设计、模块思想、类型组织与重要取舍 | 代码/测试/构建脚本 |
+| `*.md` | 人 + AI 方向 | README、AGENTS、CONTRIBUTING、CODING_STYLE、路线图、方案规划等流程文档 | 只有人和 AI 读 |
 
 理由：markdown 撑不住代码耦合的规格，无 label、无校验引用面，代码改动后引用静默腐烂。RST 白送可校验的引用面，规范才谈得上执行。
 

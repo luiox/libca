@@ -93,7 +93,7 @@ CNG 的 CTR 限制
 性能数据
 ^^^^^^^^
 
-``libca/crypto/perf/crypto_perf.cpp``\ （target ``libca_crypto_perf``，``libs/perf`` 组，默认不构建）输出 AES-256-CTR / CBC 加密吞吐。方法：4 MiB 数据，热身 2 轮后测 5 轮取中位数，FNV-1a checksum 防死代码消除。
+``libca/crypto/perf/crypto_perf.cpp``\ （target ``libca_crypto_perf``，``libca/perf`` 组，默认不构建）输出 AES-256-CTR / CBC 加密吞吐。方法：4 MiB 数据，热身 2 轮后测 5 轮取中位数，FNV-1a checksum 防死代码消除。
 
 本机参考值（Windows 11 x64 / MSVC release / openssl 3.x，多次运行有波动）：
 

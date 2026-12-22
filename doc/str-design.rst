@@ -167,7 +167,7 @@ GBK 等中文遗留码页是 Windows 概念，新库不打算为它引入跨平�
 
 上面"基于 ICU 或平台原生 API"的结论被推翻：ICU 太重，平台 API 行为随系统漂移
 （裁剪 glibc 缺 GBK gconv 模块直接 ``UNIMPLEMENTED``；Windows 代码页随区域设置变）。
-实际方案是\ **零依赖内置**\ （见 ``doc/加密与编码内置化方案.md``），``CharsetConverter``
+实际方案是\ **零依赖内置**\ ，``CharsetConverter``
 实现改为三级查找：
 
 .. code-block:: text
