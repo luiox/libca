@@ -130,8 +130,8 @@ libca 模块地图
      - 职责
      - 规格
    * - crypto
-     - 哈希/HMAC/KDF/编码、AES 多后端（内置参考实现 + OpenSSL/CNG）
-     - :ref:`crypto-design`\（后端选择 :ref:`crypto-design-backend`\、安全边界 :ref:`crypto-design-security-boundary`\）
+     - 哈希/HMAC/KDF/编码、AES 多后端（内置参考实现 + OpenSSL/CNG）、Poly1305/ChaCha20-Poly1305、X25519/Ed25519
+     - :ref:`crypto-design`\（后端选择 :ref:`crypto-design-backend`\、内置 AEAD :ref:`crypto-design-chacha20-poly1305`\、X25519 :ref:`crypto-design-x25519`\、Ed25519 :ref:`crypto-design-ed25519`\、安全边界 :ref:`crypto-design-security-boundary`\）
    * - random
      - 随机源两层：系统安全随机与可复现引擎；上游逐位收敛契约
      - :ref:`random-design`\（收敛契约 :ref:`random-design-canonical`\）
