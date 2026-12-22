@@ -4,7 +4,7 @@
 // @date 2026/09/15
 //
 // 本头文件是 str 模块内部实现，不对外导出；对外一律走 CharsetConverter 门面。
-// 三级查找结构（见 doc/加密与编码内置化方案.md §一）：
+// 三级查找结构（见 doc:str-design-charset-builtin）：
 //   内置实现（Tier 1 纯算法 / Tier 2 表驱动）→ iconv 回落（Tier 3）→ UNSUPPORTED。
 // 所有函数错误语义统一：非法输入序列返回 INVALID_ARGUMENT，绝不静默替换字节。
 //

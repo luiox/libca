@@ -22,7 +22,7 @@ libca_net 设计文档
 
    libca_core <- libca_io <- libca_net
 
-首版不包含 TLS、HTTP、WebSocket、异步 reactor 或事件循环。TLS 应作为独立扩展模块，通过包装 ``TcpStream`` 并实现 ``Reader`` / ``Writer`` 接入，不能把证书、握手和加密状态塞进基础 socket API。
+TLS 不进入基础 socket API：它作为 ``with_openssl`` 门控的 ``TlsStream`` 适配层，包装任意 ``io::Reader`` / ``io::Writer`` 接入（见 :ref:`net-design-tls`）。HTTP、WebSocket 与完整异步 reactor 不属于本模块；``EventPoller`` 只提供就绪轮询原语，不是自带调度循环的 reactor（见 :ref:`net-design-event-poller`）。
 
 .. _net-design-error-model:
 
@@ -343,7 +343,7 @@ EventPoller
 - 注册表是线性 ``std::vector``：几百连接时足够；未做 epoll/IOCP 的 O(1) 就绪队列，也没有边沿/水平触发模式选项（就是水平触发）。
 - 错误：``add`` 无效 socket/interest → ``InvalidInput``，重复 → ``AlreadyExists``；``modify``/``remove`` 未注册 → ``NotFound``。
 - ``wait()`` 是阻塞调用，不做线程安全承诺：并发 add/modify/remove 需要调用方加锁。不拥有 socket，析构不会关闭它们。
-- 新代码的定位：``net/README.md`` 早先说"首版不包含异步事件循环"——这里补的是**轮询器原语**，不是完整 reactor；设计取舍的上位判断（何时需要事件循环、用在哪）仍沿用 roadmap 的按需原则。
+- 新代码的定位：``EventPoller`` 只是**轮询器原语**，不是完整 reactor；完整 event loop（IOCP 等后端与统一 reactor）仍按需演进，见 ``README.md`` 的「非目标」。
 
 测试策略
 ---------
