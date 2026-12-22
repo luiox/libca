@@ -2,7 +2,7 @@
 
 > 来源：https://toml.io/en/v1.0.0 （Published 2021-01-11）
 > 存档目的：实现 `libca/toml` 的权威语法依据，避免每次联网。
-> 实现向摘要见 `dev_plan.md` 第 2 章；本文是规范原文。
+> 实现向摘要见 `doc/toml-design.rst`；本文是规范原文。
 
 Tom's Obvious, Minimal Language. By Tom Preston-Werner, Pradyun Gedam, et al.
 
