@@ -30,9 +30,8 @@ CODE_SUFFIXES = {".hpp", ".cpp", ".h", ".c", ".lua", ".sh", ".py", ".inc"}
 
 # 流程文档：仓库级、稳定、允许被代码注释点名，但只校验存在性。
 # 各模块 doc/ 下的存量设计 md 属待转写工作，暂列白名单（按 .name 豁免）。
-PROCESS_DOCS = {"README.md", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md", "dev_plan.md",
-                "SECURITY.md", "CONTRIBUTING.md", "功能索引.md", "加密与编码内置化方案.md",
-                "后续工作路线图.md"}
+PROCESS_DOCS = {"README.md", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md",
+                "SECURITY.md", "CONTRIBUTING.md", "功能索引.md", "加密与编码内置化方案.md"}
 # 跨仓出处的 prose 标记：命中则该行的 .md 提及不参与存在性校验。
 UPSTREAM_MARKERS = ("libjbc", "libjzip", "mjbase", "libca-em", "luiox", "私有仓", "私仓")
 

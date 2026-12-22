@@ -89,6 +89,14 @@ API 即文档：所有公开接口都有 Doxygen 头注释，查头文件即得�
 - YAML 配置子集只接受单文档，遇到锚点或别名时会报错。
 - XML 配置子集接受 XML 声明，遇到 DOCTYPE / DTD 或其他处理指令（PI）时会报错。
 
+## 非目标
+
+- **Fiber / 栈式协程**：异步路线为 `MessageLoop` → `EventPoller` / event loop（按需）→ C++20 协程壳，不做隐式 fiber。
+- **ORM 代码生成**：C++17 无反射，数据库封装按需手写映射。
+- **自写 TLS / 内置 ICU**：TLS 只做成熟后端适配层；编码用内置 WHATWG 表自给，不引入 ICU。
+- **RSA / DES / RC4 新用途**：需要 RSA 时走 OpenSSL 后端。
+- **零拷贝 Buffer 新抽象 / util 大杂烩模块**：杂件按落位原则归现有模块。
+
 ## 构建（本仓库开发）
 
 ```bash
