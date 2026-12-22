@@ -7,10 +7,11 @@
    ``.. _<label>:`` 声明；同理 ``:ref:``/``:doc:`` 目标在 RST 侧自检
    （label 唯一 + doc 文件在册）。
 2. 代码面出现的 ``doc/...rst`` 路径必须存在。
-3. 代码面不得引用设计内容形态的 ``.md``。白名单只有流程文档（README/
-   CHANGELOG/AGENTS/CLAUDE/dev_plan 及各模块 doc/ 下尚未转写的存量设计
-   md，转写工作逐个摘除）；跨仓出处必须带仓名标记（libjbc / libjzip /
-   mjbase / luiox / 私有仓），带标记即视为 prose，不做存在性校验。
+3. 代码面不得引用设计内容形态的 ``.md``。白名单只有仓库级流程文档
+   （见 ``PROCESS_DOCS``）；模块内 ``doc/`` 下的存量设计 md 已转写完毕，
+   不再豁免（上游规范存档如 ``libca/toml/doc/toml_spec_v1.0.0.md`` 也不得
+   由代码引用）。跨仓出处必须带仓名标记（libjbc / libjzip / mjbase /
+   luiox / 私有仓），带标记即视为 prose，不做存在性校验。
 4. RST 里``X`` 头注指向微观层：``X`` 必须是某个 ``@defgroup`` 组名或某个
    头文件名。宏观规格不许指向不存在的组注释，那一半内容就失踪了。
 
@@ -29,7 +30,7 @@ CODE_ROOTS = ("libca", "tests", "xmake.lua")
 CODE_SUFFIXES = {".hpp", ".cpp", ".h", ".c", ".lua", ".sh", ".py", ".inc"}
 
 # 流程文档：仓库级、稳定、允许被代码注释点名，但只校验存在性。
-# 各模块 doc/ 下的存量设计 md 属待转写工作，暂列白名单（按 .name 豁免）。
+# 模块内 doc/ 下的存量设计 md 已转写完毕，不再按路径豁免；新增流程文档需显式入列。
 PROCESS_DOCS = {"README.md", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md",
                 "SECURITY.md", "CONTRIBUTING.md", "功能索引.md", "加密与编码内置化方案.md"}
 # 跨仓出处的 prose 标记：命中则该行的 .md 提及不参与存在性校验。
@@ -184,7 +185,7 @@ def check(root: Path):
                     problems.append(f"{rel}:{lineno}: 文档路径不存在 {m.group(0)}")
             for m in MD_MENTION.finditer(line):
                 name = Path(m.group(0)).name
-                if name in PROCESS_DOCS or (m.group(0).find("/") != -1 and name.endswith(".md") and "/doc/" in m.group(0).replace("\\", "/")):
+                if name in PROCESS_DOCS:
                     continue
                 if any(marker in line for marker in UPSTREAM_MARKERS):
                     continue
