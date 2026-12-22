@@ -22,9 +22,10 @@ crypto 依赖 ``libca_core``，主要复用 ``ByteSlice``、``Bytes``、``Result
 - 编码：``base64.hpp``、``hex.hpp``。
 - 校验：``crc.hpp``。
 - 摘要：``md5.hpp``、``sha1.hpp``、``sha256.hpp``、``sha3.h``。
-- 认证：``hmac.hpp``。
+- 认证：``hmac.hpp``、``poly1305.hpp``。
 - 随机数：``random.hpp``。
-- 流加密：``rc4.hpp``、``chacha20.hpp``。
+- 流加密与 AEAD：``rc4.hpp``、``chacha20.hpp``、``chacha20_poly1305.hpp``。
+- 公钥原语：``x25519.hpp``、``ed25519.hpp``。
 - 分组加密：``aes.hpp``\ （内置参考实现 + 多后端分发）、``des.hpp``\ （纯内置单实现）。
 - 聚合入口：``crypto.hpp``。
 
@@ -39,10 +40,10 @@ crypto 依赖 ``libca_core``，主要复用 ``ByteSlice``、``Bytes``、``Result
 
 摘要和编码的纯计算函数在输入有效且不依赖系统资源时直接返回值。
 
-AES 部分扩展了三个错误语义：
+AEAD 与后端部分扩展了三个错误语义：
 
 - ``UNSUPPORTED_ALGORITHM``：显式指定的后端在当前编译配置下不可用（如 ``with_openssl=n`` 时选 ``OpenSsl``），或所选能力不提供该后端路径（如 GCM 走 ``Builtin``）。
-- ``AUTHENTICATION_FAILED``：AEAD（AES-GCM）解密时认证标签校验失败。
+- ``AUTHENTICATION_FAILED``：AEAD（AES-GCM / ChaCha20-Poly1305）解密时认证标签校验失败。
 - ``BACKEND_FAILED``：参数合法的前提下，OpenSSL/CNG 系统调用失败。
 
 字节接口
@@ -150,6 +151,59 @@ JCE 的 ``DESKeySpec`` 只读取 8 字节原始密钥，**不调整奇偶位、�
 
 DES 56 位有效密钥强度早已不足，本原语仅供 legacy 协议与混淆场景兼容，不用于新安全设计；PKCS#5 填充校验只保证协议正确性，不具备认证能力（安全场景用 AES-GCM）。
 
+.. _crypto-design-chacha20-poly1305:
+
+Poly1305 与 ChaCha20-Poly1305：内置 AEAD
+----------------------------------------
+
+``poly1305.hpp`` 提供 RFC 8439 §2.5 的一次性消息认证码：32 字节密钥分为 16 字节 r（按规范钳位）与 16 字节 s，26-bit limb 实现，``POLY1305_TAG_SIZE`` 为 16 字节。密钥只能使用一次，重复使用会破坏认证强度。
+
+``chacha20_poly1305.hpp`` 在现有 ChaCha20 之上构造 RFC 8439 §2.8 AEAD，不引入外部依赖：
+
+- 一次性密钥为 ``chacha20_block(key, 0, nonce)`` 的前 32 字节；
+- 密文为 ``chacha20_xor(key, 1, nonce, plaintext)``\ （counter 从 1 起，counter 0 留给 Poly1305 密钥）；
+- Poly1305 输入按 ``AAD || pad16(AAD) || ciphertext || pad16(ciphertext) || LE64(AAD 长度) || LE64(密文长度)`` 组成；
+- 解密先在常量时间内比较标签（``constant_time_eq``），不一致返回 ``AUTHENTICATION_FAILED`` 且不产出明文；长度非法返回 ``INVALID_ARGUMENT``。
+
+接口口径与 AES-GCM 对齐：nonce 固定 12 字节、tag 固定 16 字节、密文与标签分离返回（``ChaCha20Poly1305Result``）。这是本模块的默认内置认证加密路径；AES-GCM 仍只走 OpenSSL/CNG 后端。nonce 唯一性与密钥生命周期由调用方负责，同一 key+nonce 下重复加密既泄露明文异或关系也会破坏 Poly1305 安全前提。
+
+测试覆盖 RFC 8439 §2.5.2 Poly1305 向量、§2.8.2 AEAD 向量、16/17/32/64 字节整块边界的独立参考实现向量，以及空明文/空 AAD、篡改标签/密文/AAD、非整块长度回环与非法长度错误路径。
+
+.. _crypto-design-x25519:
+
+X25519：Curve25519 标量乘法与共享密钥
+--------------------------------------
+
+``x25519.hpp`` 实现 RFC 7748 §5 的 X25519(k, u)：
+
+- ``x25519_scalarmult``：标量按钳位规则清零低 3 位、清零末字节最高位并置位次高位；u 坐标屏蔽最高位，非规范值按模 p 处理；返回 32 字节结果，不做全零拒绝。
+- ``x25519_public_key``：固定 u=9（基点）由 32 字节私钥派生公钥。
+- ``x25519_shared_secret``：标量乘法后以按位或常量时间检查全零结果；小阶点输入产生全零时返回 ``INVALID_ARGUMENT``。参数长度非法统一返回 ``INVALID_ARGUMENT``。
+
+X25519 与 Ed25519 共用内部头 ``detail/curve25519.hpp`` 的 GF(2^255-19) 域算术：16 个 16-bit limb 表示，只用 64-bit 整数中间量、不依赖 ``__int128``，MSVC/GCC 与后续平移到 em_crypto 的 C99 实现均可用。Montgomery ladder 固定 255 轮并使用条件交换，不按秘密标量位分支；敏感中间量在返回前清零。
+
+测试覆盖 RFC 7748 §5.2 两组单次向量、1000 轮迭代向量与 §6.1 Diffie-Hellman 示例（双方公钥与共享密钥），并验证 u 最高位屏蔽、全零共享密钥拒绝与非法长度错误路径。
+
+.. _crypto-design-ed25519:
+
+Ed25519：确定性签名与验签
+--------------------------
+
+``ed25519.hpp`` 按 RFC 8032 实现 Ed25519，依赖模块内 SHA-512 与共享的 Curve25519 域算术：
+
+- ``ed25519_public_key(seed)``：32 字节私钥种子生成 32 字节公钥；
+- ``ed25519_sign(seed, message)``：以 SHA-512(seed) 前 32 字节钳位为标量 a、后 32 字节为前缀，计算 r = SHA-512(prefix || message) mod L，输出 64 字节 R||S；签名确定性，不需要随机源；
+- ``ed25519_verify(public_key, message, signature)``：成功返回 ``Ok(true/false)``；长度非法返回 ``Err(INVALID_ARGUMENT)``。公钥不能解码为曲线点时返回 ``Ok(false)``。
+
+安全口径：
+
+- 验签先检查 S < L，拒绝非规范 S（防签名延展性）；
+- 公钥编码必须满足 y < p（重打包后与输入低 255 位逐字节一致），否则按验签失败处理；
+- 点运算使用扩展坐标与固定轮次标量乘法，签名的标量派生与中心化模 L 约减均不按私钥位分支；私钥派生、前缀、临时标量与中间敏感值在返回前清零；
+- 只提供 RFC 8032 单次签名/验签原语，不包含密钥存储、证书或协议级抗重放/域分离。
+
+测试覆盖 RFC 8032 §7.1 TEST 1~3 官方向量、篡改消息/签名/公钥拒绝、S+L 非规范签名拒绝、y=p 非规范公钥编码拒绝以及非法长度错误路径。
+
 .. _crypto-design-security-boundary:
 
 安全边界
@@ -157,11 +211,13 @@ DES 56 位有效密钥强度早已不足，本原语仅供 legacy 协议与混�
 
 本模块不是完整安全协议库。它只提供基础原语：
 
-- 不负责密钥派生、nonce 管理、认证加密组合或协议握手。
+- 不负责密钥管理、nonce 唯一性保障、协议握手或消息域分离；HKDF/PBKDF2、X25519、AEAD 与签名需要调用方按协议组合。
 - RC4 保留给兼容和混淆用途，不建议用于安全通信。
-- ChaCha20 当前是裸流加密能力，调用方必须保证 key/nonce/counter 使用策略正确。
-- AES 的 ECB/CBC/CTR 均为原始模式，无填充、无认证；需要认证加密用 AES-GCM（外部后端）或自行组合 MAC。
+- ChaCha20 是裸流加密能力，调用方必须保证 key/nonce/counter 使用策略正确；需要认证加密时优先用内置 ChaCha20-Poly1305，也可选 AES-GCM（外部后端）。
+- Poly1305 密钥为一次性 key，不得复用；ChaCha20-Poly1305 同一 key+nonce 不得加密两条消息。
+- AES 的 ECB/CBC/CTR 均为原始模式，无填充、无认证；需要认证加密用 AES-GCM（外部后端）或内置 ChaCha20-Poly1305。
 - DES 为 legacy 兼容原语（56 位有效密钥，强度不足），仅用于旧协议与混淆场景；按设计不校验弱密钥（对齐 JCE ``DESKeySpec`` 语义）。
+- X25519 / Ed25519 提供密钥交换与签名原语，不完成公钥认证、抗重放或完整传输协议；私钥种子与共享密钥的生命周期由调用方管理。
 
 新人阅读顺序
 ------------
@@ -170,5 +226,7 @@ DES 56 位有效密钥强度早已不足，本原语仅供 legacy 协议与混�
 2. ``crypto_util.hpp``、``hex.hpp``、``base64.hpp``：理解字节/文本转换风格。
 3. ``sha256.hpp``、``hmac.hpp``：理解常用摘要和认证入口。
 4. ``rc4.hpp``、``chacha20.hpp``：理解流加密接口和测试向量。
-5. ``aes.hpp``：理解"同一签名、多后端分发"的组织方式与后端可用性边界。
-6. ``des.hpp``：理解"单实现 + JCE 逐位对齐"的兼容原语取舍。
+5. ``poly1305.hpp``、``chacha20_poly1305.hpp``：理解内置认证加密组合。
+6. ``x25519.hpp``、``ed25519.hpp`` 与 ``detail/curve25519.hpp``：理解可移植域算术与公钥原语。
+7. ``aes.hpp``：理解"同一签名、多后端分发"的组织方式与后端可用性边界。
+8. ``des.hpp``：理解"单实现 + JCE 逐位对齐"的兼容原语取舍。

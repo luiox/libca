@@ -15,6 +15,12 @@
   `add`/`modify`/`remove`/`wait` 加 `PollInterest`/`PollEvents`/`PollEvent`，支持超时与 0 超时非阻塞轮询；
   不持有 socket、不做读写，是事件驱动循环（reactor）的 poll 地基。纯新增 API，无破坏性变更。
   （详见 `doc/net-design.rst` 的 EventPoller 一节。）
+- **[crypto]** 补齐加密 P2/P3 内置原语（无新增依赖，纯新增 API）：
+  - `poly1305.hpp`：Poly1305 一次性 MAC（RFC 8439 §2.5）；
+  - `chacha20_poly1305.hpp`：ChaCha20-Poly1305 AEAD（RFC 8439 §2.8，12B nonce / 16B tag，解密先常量时间验签）；
+  - `x25519.hpp`：X25519 标量乘法、公钥派生与共享密钥（RFC 7748，共享密钥拒绝全零）；
+  - `ed25519.hpp`：Ed25519 公钥派生、确定性签名与验签（RFC 8032，验签拒绝 S >= L 与非规范公钥编码）。
+  Curve25519 域算术为可移植 16-limb 实现（不依赖 `__int128`）。详见 `doc/crypto-design.rst`。
 
 ## [0.0.17] - 2026-12-16
 
