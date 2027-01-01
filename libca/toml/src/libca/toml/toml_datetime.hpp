@@ -13,10 +13,10 @@ namespace ca::toml {
 
 /// @brief TOML datetime 的 4 种变体。
 enum class TomlDatetimeKind {
-    OffsetDatetime,  ///< 日期 + 时间 + 时区。
-    LocalDateTime,   ///< 日期 + 时间，无时区。
-    LocalDate,       ///< 仅日期。
-    LocalTime        ///< 仅时间。
+    OffsetDatetime,   ///< 日期 + 时间 + 时区。
+    LocalDateTime,    ///< 日期 + 时间，无时区。
+    LocalDate,        ///< 仅日期。
+    LocalTime         ///< 仅时间。
 };
 
 /// @brief TOML datetime 数据。
@@ -51,4 +51,4 @@ struct TomlDatetime {
     ca::i16 tz_minutes = 0;
 };
 
-}  // namespace ca::toml
+}   // namespace ca::toml

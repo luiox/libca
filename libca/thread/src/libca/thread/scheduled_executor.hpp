@@ -81,10 +81,10 @@ public:
             auto       prepared = details::prepare_task(std::forward<Function>(function), source.token());
             auto       accepted = enqueue(std::move(prepared.task),
                                           {},
-                                          std::move(source),
-                                          deadline,
-                                          std::chrono::milliseconds::zero(),
-                                          RepeatMode::Once);
+                                    std::move(source),
+                                    deadline,
+                                    std::chrono::milliseconds::zero(),
+                                    RepeatMode::Once);
             if (accepted.is_err())
                 return ca::core::Err(accepted.unwrap_err());
             return ca::core::Ok(ScheduledTask<Result>{std::move(accepted).unwrap(), std::move(prepared.future)});
@@ -147,11 +147,11 @@ private:
     class Impl;
     explicit ScheduledExecutor(std::unique_ptr<Impl> impl) noexcept;
     static ca::core::StatusResult<Clock::time_point> deadline_after(std::chrono::milliseconds delay);
-    ca::core::StatusResult<ScheduledHandle> enqueue(details::PoolTask                       task,
-                                                    std::function<void(std::exception_ptr)> fail, StopSource source,
-                                                    Clock::time_point deadline, std::chrono::milliseconds period,
-                                                    RepeatMode mode);
-    void                                    finish_noexcept() noexcept;
+    ca::core::StatusResult<ScheduledHandle>          enqueue(details::PoolTask                       task,
+                                                             std::function<void(std::exception_ptr)> fail, StopSource source,
+                                                             Clock::time_point deadline, std::chrono::milliseconds period,
+                                                             RepeatMode mode);
+    void                                             finish_noexcept() noexcept;
 
     template<typename Function, typename Callable = std::decay_t<Function>>
     ca::core::StatusResult<ScheduledTask<void>> schedule_repeating(std::chrono::milliseconds delay,

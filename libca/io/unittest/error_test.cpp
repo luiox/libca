@@ -14,8 +14,7 @@
 namespace ca::io::test {
 namespace {
 
-TEST(IoErrorTest, SyntheticErrorPreservesKindAndHasNoNativeCode)
-{
+TEST(IoErrorTest, SyntheticErrorPreservesKindAndHasNoNativeCode) {
     auto error = IoError::from_kind(IoErrorKind::UnexpectedEof, "missing header");
 
     EXPECT_EQ(error.kind(), IoErrorKind::UnexpectedEof);
@@ -25,8 +24,7 @@ TEST(IoErrorTest, SyntheticErrorPreservesKindAndHasNoNativeCode)
     EXPECT_EQ(error.to_status().code(), ca::core::StatusCode::DATA_LOSS);
 }
 
-TEST(IoErrorTest, NativeErrorPreservesCodeAndMapsKind)
-{
+TEST(IoErrorTest, NativeErrorPreservesCodeAndMapsKind) {
 #if defined(_WIN32)
     constexpr i64 native_code = ERROR_FILE_NOT_FOUND;
 #else
@@ -40,15 +38,13 @@ TEST(IoErrorTest, NativeErrorPreservesCodeAndMapsKind)
     EXPECT_EQ(error.to_status().code(), ca::core::StatusCode::NOT_FOUND);
 }
 
-TEST(IoErrorTest, KindNamesAreStable)
-{
+TEST(IoErrorTest, KindNamesAreStable) {
     EXPECT_STREQ(io_error_kind_name(IoErrorKind::WouldBlock), "WouldBlock");
     EXPECT_STREQ(io_error_kind_name(IoErrorKind::BrokenPipe), "BrokenPipe");
     EXPECT_STREQ(io_error_kind_name(IoErrorKind::Other), "Other");
 }
 
-TEST(IoErrorTest, WouldBlockNativeCodeMapsAcrossPlatforms)
-{
+TEST(IoErrorTest, WouldBlockNativeCodeMapsAcrossPlatforms) {
 #if defined(_WIN32)
     constexpr i64 native_code = WSAEWOULDBLOCK;
 #else

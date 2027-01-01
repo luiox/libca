@@ -25,20 +25,20 @@ class Utf8StringPooledPtr;
 class Utf8Twine {
 public:
     // ---- 叶子构造（隐式，让 "a" + ref 这类表达式成立）----
-    Utf8Twine() noexcept;                          // 空
-    Utf8Twine(const char* cstr) noexcept;          // C 字面量
-    Utf8Twine(const Utf8StringRef& ref) noexcept;  // 视图（PooledPtr/ZUtf8StringRef 经隐式转换走这里）
-    Utf8Twine(const Utf8String& s) noexcept;       // 取其视图
+    Utf8Twine() noexcept;                           // 空
+    Utf8Twine(const char* cstr) noexcept;           // C 字面量
+    Utf8Twine(const Utf8StringRef& ref) noexcept;   // 视图（PooledPtr/ZUtf8StringRef 经隐式转换走这里）
+    Utf8Twine(const Utf8String& s) noexcept;        // 取其视图
 
     // ---- 拼接 ----
     Utf8Twine concat(const Utf8Twine& rhs) const noexcept;
 
     // ---- 查询 ----
-    bool is_empty() const noexcept;
-    usize byte_length() const noexcept;            // 各片段字节和（O(片段数)）
+    bool  is_empty() const noexcept;
+    usize byte_length() const noexcept;   // 各片段字节和（O(片段数)）
 
     // ---- 一次性产出 ----
-    Utf8String          to_string() const;                 // 独立拥有者
+    Utf8String          to_string() const;                           // 独立拥有者
     Utf8StringRef       materialize(Utf8StringArena& arena) const;   // intern 进 arena
     Utf8StringPooledPtr materialize(Utf8StringPool& pool) const;     // intern 进 pool
 
@@ -53,9 +53,9 @@ private:
     Kind  lhsKind_ = Kind::Empty;
     Kind  rhsKind_ = Kind::Empty;
 
-    Utf8Twine(const Utf8Twine& l, const Utf8Twine& r) noexcept;  // 二元拼接节点
-    void append_to(Utf8StringBuilder& b) const;                  // 递归展开到 builder
-    void append_child(Utf8StringBuilder& b, const Child& c, Kind k) const;
+    Utf8Twine(const Utf8Twine& l, const Utf8Twine& r) noexcept;   // 二元拼接节点
+    void  append_to(Utf8StringBuilder& b) const;                  // 递归展开到 builder
+    void  append_child(Utf8StringBuilder& b, const Child& c, Kind k) const;
     usize child_bytes(const Child& c, Kind k) const noexcept;
 };
 
@@ -64,4 +64,4 @@ inline Utf8Twine operator+(const Utf8Twine& l, const Utf8Twine& r) noexcept {
     return l.concat(r);
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

@@ -14,19 +14,16 @@
 namespace ca::log::test {
 namespace {
 
-class RegistryGuard
-{
+class RegistryGuard {
 public:
     ~RegistryGuard() { LoggerRegistry::clear(); }
 };
 
-std::shared_ptr<Logger> make_logger()
-{
+std::shared_ptr<Logger> make_logger() {
     return std::make_shared<Logger>(std::make_shared<CaptureBackend>());
 }
 
-TEST(RegistryTest, RegisterAndGet)
-{
+TEST(RegistryTest, RegisterAndGet) {
     RegistryGuard guard;
     auto          logger = make_logger();
     LoggerRegistry::register_logger("net", logger);
@@ -34,17 +31,15 @@ TEST(RegistryTest, RegisterAndGet)
     EXPECT_EQ(LoggerRegistry::get("net"), logger.get());
 }
 
-TEST(RegistryTest, UnknownTargetReturnsNull)
-{
+TEST(RegistryTest, UnknownTargetReturnsNull) {
     RegistryGuard guard;
     EXPECT_EQ(LoggerRegistry::get("does-not-exist"), nullptr);
 }
 
-TEST(RegistryTest, RegisterReplacesExisting)
-{
+TEST(RegistryTest, RegisterReplacesExisting) {
     RegistryGuard guard;
-    auto first  = make_logger();
-    auto second = make_logger();
+    auto          first  = make_logger();
+    auto          second = make_logger();
 
     LoggerRegistry::register_logger("fs", first);
     EXPECT_EQ(LoggerRegistry::get("fs"), first.get());
@@ -54,8 +49,7 @@ TEST(RegistryTest, RegisterReplacesExisting)
     EXPECT_NE(LoggerRegistry::get("fs"), first.get());
 }
 
-TEST(RegistryTest, Unregister)
-{
+TEST(RegistryTest, Unregister) {
     RegistryGuard guard;
     auto          logger = make_logger();
     LoggerRegistry::register_logger("io", logger);
@@ -70,8 +64,7 @@ TEST(RegistryTest, Unregister)
 // 注册表是唯一持有者时，注销/替换/clear 后旧 Logger 的裸指针仍须有效
 // （get 契约：同一次 log 表达式内使用安全）。旧实现 map.erase 直接析构，
 // 旧指针悬垂，此前被测试体外持有 shared_ptr 掩盖。
-TEST(RegistryTest, RetiredLoggerStaysAliveWhenRegistryIsSoleOwner)
-{
+TEST(RegistryTest, RetiredLoggerStaysAliveWhenRegistryIsSoleOwner) {
     {
         RegistryGuard guard;
         // 故意不在测试体外持有 shared_ptr：注册表是唯一持有者。
@@ -81,7 +74,7 @@ TEST(RegistryTest, RetiredLoggerStaysAliveWhenRegistryIsSoleOwner)
         EXPECT_TRUE(raw->should_log(Level::Info));
 
         LoggerRegistry::unregister_logger("sole");
-        EXPECT_TRUE(raw->should_log(Level::Info));  // 退休列表保活，未析构
+        EXPECT_TRUE(raw->should_log(Level::Info));   // 退休列表保活，未析构
     }
     {
         RegistryGuard guard;
@@ -89,7 +82,7 @@ TEST(RegistryTest, RetiredLoggerStaysAliveWhenRegistryIsSoleOwner)
         Logger* raw = LoggerRegistry::get("sole");
         ASSERT_NE(raw, nullptr);
 
-        LoggerRegistry::register_logger("sole", make_logger());  // 替换
+        LoggerRegistry::register_logger("sole", make_logger());   // 替换
         EXPECT_TRUE(raw->should_log(Level::Info));
 
         LoggerRegistry::clear();
@@ -101,14 +94,13 @@ TEST(RegistryTest, RetiredLoggerStaysAliveWhenRegistryIsSoleOwner)
         Logger* raw = LoggerRegistry::get("sole");
         ASSERT_NE(raw, nullptr);
 
-        LoggerRegistry::register_logger("sole", nullptr);  // null 注销路径
+        LoggerRegistry::register_logger("sole", nullptr);   // null 注销路径
         EXPECT_EQ(LoggerRegistry::get("sole"), nullptr);
         EXPECT_TRUE(raw->should_log(Level::Info));
     }
 }
 
-TEST(RegistryTest, RegisterNullUnregisters)
-{
+TEST(RegistryTest, RegisterNullUnregisters) {
     RegistryGuard guard;
     auto          logger = make_logger();
     LoggerRegistry::register_logger("x", logger);
@@ -118,11 +110,10 @@ TEST(RegistryTest, RegisterNullUnregisters)
     EXPECT_EQ(LoggerRegistry::get("x"), nullptr);
 }
 
-TEST(RegistryTest, DifferentTargetsIndependent)
-{
+TEST(RegistryTest, DifferentTargetsIndependent) {
     RegistryGuard guard;
-    auto a = make_logger();
-    auto b = make_logger();
+    auto          a = make_logger();
+    auto          b = make_logger();
     LoggerRegistry::register_logger("a", a);
     LoggerRegistry::register_logger("b", b);
 
@@ -137,14 +128,13 @@ TEST(RegistryTest, DifferentTargetsIndependent)
 }
 
 // 并发验证：多线程并发 register/get/unregister 不崩溃，验证 shared_mutex 路径。
-TEST(RegistryTest, ConcurrentAccessIsSafe)
-{
+TEST(RegistryTest, ConcurrentAccessIsSafe) {
     RegistryGuard guard;
-    constexpr int thread_count    = 8;
-    constexpr int ops_per_thread  = 500;
+    constexpr int thread_count   = 8;
+    constexpr int ops_per_thread = 500;
 
-    std::atomic<int> read_count{0};
-    std::atomic<int> write_count{0};
+    std::atomic<int>  read_count{0};
+    std::atomic<int>  write_count{0};
     std::atomic<bool> stop{false};
 
     auto worker = [&](int tid) {
@@ -155,7 +145,7 @@ TEST(RegistryTest, ConcurrentAccessIsSafe)
             // 读各种 target
             if (LoggerRegistry::get(target) != nullptr)
                 ++read_count;
-            LoggerRegistry::get("t0");  // 可能不存在，无所谓
+            LoggerRegistry::get("t0");   // 可能不存在，无所谓
             // 注销
             LoggerRegistry::unregister_logger(target);
             ++write_count;
@@ -174,20 +164,19 @@ TEST(RegistryTest, ConcurrentAccessIsSafe)
 }
 
 // 并发验证：get 返回的 Logger* 在并发 register 替换后仍可安全使用（引用计数保活）。
-TEST(RegistryTest, LoggerSurvivesConcurrentReplacement)
-{
+TEST(RegistryTest, LoggerSurvivesConcurrentReplacement) {
     RegistryGuard guard;
     auto          original = make_logger();
     LoggerRegistry::register_logger("hot", original);
 
-    constexpr int iterations = 200;
+    constexpr int    iterations = 200;
     std::atomic<int> safe_uses{0};
 
     auto reader = [&]() {
         for (int i = 0; i < iterations; ++i) {
             Logger* p = LoggerRegistry::get("hot");
             if (p != nullptr) {
-                p->should_log(Level::Info);  // 使用返回的指针
+                p->should_log(Level::Info);   // 使用返回的指针
                 ++safe_uses;
             }
         }
@@ -202,8 +191,8 @@ TEST(RegistryTest, LoggerSurvivesConcurrentReplacement)
     r.join();
     w.join();
 
-    EXPECT_GT(safe_uses.load(), 0);  // 未崩溃即证明引用计数保活生效
+    EXPECT_GT(safe_uses.load(), 0);   // 未崩溃即证明引用计数保活生效
 }
 
-}  // namespace
-}  // namespace ca::log::test
+}   // namespace
+}   // namespace ca::log::test

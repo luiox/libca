@@ -67,15 +67,13 @@ public:
     /// @brief 将文档序列化为 Utf8String。
     /// @return 成功返回序列化文本；validate_utf8 开启且字段含非法 UTF-8 时返回错误说明。
     static ca::Result<ca::str::Utf8String, ca::str::Utf8String> write(
-        const CsvDocument& document,
-        const CsvWriterOptions& options = CsvWriterOptions());
+        const CsvDocument& document, const CsvWriterOptions& options = CsvWriterOptions());
 
     /// @brief 将文档写入文件。
     /// @return 写入成功返回 Ok；打开或写入失败返回错误说明。
-    static ca::Result<void, ca::str::Utf8String> write_file(
-        const ca::str::Utf8StringRef& path,
-        const CsvDocument& document,
-        const CsvWriterOptions& options = CsvWriterOptions());
+    static ca::Result<void, ca::str::Utf8String> write_file(const ca::str::Utf8StringRef& path,
+                                                            const CsvDocument&            document,
+                                                            const CsvWriterOptions&       options = CsvWriterOptions());
 };
 
-}  // namespace ca::csv
+}   // namespace ca::csv

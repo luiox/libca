@@ -15,8 +15,7 @@ namespace ca::net {
 /// 平台差异：POSIX 通过 TCP_KEEPIDLE / TCP_KEEPINTVL / TCP_KEEPCNT 完整支持三参数；
 /// Windows 的 SIO_KEEPALIVE_VALS 只支持 idle 与 interval 两参数，count 被忽略
 /// （Windows 的探测次数由系统固定，无法配置）。
-struct TcpKeepaliveConfig
-{
+struct TcpKeepaliveConfig {
     /// 连接空闲多久后发出第一个 keepalive 探测，必须大于 0。
     std::chrono::seconds idle{7200};
 
@@ -59,8 +58,7 @@ io::IoResult<bool> tcp_keepalive_enabled(RawSocket socket);
 ///
 /// 一个接口可能有多个地址，因此枚举结果以“接口 + 地址”为粒度展开；
 /// 地址族由 address.version() 表达，不再单列字段。
-struct NetworkInterfaceAddress
-{
+struct NetworkInterfaceAddress {
     /// 接口名：POSIX 为 ifa_name；Windows 为适配器 FriendlyName 的 UTF-8 文本，
     /// 转换失败时退回 ASCII 形式的 AdapterName。
     std::string name;

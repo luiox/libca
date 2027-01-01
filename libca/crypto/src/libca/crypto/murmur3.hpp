@@ -17,8 +17,7 @@ ca::u32 murmur3_32(ca::core::ByteSlice data, ca::u32 seed = 0);
 /// @param len 输入字节数。
 /// @param seed 哈希种子。
 /// @return 32 位哈希值。
-inline ca::u32 murmur3_32(const void* data, ca::usize len, ca::u32 seed = 0)
-{
+inline ca::u32 murmur3_32(const void* data, ca::usize len, ca::u32 seed = 0) {
     return murmur3_32(ca::core::ByteSlice(static_cast<const ca::u8*>(data), len), seed);
 }
 
@@ -26,9 +25,8 @@ inline ca::u32 murmur3_32(const void* data, ca::usize len, ca::u32 seed = 0)
 /// @param text 输入字符串。
 /// @param seed 哈希种子。
 /// @return 32 位哈希值。
-inline ca::u32 murmur3_32(const std::string& text, ca::u32 seed = 0)
-{
+inline ca::u32 murmur3_32(const std::string& text, ca::u32 seed = 0) {
     return murmur3_32(text.data(), text.size(), seed);
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

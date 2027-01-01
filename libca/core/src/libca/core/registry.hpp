@@ -84,7 +84,7 @@ public:
         Factory factory;
         {
             std::lock_guard<std::mutex> lock(mutex());
-            const auto found = factories().find(key);
+            const auto                  found = factories().find(key);
             if (found == factories().end()) {
                 return Err(ErrStatus(StatusCode::NOT_FOUND, "registry key not found"));
             }
@@ -96,7 +96,7 @@ public:
     /// @brief 返回全部已注册键（按 Key 升序）。
     static std::vector<Key> keys() {
         std::lock_guard<std::mutex> lock(mutex());
-        std::vector<Key> result;
+        std::vector<Key>            result;
         result.reserve(factories().size());
         for (const auto& entry : factories()) {
             result.push_back(entry.first);
@@ -130,4 +130,4 @@ private:
     }
 };
 
-} // namespace ca::core
+}   // namespace ca::core

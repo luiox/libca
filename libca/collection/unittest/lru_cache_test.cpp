@@ -10,8 +10,7 @@
 namespace ca::collection {
 
 // 基础 put/get/len/is_empty/contains_key。
-TEST(LruCacheTest, PutGetContainsAndLen)
-{
+TEST(LruCacheTest, PutGetContainsAndLen) {
     LruCache<std::string, ca::i32> cache(4);
 
     EXPECT_TRUE(cache.is_empty());
@@ -32,8 +31,7 @@ TEST(LruCacheTest, PutGetContainsAndLen)
 }
 
 // get 命中提升热度：被访问的条目不淘汰，最久未访问的先淘汰。
-TEST(LruCacheTest, GetPromotesRecency)
-{
+TEST(LruCacheTest, GetPromotesRecency) {
     LruCache<std::string, ca::i32> cache(2);
     cache.put("a", 1);
     cache.put("b", 2);
@@ -50,8 +48,7 @@ TEST(LruCacheTest, GetPromotesRecency)
 }
 
 // put 已有 key：覆盖值并提升热度，不触发淘汰。
-TEST(LruCacheTest, OverwriteUpdatesValueAndPromotes)
-{
+TEST(LruCacheTest, OverwriteUpdatesValueAndPromotes) {
     LruCache<std::string, ca::i32> cache(2);
     cache.put("a", 1);
     cache.put("b", 2);
@@ -69,12 +66,10 @@ TEST(LruCacheTest, OverwriteUpdatesValueAndPromotes)
 }
 
 // 淘汰顺序为最久未用优先，on_evict 依次收到被淘汰的 key/value。
-TEST(LruCacheTest, EvictionOrderAndCallbackArguments)
-{
+TEST(LruCacheTest, EvictionOrderAndCallbackArguments) {
     std::vector<std::pair<std::string, ca::i32>> evicted;
-    LruCache<std::string, ca::i32> cache(2, [&evicted](const std::string& key, const ca::i32& value) {
-        evicted.emplace_back(key, value);
-    });
+    LruCache<std::string, ca::i32>               cache(
+        2, [&evicted](const std::string& key, const ca::i32& value) { evicted.emplace_back(key, value); });
 
     cache.put("a", 1);
     cache.put("b", 2);
@@ -92,8 +87,7 @@ TEST(LruCacheTest, EvictionOrderAndCallbackArguments)
 }
 
 // hits/misses/evictions 精确计数；contains_key 不影响统计。
-TEST(LruCacheTest, StatusCounters)
-{
+TEST(LruCacheTest, StatusCounters) {
     LruCache<std::string, ca::i32> cache(1);
 
     EXPECT_FALSE(cache.contains_key("x"));
@@ -110,12 +104,10 @@ TEST(LruCacheTest, StatusCounters)
 }
 
 // remove 返回旧值；显式移除不计淘汰、不触发 on_evict。
-TEST(LruCacheTest, RemoveDoesNotCountAsEviction)
-{
-    std::vector<std::string> evicted_keys;
-    LruCache<std::string, ca::i32> cache(2, [&evicted_keys](const std::string& key, const ca::i32&) {
-        evicted_keys.push_back(key);
-    });
+TEST(LruCacheTest, RemoveDoesNotCountAsEviction) {
+    std::vector<std::string>       evicted_keys;
+    LruCache<std::string, ca::i32> cache(
+        2, [&evicted_keys](const std::string& key, const ca::i32&) { evicted_keys.push_back(key); });
     cache.put("a", 1);
     cache.put("b", 2);
 
@@ -130,8 +122,7 @@ TEST(LruCacheTest, RemoveDoesNotCountAsEviction)
 }
 
 // clear 清空条目但保留统计，也不触发 on_evict。
-TEST(LruCacheTest, ClearKeepsStatus)
-{
+TEST(LruCacheTest, ClearKeepsStatus) {
     LruCache<std::string, ca::i32> cache(2);
     cache.put("a", 1);
     cache.get("a");
@@ -150,12 +141,10 @@ TEST(LruCacheTest, ClearKeepsStatus)
 }
 
 // 容量为 1 的边界：任何新 key 插入都会淘汰旧条目。
-TEST(LruCacheTest, CapacityOneBoundary)
-{
-    std::vector<std::string> evicted_keys;
-    LruCache<std::string, ca::i32> cache(1, [&evicted_keys](const std::string& key, const ca::i32&) {
-        evicted_keys.push_back(key);
-    });
+TEST(LruCacheTest, CapacityOneBoundary) {
+    std::vector<std::string>       evicted_keys;
+    LruCache<std::string, ca::i32> cache(
+        1, [&evicted_keys](const std::string& key, const ca::i32&) { evicted_keys.push_back(key); });
 
     cache.put("a", 1);
     EXPECT_EQ(cache.len(), 1u);
@@ -171,12 +160,11 @@ TEST(LruCacheTest, CapacityOneBoundary)
 }
 
 // 容量为 0 无法存放任何条目，构造期直接报错。
-TEST(LruCacheTest, CapacityZeroThrows)
-{
+TEST(LruCacheTest, CapacityZeroThrows) {
     using StringCache = LruCache<std::string, ca::i32>;
 
     EXPECT_THROW((StringCache(0)), std::invalid_argument);
     EXPECT_THROW((StringCache(0, nullptr)), std::invalid_argument);
 }
 
-}  // namespace ca::collection
+}   // namespace ca::collection

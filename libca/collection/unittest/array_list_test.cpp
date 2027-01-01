@@ -9,8 +9,7 @@
 
 namespace ca::collection {
 
-TEST(ArrayListTest, AddGetSetAndIterate)
-{
+TEST(ArrayListTest, AddGetSetAndIterate) {
     auto list = ArrayList<std::string>::with_capacity(4);
 
     EXPECT_TRUE(list.is_empty());
@@ -33,10 +32,9 @@ TEST(ArrayListTest, AddGetSetAndIterate)
     EXPECT_EQ(values, (std::vector<std::string>{"alpha", "BETA", "gamma"}));
 }
 
-TEST(ArrayListTest, FromSliceAndBulkAppend)
-{
+TEST(ArrayListTest, FromSliceAndBulkAppend) {
     const ca::i32 raw[] = {1, 2, 3};
-    auto list = ArrayList<ca::i32>::from_slice(raw, 3);
+    auto          list  = ArrayList<ca::i32>::from_slice(raw, 3);
 
     ASSERT_EQ(list.len(), 3u);
     EXPECT_EQ(list.get(0), 1);
@@ -60,8 +58,7 @@ TEST(ArrayListTest, FromSliceAndBulkAppend)
     EXPECT_THROW(list.extend_from_slice(nullptr, 1), std::invalid_argument);
 }
 
-TEST(ArrayListTest, SliceAndSubListReturnSnapshot)
-{
+TEST(ArrayListTest, SliceAndSubListReturnSnapshot) {
     ArrayList<std::string> list = {"alpha", "beta", "gamma", "delta"};
 
     auto middle = list.slice(1, 3);
@@ -88,8 +85,7 @@ TEST(ArrayListTest, SliceAndSubListReturnSnapshot)
     EXPECT_THROW(list.slice(0, 5), std::out_of_range);
 }
 
-TEST(ArrayListTest, InsertRemoveAndPop)
-{
+TEST(ArrayListTest, InsertRemoveAndPop) {
     ArrayList<ca::i32> list = {1, 3};
 
     list.insert(1, 2);
@@ -114,8 +110,7 @@ TEST(ArrayListTest, InsertRemoveAndPop)
     EXPECT_FALSE(list.pop().has_value());
 }
 
-TEST(ArrayListTest, TruncateShortensWithoutGrowing)
-{
+TEST(ArrayListTest, TruncateShortensWithoutGrowing) {
     ArrayList<ca::i32> list = {1, 2, 3, 4};
 
     list.truncate(2);
@@ -135,8 +130,7 @@ TEST(ArrayListTest, TruncateShortensWithoutGrowing)
     EXPECT_TRUE(list.is_empty());
 }
 
-TEST(ArrayListTest, ResizeChangesLengthAndFillsNewValues)
-{
+TEST(ArrayListTest, ResizeChangesLengthAndFillsNewValues) {
     ArrayList<ca::i32> list = {1, 2};
 
     list.resize(4, 9);
@@ -156,8 +150,7 @@ TEST(ArrayListTest, ResizeChangesLengthAndFillsNewValues)
     EXPECT_EQ(list.get(0), 1);
 }
 
-TEST(ArrayListTest, SwapExchangesValuesAndChecksBounds)
-{
+TEST(ArrayListTest, SwapExchangesValuesAndChecksBounds) {
     ArrayList<std::string> list = {"alpha", "beta", "gamma"};
 
     list.swap(0, 2);
@@ -172,8 +165,7 @@ TEST(ArrayListTest, SwapExchangesValuesAndChecksBounds)
     EXPECT_THROW(list.swap(3, 0), std::out_of_range);
 }
 
-TEST(ArrayListTest, SwapRemoveTakesValueWithoutPreservingOrder)
-{
+TEST(ArrayListTest, SwapRemoveTakesValueWithoutPreservingOrder) {
     ArrayList<std::string> list = {"alpha", "beta", "gamma", "delta"};
 
     auto removed = list.swap_remove(1);
@@ -193,8 +185,7 @@ TEST(ArrayListTest, SwapRemoveTakesValueWithoutPreservingOrder)
     EXPECT_THROW(list.swap_remove(2), std::out_of_range);
 }
 
-TEST(ArrayListTest, SearchAndRemoveValue)
-{
+TEST(ArrayListTest, SearchAndRemoveValue) {
     ArrayList<std::string> list = {"alpha", "beta", "gamma", "beta"};
 
     EXPECT_TRUE(list.contains("beta"));
@@ -215,8 +206,7 @@ TEST(ArrayListTest, SearchAndRemoveValue)
     EXPECT_FALSE(list.remove_value("beta"));
 }
 
-TEST(ArrayListTest, RetainAndRemoveIf)
-{
+TEST(ArrayListTest, RetainAndRemoveIf) {
     ArrayList<ca::i32> list = {1, 2, 3, 4, 5, 6};
 
     EXPECT_EQ(list.remove_if([](ca::i32 value) { return value % 2 == 0; }), 3u);
@@ -234,8 +224,7 @@ TEST(ArrayListTest, RetainAndRemoveIf)
     EXPECT_EQ(list.len(), 2u);
 }
 
-TEST(ArrayListTest, TryGetReturnsPointerOrNull)
-{
+TEST(ArrayListTest, TryGetReturnsPointerOrNull) {
     ArrayList<std::string> list = {"alpha", "beta"};
 
     auto* value = list.try_get(1);
@@ -245,7 +234,7 @@ TEST(ArrayListTest, TryGetReturnsPointerOrNull)
     *value = "BETA";
     EXPECT_EQ(list.get(1), "BETA");
 
-    const auto& const_list = list;
+    const auto& const_list  = list;
     const auto* const_value = const_list.try_get(0);
     ASSERT_NE(const_value, nullptr);
     EXPECT_EQ(*const_value, "alpha");
@@ -254,8 +243,7 @@ TEST(ArrayListTest, TryGetReturnsPointerOrNull)
     EXPECT_EQ(const_list.try_get(2), nullptr);
 }
 
-TEST(ArrayListTest, FirstAndLastReturnPointersOrNull)
-{
+TEST(ArrayListTest, FirstAndLastReturnPointersOrNull) {
     ArrayList<std::string> list;
 
     EXPECT_EQ(list.first(), nullptr);
@@ -270,7 +258,7 @@ TEST(ArrayListTest, FirstAndLastReturnPointersOrNull)
     EXPECT_EQ(*list.last(), "beta");
 
     *list.first() = "ALPHA";
-    *list.last() = "BETA";
+    *list.last()  = "BETA";
     EXPECT_EQ(list.get(0), "ALPHA");
     EXPECT_EQ(list.get(1), "BETA");
 
@@ -281,8 +269,7 @@ TEST(ArrayListTest, FirstAndLastReturnPointersOrNull)
     EXPECT_EQ(*const_list.last(), "BETA");
 }
 
-TEST(ArrayListTest, BoundsChecks)
-{
+TEST(ArrayListTest, BoundsChecks) {
     ArrayList<ca::i32> list = {1, 2};
 
     EXPECT_THROW(list.get(2), std::out_of_range);
@@ -291,8 +278,7 @@ TEST(ArrayListTest, BoundsChecks)
     EXPECT_THROW(list.remove_at(2), std::out_of_range);
 }
 
-TEST(ArrayListTest, SupportsMoveOnlyValues)
-{
+TEST(ArrayListTest, SupportsMoveOnlyValues) {
     ArrayList<std::unique_ptr<ca::i32>> list;
     list.add(std::make_unique<ca::i32>(1));
     list.emplace(new ca::i32(2));
@@ -332,16 +318,14 @@ TEST(ArrayListTest, SupportsMoveOnlyValues)
     EXPECT_EQ(*list.get(0), 10);
 }
 
-TEST(ArrayListTest, RemoveIfSupportsMoveOnlyValues)
-{
+TEST(ArrayListTest, RemoveIfSupportsMoveOnlyValues) {
     ArrayList<std::unique_ptr<ca::i32>> list;
     list.add(std::make_unique<ca::i32>(1));
     list.add(std::make_unique<ca::i32>(2));
     list.add(std::make_unique<ca::i32>(3));
 
-    EXPECT_EQ(list.remove_if([](const std::unique_ptr<ca::i32>& value) {
-        return value != nullptr && *value == 2;
-    }), 1u);
+    EXPECT_EQ(list.remove_if([](const std::unique_ptr<ca::i32>& value) { return value != nullptr && *value == 2; }),
+              1u);
 
     ASSERT_EQ(list.len(), 2u);
     ASSERT_NE(list.get(0), nullptr);
@@ -350,4 +334,4 @@ TEST(ArrayListTest, RemoveIfSupportsMoveOnlyValues)
     EXPECT_EQ(*list.get(1), 3);
 }
 
-}  // namespace ca::collection
+}   // namespace ca::collection

@@ -12,22 +12,18 @@
 
 namespace ca::str::detail {
 
-core::Status charset_invalid_sequence(const char* charset, usize pos)
-{
+core::Status charset_invalid_sequence(const char* charset, usize pos) {
     return core::ErrStatus(core::StatusCode::INVALID_ARGUMENT,
                            ca::str::format_std("{}: invalid sequence at byte {}", charset, pos));
 }
 
-core::Status charset_unrepresentable(const char* charset, u32 cp)
-{
+core::Status charset_unrepresentable(const char* charset, u32 cp) {
     return core::ErrStatus(
         core::StatusCode::INVALID_ARGUMENT,
-        ca::str::format_std("{}: code point U+{:04X} is not representable", charset,
-                            static_cast<unsigned long>(cp)));
+        ca::str::format_std("{}: code point U+{:04X} is not representable", charset, static_cast<unsigned long>(cp)));
 }
 
-bool utf8_next_code_point(const u8* data, usize size, usize& pos, u32& cp_out)
-{
+bool utf8_next_code_point(const u8* data, usize size, usize& pos, u32& cp_out) {
     const usize clen = utf8_code_point_bytes(data[pos]);
     if (clen == 0 || pos + clen > size || !utf8_valid_continuation(data + pos, clen))
         return false;
@@ -40,8 +36,7 @@ bool utf8_next_code_point(const u8* data, usize size, usize& pos, u32& cp_out)
     return true;
 }
 
-core::StatusResult<std::u32string> wide_to_code_points(std::wstring_view wide)
-{
+core::StatusResult<std::u32string> wide_to_code_points(std::wstring_view wide) {
     std::u32string cps;
     cps.reserve(wide.size());
 #if defined(_WIN32)
@@ -52,8 +47,7 @@ core::StatusResult<std::u32string> wide_to_code_points(std::wstring_view wide)
         if (Utf16Char(unit).is_lead_surrogate()) {
             if (i + 1 >= count || !Utf16Char(static_cast<u16>(wide[i + 1])).is_trail_surrogate())
                 return core::Err(charset_invalid_sequence("wchar", i));
-            cps.push_back(Utf16Char::decode_pair(Utf16Char(unit),
-                                                 Utf16Char(static_cast<u16>(wide[i + 1]))));
+            cps.push_back(Utf16Char::decode_pair(Utf16Char(unit), Utf16Char(static_cast<u16>(wide[i + 1]))));
             ++i;
         } else if (Utf16Char(unit).is_trail_surrogate()) {
             return core::Err(charset_invalid_sequence("wchar", i));
@@ -74,8 +68,7 @@ core::StatusResult<std::u32string> wide_to_code_points(std::wstring_view wide)
     return core::Ok<std::u32string>(std::move(cps));
 }
 
-void wide_push_code_point(std::wstring& out, u32 cp)
-{
+void wide_push_code_point(std::wstring& out, u32 cp) {
 #if defined(_WIN32)
     if (cp >= 0x10000) {
         Utf16Char high, low;
@@ -90,4 +83,4 @@ void wide_push_code_point(std::wstring& out, u32 cp)
 #endif
 }
 
-}  // namespace ca::str::detail
+}   // namespace ca::str::detail

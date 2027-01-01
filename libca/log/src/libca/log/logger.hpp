@@ -27,8 +27,7 @@ class Logger;
 /// @warning 本对象是 **view**：生命周期不得超过单次 log 调用。实参来自调用方栈帧，
 ///          同步调用 `backend->log()` 安全；**严禁跨线程入队**（会悬空）。异步需求须由
 ///          调用方在同步路径内先 `render_to` 成 std::string 再入队。
-class OpaqueFormat
-{
+class OpaqueFormat {
 public:
     virtual ~OpaqueFormat() = default;
 
@@ -39,8 +38,7 @@ public:
 /// @brief 日志后端接口。后端只负责输出，级别管理由 Logger 负责。
 ///
 /// 新接口与 fmt 完全解耦：参数经 OpaqueFormat 传入，后端调 `render_to` 取字符串即可。
-class ILogBackend
-{
+class ILogBackend {
 public:
     virtual ~ILogBackend() = default;
 
@@ -50,10 +48,7 @@ public:
     /// @param file    源文件名（__FILE__）。
     /// @param line    源文件行号（__LINE__）。
     /// @param message 格式化参数载体；调 message.render_to(buf) 取完整字符串。
-    virtual void log(Level              level,
-                     std::string_view   target,
-                     std::string_view   file,
-                     int                line,
+    virtual void log(Level level, std::string_view target, std::string_view file, int line,
                      const OpaqueFormat& message) = 0;
 };
 
@@ -61,8 +56,7 @@ public:
 ///
 /// 级别管理收归此处（旧设计把 set_level/get_level_atomic 委派给后端，导致每个后端
 /// 重复实现）。Logger 持一个 atomic\<Level\> 做运行期过滤。
-class Logger
-{
+class Logger {
 public:
     /// @brief 构造，绑定后端。backend 为空时 should_log 恒为 false。
     explicit Logger(std::shared_ptr<ILogBackend> backend) noexcept;
@@ -84,4 +78,4 @@ private:
     std::atomic<Level>           level_{Level::Info};
 };
 
-}  // namespace ca::log
+}   // namespace ca::log

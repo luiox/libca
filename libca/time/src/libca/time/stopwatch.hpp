@@ -22,29 +22,28 @@ namespace ca::time {
 class Stopwatch {
 public:
     /// @brief 构造即启动：以当前单调时刻为计时起点。
-    Stopwatch() noexcept : base_nanos_(TimeUtil::nano_time()), running_(true) {}
+    Stopwatch() noexcept
+        : base_nanos_(TimeUtil::nano_time())
+        , running_(true) {}
 
     /// @brief 返回从起点到当前时刻的累计耗时。
     /// @note 处于 reset 停表状态时恒返回 0。
-    Duration elapsed() const noexcept
-    {
+    Duration elapsed() const noexcept {
         if (!running_)
             return Duration::from_nanoseconds(base_nanos_);
         return Duration::from_nanoseconds(TimeUtil::nano_time() - base_nanos_);
     }
 
     /// @brief 重新从零计时：起点重置为当前时刻并保持运行状态。
-    void restart() noexcept
-    {
+    void restart() noexcept {
         base_nanos_ = TimeUtil::nano_time();
-        running_ = true;
+        running_    = true;
     }
 
     /// @brief 停表并清零：elapsed() 恒返回 0，直到再次 restart()。
-    void reset() noexcept
-    {
+    void reset() noexcept {
         base_nanos_ = 0;
-        running_ = false;
+        running_    = false;
     }
 
     /// @brief 判断秒表是否处于计时中状态（reset 后为 false，restart 后为 true）。
@@ -53,7 +52,7 @@ public:
 private:
     // running_ 为 true 时保存起点单调时刻，为 false 时保存冻结的耗时纳秒值。
     ca::i64 base_nanos_;
-    bool running_;
+    bool    running_;
 };
 
-}  // namespace ca::time
+}   // namespace ca::time

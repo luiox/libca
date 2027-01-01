@@ -38,10 +38,8 @@ TEST(StatusTest, CodeNameAndToString) {
 
 TEST(StatusTest, Equality) {
     EXPECT_EQ(Status::ok(), OkStatus());
-    EXPECT_EQ(ErrStatus(StatusCode::NOT_FOUND, "x"),
-              Status::error(StatusCode::NOT_FOUND, "x"));
-    EXPECT_NE(ErrStatus(StatusCode::NOT_FOUND, "x"),
-              ErrStatus(StatusCode::NOT_FOUND, "y"));
+    EXPECT_EQ(ErrStatus(StatusCode::NOT_FOUND, "x"), Status::error(StatusCode::NOT_FOUND, "x"));
+    EXPECT_NE(ErrStatus(StatusCode::NOT_FOUND, "x"), ErrStatus(StatusCode::NOT_FOUND, "y"));
 }
 
 static StatusResult<std::string> read_name(bool ok) {
@@ -61,4 +59,4 @@ TEST(StatusTest, StatusResultUsesStatusAsErrorType) {
     EXPECT_EQ(err.unwrap_err(), ErrStatus(StatusCode::NOT_FOUND, "name"));
 }
 
-} // namespace ca::core::test
+}   // namespace ca::core::test

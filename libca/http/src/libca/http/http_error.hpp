@@ -9,8 +9,7 @@
 namespace ca::http {
 
 /// @brief HTTP URL、报文和传输失败的稳定错误类别。
-enum class HttpErrorKind
-{
+enum class HttpErrorKind {
     Io,
     InvalidUrl,
     InvalidMessage,
@@ -25,8 +24,7 @@ enum class HttpErrorKind
 const char* http_error_kind_name(HttpErrorKind kind) noexcept;
 
 /// @brief 同时保存 HTTP 错误类别、诊断文本和可选底层 IO 错误。
-class HttpError
-{
+class HttpError {
 public:
     /// @brief 创建 URL、协议或限制类错误。
     static HttpError from_kind(HttpErrorKind kind, std::string message);
@@ -47,8 +45,7 @@ public:
     std::string to_string() const;
 
 private:
-    HttpError(HttpErrorKind kind, std::string message,
-              std::optional<io::IoError> io_error) noexcept;
+    HttpError(HttpErrorKind kind, std::string message, std::optional<io::IoError> io_error) noexcept;
 
     HttpErrorKind              kind_{HttpErrorKind::InvalidMessage};
     std::string                message_;

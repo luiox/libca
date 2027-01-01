@@ -61,4 +61,4 @@ core::StatusResult<std::wstring> cp1252_to_wide(std::string_view cp1252);
 // std::wstring → Windows-1252。不可表示时返回 INVALID_ARGUMENT。
 core::StatusResult<std::string> wide_to_cp1252(std::wstring_view wide);
 
-}  // namespace ca::str::detail
+}   // namespace ca::str::detail

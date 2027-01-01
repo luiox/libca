@@ -87,16 +87,16 @@ usize utf16_to_utf8(const u16* utf16, usize unitCount, u8* utf8) noexcept;
 // 在 ASCII / Latin-1 出口因超出可表示范围同样算非法。
 
 core::StatusResult<std::u16string> utf8_to_utf16(std::string_view utf8);
-core::StatusResult<std::string> utf16_to_utf8(std::u16string_view utf16);
+core::StatusResult<std::string>    utf16_to_utf8(std::u16string_view utf16);
 
 // US-ASCII：每个字节/码元必须 < 0x80，否则 INVALID_ARGUMENT（不做有损替换）。
 core::StatusResult<std::u16string> ascii_to_utf16(std::string_view ascii);
-core::StatusResult<std::string> utf16_to_ascii(std::u16string_view utf16);
+core::StatusResult<std::string>    utf16_to_ascii(std::u16string_view utf16);
 
 // Latin-1：字节 0x00-0xFF 与 U+0000-U+00FF 一一对应。
 // 解码恒成功；编码时任一码元 > 0x00FF 返回 INVALID_ARGUMENT。
 core::StatusResult<std::u16string> latin1_to_utf16(std::string_view latin1);
-core::StatusResult<std::string> utf16_to_latin1(std::u16string_view utf16);
+core::StatusResult<std::string>    utf16_to_latin1(std::u16string_view utf16);
 
 
 // ============================================================================
@@ -136,10 +136,10 @@ usize latin1_to_utf8(const u8* latin1, usize length, u8* utf8) noexcept;
 // 输入非法 UTF-8，或含 >U+00FF 的码点（Latin-1 不可表示）时返回哨兵。
 // 用返回值区分 0（空输入合法）与不可表示：见 UTF8_TO_LATIN1_INVALID。
 static constexpr usize UTF8_TO_LATIN1_INVALID = usize(-1);
-usize utf8_to_latin1_length(const u8* utf8, usize byteLength) noexcept;
+usize                  utf8_to_latin1_length(const u8* utf8, usize byteLength) noexcept;
 
 // UTF-8 → Latin-1：latin1 缓冲区应能容纳至少 utf8_to_latin1_length 个 u8。
 // 返回写入的 u8 个数；输入非法或含 >U+00FF 码点时返回 UTF8_TO_LATIN1_INVALID。
 usize utf8_to_latin1(const u8* utf8, usize byteLength, u8* latin1) noexcept;
 
-}  // namespace ca::str
+}   // namespace ca::str

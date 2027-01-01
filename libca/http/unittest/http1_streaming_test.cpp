@@ -11,16 +11,13 @@
 namespace ca::http::test {
 namespace {
 
-class FragmentedReader final : public io::Reader
-{
+class FragmentedReader final : public io::Reader {
 public:
     explicit FragmentedReader(std::string input, usize max_chunk = 3)
         : input_(std::move(input))
-        , max_chunk_(max_chunk)
-    {}
+        , max_chunk_(max_chunk) {}
 
-    io::IoResult<usize> read(u8* buffer, usize capacity) override
-    {
+    io::IoResult<usize> read(u8* buffer, usize capacity) override {
         if (position_ == input_.size())
             return ca::core::Ok(static_cast<usize>(0));
         const usize count = std::min({capacity, max_chunk_, input_.size() - position_});
@@ -35,17 +32,14 @@ private:
     usize       position_{0};
 };
 
-class RecordingWriter final : public io::Writer
-{
+class RecordingWriter final : public io::Writer {
 public:
-    io::IoResult<usize> write(const u8* data, usize length) override
-    {
+    io::IoResult<usize> write(const u8* data, usize length) override {
         output_.append(reinterpret_cast<const char*>(data), length);
         return ca::core::Ok(length);
     }
 
-    io::IoResult<void> flush() override
-    {
+    io::IoResult<void> flush() override {
         ++flush_count_;
         return ca::core::Ok();
     }
@@ -59,8 +53,7 @@ private:
     usize       flush_count_{0};
 };
 
-std::string read_streamed_body(Http1Reader& reader, usize chunk_size)
-{
+std::string read_streamed_body(Http1Reader& reader, usize chunk_size) {
     std::string        output;
     std::array<u8, 16> buffer{};
     while (!reader.body_finished()) {
@@ -73,13 +66,11 @@ std::string read_streamed_body(Http1Reader& reader, usize chunk_size)
     return output;
 }
 
-TEST(Http1StreamingReaderTest, StreamsFixedBodyAndRequiresExplicitFinish)
-{
-    FragmentedReader stream(
-        "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\nhello"
-        "GET /next HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        2);
-    Http1Reader reader(stream);
+TEST(Http1StreamingReaderTest, StreamsFixedBodyAndRequiresExplicitFinish) {
+    FragmentedReader stream("POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\nhello"
+                            "GET /next HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                            2);
+    Http1Reader      reader(stream);
 
     auto first = reader.read_request_head();
     ASSERT_TRUE(first.is_ok()) << first.unwrap_err().to_string();
@@ -111,8 +102,7 @@ TEST(Http1StreamingReaderTest, StreamsFixedBodyAndRequiresExplicitFinish)
     EXPECT_FALSE(eof.unwrap().has_value());
 }
 
-TEST(Http1StreamingReaderTest, ReadsFixedBodyLargerThanInitialCapacity)
-{
+TEST(Http1StreamingReaderTest, ReadsFixedBodyLargerThanInitialCapacity) {
     const std::string body(12 * 1024, 'x');
     FragmentedReader  stream("POST /upload HTTP/1.1\r\nHost: localhost\r\nContent-Length: " +
                                 std::to_string(body.size()) + "\r\n\r\n" + body,
@@ -123,18 +113,16 @@ TEST(Http1StreamingReaderTest, ReadsFixedBodyLargerThanInitialCapacity)
     ASSERT_TRUE(request.is_ok()) << request.unwrap_err().to_string();
     ASSERT_TRUE(request.unwrap().has_value());
     EXPECT_EQ(request.unwrap()->body.remaining(), body.size());
-    EXPECT_EQ(std::string(reinterpret_cast<const char*>(request.unwrap()->body.as_ptr()),
-                          request.unwrap()->body.remaining()),
-              body);
+    EXPECT_EQ(
+        std::string(reinterpret_cast<const char*>(request.unwrap()->body.as_ptr()), request.unwrap()->body.remaining()),
+        body);
 }
 
-TEST(Http1StreamingReaderTest, StreamsChunkedBodyAndReturnsTrailers)
-{
-    FragmentedReader stream(
-        "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTrailer: X-End\r\n\r\n"
-        "4;part=1\r\nWiki\r\n5\r\npedia\r\n0\r\nX-End: yes\r\n\r\n",
-        1);
-    Http1Reader reader(stream);
+TEST(Http1StreamingReaderTest, StreamsChunkedBodyAndReturnsTrailers) {
+    FragmentedReader stream("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTrailer: X-End\r\n\r\n"
+                            "4;part=1\r\nWiki\r\n5\r\npedia\r\n0\r\nX-End: yes\r\n\r\n",
+                            1);
+    Http1Reader      reader(stream);
 
     auto head = reader.read_response_head("GET");
     ASSERT_TRUE(head.is_ok()) << head.unwrap_err().to_string();
@@ -147,14 +135,12 @@ TEST(Http1StreamingReaderTest, StreamsChunkedBodyAndReturnsTrailers)
     EXPECT_EQ(trailers.unwrap().get("X-End"), "yes");
 }
 
-TEST(Http1StreamingReaderTest, DiscardsBodyBeforeReadingNextMessage)
-{
-    FragmentedReader stream(
-        "POST /discard HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n"
-        "3\r\nold\r\n0\r\nX-End: yes\r\n\r\n"
-        "GET /kept HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        2);
-    Http1Reader reader(stream);
+TEST(Http1StreamingReaderTest, DiscardsBodyBeforeReadingNextMessage) {
+    FragmentedReader stream("POST /discard HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n"
+                            "3\r\nold\r\n0\r\nX-End: yes\r\n\r\n"
+                            "GET /kept HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                            2);
+    Http1Reader      reader(stream);
 
     auto first = reader.read_request_head();
     ASSERT_TRUE(first.is_ok());
@@ -170,8 +156,7 @@ TEST(Http1StreamingReaderTest, DiscardsBodyBeforeReadingNextMessage)
     ASSERT_TRUE(reader.finish_body().is_ok());
 }
 
-TEST(Http1StreamingReaderTest, StreamsCloseDelimitedBodyUntilEof)
-{
+TEST(Http1StreamingReaderTest, StreamsCloseDelimitedBodyUntilEof) {
     FragmentedReader stream("HTTP/1.0 200 OK\r\n\r\nclose-delimited", 2);
     Http1Reader      reader(stream);
 
@@ -183,25 +168,21 @@ TEST(Http1StreamingReaderTest, StreamsCloseDelimitedBodyUntilEof)
     ASSERT_TRUE(reader.finish_body().is_ok());
 }
 
-TEST(Http1StreamingReaderTest, FailsChunkedStreamOnceDecodedLimitIsExceeded)
-{
+TEST(Http1StreamingReaderTest, FailsChunkedStreamOnceDecodedLimitIsExceeded) {
     HttpLimits limits;
     limits.max_body_bytes = 4;
-    FragmentedReader stream(
-        "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n", 2);
-    Http1Reader reader(stream, limits);
+    FragmentedReader stream("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n", 2);
+    Http1Reader      reader(stream, limits);
     ASSERT_TRUE(reader.read_response_head("GET").is_ok());
 
     std::array<u8, 8> buffer{};
     auto              read = reader.read_body(buffer.data(), buffer.size());
     ASSERT_TRUE(read.is_err());
     EXPECT_EQ(read.unwrap_err().kind(), HttpErrorKind::BodyLimitExceeded);
-    EXPECT_EQ(reader.read_body(buffer.data(), buffer.size()).unwrap_err().kind(),
-              HttpErrorKind::InvalidState);
+    EXPECT_EQ(reader.read_body(buffer.data(), buffer.size()).unwrap_err().kind(), HttpErrorKind::InvalidState);
 }
 
-TEST(Http1StreamingWriterTest, WritesSseChunksFlushesAndFinishesWithTrailers)
-{
+TEST(Http1StreamingWriterTest, WritesSseChunksFlushesAndFinishesWithTrailers) {
     RecordingWriter  stream;
     Http1Writer      writer(stream);
     HttpResponseHead head;
@@ -214,8 +195,7 @@ TEST(Http1StreamingWriterTest, WritesSseChunksFlushesAndFinishesWithTrailers)
     EXPECT_FALSE(body.is_finished());
 
     HttpResponse interleaved;
-    EXPECT_EQ(writer.write_response(interleaved, "GET").unwrap_err().kind(),
-              HttpErrorKind::InvalidState);
+    EXPECT_EQ(writer.write_response(interleaved, "GET").unwrap_err().kind(), HttpErrorKind::InvalidState);
     ASSERT_TRUE(body.write_chunk(nullptr, 0).is_ok());
     const std::string connected = ": connected\n\n";
     ASSERT_TRUE(body.write_chunk(connected).is_ok());
@@ -233,14 +213,13 @@ TEST(Http1StreamingWriterTest, WritesSseChunksFlushesAndFinishesWithTrailers)
     auto             parsed = reader.read_response("GET");
     ASSERT_TRUE(parsed.is_ok()) << parsed.unwrap_err().to_string();
     ASSERT_TRUE(parsed.unwrap().has_value());
-    EXPECT_EQ(std::string(reinterpret_cast<const char*>(parsed.unwrap()->body.as_ptr()),
-                          parsed.unwrap()->body.remaining()),
-              connected + event);
+    EXPECT_EQ(
+        std::string(reinterpret_cast<const char*>(parsed.unwrap()->body.as_ptr()), parsed.unwrap()->body.remaining()),
+        connected + event);
     EXPECT_EQ(parsed.unwrap()->trailers.get("X-End"), "yes");
 }
 
-TEST(Http1StreamingWriterTest, WritesChunkedRequestAndCanBeReusedAfterFinish)
-{
+TEST(Http1StreamingWriterTest, WritesChunkedRequestAndCanBeReusedAfterFinish) {
     RecordingWriter stream;
     Http1Writer     writer(stream);
     HttpRequestHead head;
@@ -269,35 +248,30 @@ TEST(Http1StreamingWriterTest, WritesChunkedRequestAndCanBeReusedAfterFinish)
     auto             parsed = reader.read_request();
     ASSERT_TRUE(parsed.is_ok()) << parsed.unwrap_err().to_string();
     ASSERT_TRUE(parsed.unwrap().has_value());
-    EXPECT_EQ(std::string(reinterpret_cast<const char*>(parsed.unwrap()->body.as_ptr()),
-                          parsed.unwrap()->body.remaining()),
-              "abcdef");
+    EXPECT_EQ(
+        std::string(reinterpret_cast<const char*>(parsed.unwrap()->body.as_ptr()), parsed.unwrap()->body.remaining()),
+        "abcdef");
 }
 
-TEST(Http1StreamingWriterTest, RejectsInvalidChunkedMessageHeads)
-{
+TEST(Http1StreamingWriterTest, RejectsInvalidChunkedMessageHeads) {
     RecordingWriter stream;
     Http1Writer     writer(stream);
 
     HttpRequestHead request;
     ASSERT_TRUE(request.headers.append("Host", "localhost").is_ok());
     ASSERT_TRUE(request.headers.append("Content-Length", "1").is_ok());
-    EXPECT_EQ(writer.begin_chunked_request(request).unwrap_err().kind(),
-              HttpErrorKind::InvalidMessage);
+    EXPECT_EQ(writer.begin_chunked_request(request).unwrap_err().kind(), HttpErrorKind::InvalidMessage);
 
     HttpResponseHead no_content;
     no_content.status = 204;
-    EXPECT_EQ(writer.begin_chunked_response(no_content, "GET").unwrap_err().kind(),
-              HttpErrorKind::InvalidMessage);
+    EXPECT_EQ(writer.begin_chunked_response(no_content, "GET").unwrap_err().kind(), HttpErrorKind::InvalidMessage);
 
     HttpResponseHead http10;
     http10.version = HttpVersion::Http10;
-    EXPECT_EQ(writer.begin_chunked_response(http10, "GET").unwrap_err().kind(),
-              HttpErrorKind::Unsupported);
+    EXPECT_EQ(writer.begin_chunked_response(http10, "GET").unwrap_err().kind(), HttpErrorKind::Unsupported);
 }
 
-TEST(Http1StreamingWriterTest, AbandonedBodyDoesNotFinishOrReleaseWriter)
-{
+TEST(Http1StreamingWriterTest, AbandonedBodyDoesNotFinishOrReleaseWriter) {
     RecordingWriter  stream;
     Http1Writer      writer(stream);
     HttpResponseHead head;
@@ -309,11 +283,9 @@ TEST(Http1StreamingWriterTest, AbandonedBodyDoesNotFinishOrReleaseWriter)
         ASSERT_TRUE(body.write_chunk("partial").is_ok());
     }
 
-    EXPECT_EQ(stream.output(),
-              "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n7\r\npartial\r\n");
+    EXPECT_EQ(stream.output(), "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n7\r\npartial\r\n");
     HttpResponse response;
-    EXPECT_EQ(writer.write_response(response, "GET").unwrap_err().kind(),
-              HttpErrorKind::InvalidState);
+    EXPECT_EQ(writer.write_response(response, "GET").unwrap_err().kind(), HttpErrorKind::InvalidState);
 }
 
 }   // namespace

@@ -11,55 +11,47 @@
 #include "libca/fs/file_util.hpp"
 #include "libca/fs/path.hpp"
 
-namespace ca { namespace fs { namespace test {
+namespace ca {
+namespace fs {
+namespace test {
 
 using namespace testing;
 
 // 测试辅助：比较 ca::core::Bytes 与裸字节序列内容是否一致。
 // Bytes 无 operator==，这里取其底层指针与期望字节做 memcmp。
-::testing::AssertionResult bytes_match(const ca::core::Bytes& actual, const ca::u8* expected,
-                                       ca::usize expected_len)
-{
+::testing::AssertionResult bytes_match(const ca::core::Bytes& actual, const ca::u8* expected, ca::usize expected_len) {
     if (actual.len() != expected_len) {
         return ::testing::AssertionFailure()
-            << "length mismatch: actual=" << actual.len() << " expected=" << expected_len;
+               << "length mismatch: actual=" << actual.len() << " expected=" << expected_len;
     }
-    if (expected_len > 0 &&
-        std::memcmp(actual.as_ptr(), expected, expected_len) != 0) {
+    if (expected_len > 0 && std::memcmp(actual.as_ptr(), expected, expected_len) != 0) {
         return ::testing::AssertionFailure() << "content mismatch";
     }
     return ::testing::AssertionSuccess();
 }
 
 // 测试辅助：临时目录 RAII 守卫
-class TempDirGuard
-{
+class TempDirGuard {
 public:
-    TempDirGuard()
-    {
+    TempDirGuard() {
         auto result = FileUtil::create_temp_directory("libca_fs_test_");
         if (result.is_ok()) {
             m_path = std::move(result.unwrap());
         }
     }
 
-    ~TempDirGuard()
-    {
+    ~TempDirGuard() {
         if (!m_path.empty()) {
             FileUtil::remove_all(m_path);
         }
     }
 
     const std::string& path() const { return m_path; }
-    bool valid() const { return !m_path.empty(); }
+    bool               valid() const { return !m_path.empty(); }
 
-    std::string make_path(const std::string& relative) const
-    {
-        return PathUtil::join(m_path, relative);
-    }
+    std::string make_path(const std::string& relative) const { return PathUtil::join(m_path, relative); }
 
-    void create_file(const std::string& relative, const std::string& content = "") const
-    {
+    void create_file(const std::string& relative, const std::string& content = "") const {
         auto full = make_path(relative);
         FileUtil::write_text(full, content);
     }
@@ -70,13 +62,12 @@ private:
 
 // ==================== readAllBytes / readAllText ====================
 
-TEST(FileUtilTest, ReadWriteRoundtrip)
-{
+TEST(FileUtilTest, ReadWriteRoundtrip) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
-    auto filePath = tmp.make_path("test_roundtrip.bin");
-    static const ca::u8 data[] = {0x00, 0xFF, 0xAB, 0xCD, 0x12, 0x34};
+    auto                filePath = tmp.make_path("test_roundtrip.bin");
+    static const ca::u8 data[]   = {0x00, 0xFF, 0xAB, 0xCD, 0x12, 0x34};
     ca::core::ByteSlice slice(data, sizeof(data));
 
     EXPECT_TRUE(FileUtil::write_bytes(filePath, slice).is_ok());
@@ -86,13 +77,12 @@ TEST(FileUtilTest, ReadWriteRoundtrip)
     EXPECT_TRUE(bytes_match(result.unwrap(), data, sizeof(data)));
 }
 
-TEST(FileUtilTest, ReadAllBytes_ReturnsBytes)
-{
+TEST(FileUtilTest, ReadAllBytes_ReturnsBytes) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
-    auto filePath = tmp.make_path("bytes_type.bin");
-    static const ca::u8 data[] = {0x01, 0x02, 0x03, 0x04};
+    auto                filePath = tmp.make_path("bytes_type.bin");
+    static const ca::u8 data[]   = {0x01, 0x02, 0x03, 0x04};
     ca::core::ByteSlice slice(data, sizeof(data));
     ASSERT_TRUE(FileUtil::write_bytes(filePath, slice).is_ok());
 
@@ -105,8 +95,7 @@ TEST(FileUtilTest, ReadAllBytes_ReturnsBytes)
     EXPECT_EQ(bytes.as_ptr()[3], 0x04);
 }
 
-TEST(FileUtilTest, ReadAllText)
-{
+TEST(FileUtilTest, ReadAllText) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -118,15 +107,13 @@ TEST(FileUtilTest, ReadAllText)
     EXPECT_EQ(result.unwrap(), "Hello, 世界!");
 }
 
-TEST(FileUtilTest, ReadAllBytes_FileNotFound)
-{
+TEST(FileUtilTest, ReadAllBytes_FileNotFound) {
     auto result = FileUtil::read_all_bytes("/nonexistent/path/file.bin");
     ASSERT_TRUE(result.is_err());
     EXPECT_EQ(result.unwrap_err(), FsError::FileNotFound);
 }
 
-TEST(FileUtilTest, ReadAllBytes_PathIsDirectory)
-{
+TEST(FileUtilTest, ReadAllBytes_PathIsDirectory) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -135,16 +122,14 @@ TEST(FileUtilTest, ReadAllBytes_PathIsDirectory)
     EXPECT_EQ(result.unwrap_err(), FsError::NotARegularFile);
 }
 
-TEST(FileUtilTest, ReadAllText_FileNotFound)
-{
+TEST(FileUtilTest, ReadAllText_FileNotFound) {
     auto result = FileUtil::read_all_text("/nonexistent/path/file.txt");
     ASSERT_TRUE(result.is_err());
     EXPECT_EQ(result.unwrap_err(), FsError::FileNotFound);
 }
 
 // read_all_text BOM 剥离：默认（不带第二参）保持原样，strip_bom=true 时按字节剥离头部 BOM。
-TEST(FileUtilTest, ReadAllText_StripBom)
-{
+TEST(FileUtilTest, ReadAllText_StripBom) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -154,21 +139,20 @@ TEST(FileUtilTest, ReadAllText_StripBom)
 
     auto keep = FileUtil::read_all_text(utf8_path);
     ASSERT_TRUE(keep.is_ok());
-    EXPECT_EQ(keep.unwrap(), "\xEF\xBB\xBFHello, 世界!");  // 默认不剥离，现有行为不变
+    EXPECT_EQ(keep.unwrap(), "\xEF\xBB\xBFHello, 世界!");   // 默认不剥离，现有行为不变
 
     auto stripped = FileUtil::read_all_text(utf8_path, true);
     ASSERT_TRUE(stripped.is_ok());
     EXPECT_EQ(stripped.unwrap(), "Hello, 世界!");
 }
 
-TEST(FileUtilTest, ReadAllText_StripBomUtf16)
-{
+TEST(FileUtilTest, ReadAllText_StripBomUtf16) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
     // UTF-16LE BOM + 原始字节：read_all_text 返回原始字节，BOM 按字节剥离、不做编码转换。
-    auto utf16_path = tmp.make_path("bom_utf16le.bin");
-    const std::string content = std::string("\xFF\xFE", 2) + std::string("h\x00", 2);
+    auto              utf16_path = tmp.make_path("bom_utf16le.bin");
+    const std::string content    = std::string("\xFF\xFE", 2) + std::string("h\x00", 2);
     EXPECT_TRUE(FileUtil::write_text(utf16_path, content).is_ok());
 
     auto result = FileUtil::read_all_text(utf16_path, true);
@@ -176,8 +160,7 @@ TEST(FileUtilTest, ReadAllText_StripBomUtf16)
     EXPECT_EQ(result.unwrap(), std::string("h\x00", 2));
 }
 
-TEST(FileUtilTest, ReadAllText_StripBomWithoutBomUnchanged)
-{
+TEST(FileUtilTest, ReadAllText_StripBomWithoutBomUnchanged) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -191,8 +174,7 @@ TEST(FileUtilTest, ReadAllText_StripBomWithoutBomUnchanged)
 
 // ==================== writeText / writeBytes ====================
 
-TEST(FileUtilTest, WriteBytes_OverwriteDefault)
-{
+TEST(FileUtilTest, WriteBytes_OverwriteDefault) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -205,8 +187,7 @@ TEST(FileUtilTest, WriteBytes_OverwriteDefault)
     EXPECT_EQ(result.unwrap(), "second");
 }
 
-TEST(FileUtilTest, WriteBytes_Append)
-{
+TEST(FileUtilTest, WriteBytes_Append) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -219,8 +200,7 @@ TEST(FileUtilTest, WriteBytes_Append)
     EXPECT_EQ(result.unwrap(), "hello world");
 }
 
-TEST(FileUtilTest, WriteBytes_CreateNew_Success)
-{
+TEST(FileUtilTest, WriteBytes_CreateNew_Success) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -229,8 +209,7 @@ TEST(FileUtilTest, WriteBytes_CreateNew_Success)
     EXPECT_TRUE(FileUtil::exists(filePath));
 }
 
-TEST(FileUtilTest, WriteBytes_CreateNew_Existing_Fails)
-{
+TEST(FileUtilTest, WriteBytes_CreateNew_Existing_Fails) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -241,8 +220,7 @@ TEST(FileUtilTest, WriteBytes_CreateNew_Existing_Fails)
     EXPECT_EQ(result.unwrap_err(), FsError::AlreadyExists);
 }
 
-TEST(FileUtilTest, WriteBytes_CreatesParentDirectories)
-{
+TEST(FileUtilTest, WriteBytes_CreatesParentDirectories) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -251,8 +229,7 @@ TEST(FileUtilTest, WriteBytes_CreatesParentDirectories)
     EXPECT_TRUE(FileUtil::exists(filePath));
 }
 
-TEST(FileUtilTest, AtomicWriteText_ReplacesContent)
-{
+TEST(FileUtilTest, AtomicWriteText_ReplacesContent) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -265,8 +242,7 @@ TEST(FileUtilTest, AtomicWriteText_ReplacesContent)
     EXPECT_EQ(content.unwrap(), "new content");
 }
 
-TEST(FileUtilTest, AtomicWriteText_RenameFailurePreservesExistingTarget)
-{
+TEST(FileUtilTest, AtomicWriteText_RenameFailurePreservesExistingTarget) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -284,8 +260,7 @@ TEST(FileUtilTest, AtomicWriteText_RenameFailurePreservesExistingTarget)
     }
 }
 
-TEST(FileUtilTest, ReadLines_StripsLineEndings)
-{
+TEST(FileUtilTest, ReadLines_StripsLineEndings) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -302,12 +277,11 @@ TEST(FileUtilTest, ReadLines_StripsLineEndings)
 
 // ==================== getSize ====================
 
-TEST(FileUtilTest, GetSize)
-{
+TEST(FileUtilTest, GetSize) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
-    auto filePath = tmp.make_path("size_test.bin");
+    auto                filePath = tmp.make_path("size_test.bin");
     std::vector<ca::u8> data(4096, 0xAB);
     ca::core::ByteSlice slice(data.data(), data.size());
     EXPECT_TRUE(FileUtil::write_bytes(filePath, slice).is_ok());
@@ -315,13 +289,11 @@ TEST(FileUtilTest, GetSize)
     EXPECT_EQ(FileUtil::size(filePath), 4096);
 }
 
-TEST(FileUtilTest, GetSize_FileNotFound)
-{
+TEST(FileUtilTest, GetSize_FileNotFound) {
     EXPECT_EQ(FileUtil::size("/nonexistent"), -1);
 }
 
-TEST(FileUtilTest, GetSize_EmptyFile)
-{
+TEST(FileUtilTest, GetSize_EmptyFile) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -333,8 +305,7 @@ TEST(FileUtilTest, GetSize_EmptyFile)
 
 // ==================== exists / isFile / isDirectory ====================
 
-TEST(FileUtilTest, Exists_File)
-{
+TEST(FileUtilTest, Exists_File) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -345,8 +316,7 @@ TEST(FileUtilTest, Exists_File)
     EXPECT_TRUE(FileUtil::exists(filePath));
 }
 
-TEST(FileUtilTest, IsFile)
-{
+TEST(FileUtilTest, IsFile) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -357,8 +327,7 @@ TEST(FileUtilTest, IsFile)
     EXPECT_FALSE(FileUtil::is_directory(filePath));
 }
 
-TEST(FileUtilTest, IsDirectory)
-{
+TEST(FileUtilTest, IsDirectory) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -366,8 +335,7 @@ TEST(FileUtilTest, IsDirectory)
     EXPECT_FALSE(FileUtil::is_file(tmp.path()));
 }
 
-TEST(FileUtilTest, MetadataAndPermissions)
-{
+TEST(FileUtilTest, MetadataAndPermissions) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -394,15 +362,14 @@ TEST(FileUtilTest, MetadataAndPermissions)
 // Windows/NTFS 上创建符号链接需开发者模式或管理员权限：创建失败时 GTEST_SKIP，
 // 跳过事实在测试报告单列。以下用例断言现状而非理想行为，不改语义。
 
-TEST(FileUtilTest, Metadata_FileSymlinkDescribesLinkItself)
-{
+TEST(FileUtilTest, Metadata_FileSymlinkDescribesLinkItself) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
     auto target = tmp.make_path("target.txt");
     ASSERT_TRUE(FileUtil::write_text(target, "0123456789").is_ok());
 
-    auto link = tmp.make_path("file_link.txt");
+    auto            link = tmp.make_path("file_link.txt");
     std::error_code ec;
     std::filesystem::create_symlink("target.txt", Path::from_utf8_lossy(link).native(), ec);
     if (ec) {
@@ -418,7 +385,7 @@ TEST(FileUtilTest, Metadata_FileSymlinkDescribesLinkItself)
     EXPECT_TRUE(meta.unwrap().is_symlink);   // 类型字段描述链接本身
     EXPECT_FALSE(meta.unwrap().is_file);     // 不跟随：文件链接 ≠ 普通文件
     EXPECT_FALSE(meta.unwrap().is_directory);
-    EXPECT_EQ(meta.unwrap().size, -1);       // size 只描述普通文件，链接为 -1
+    EXPECT_EQ(meta.unwrap().size, -1);   // size 只描述普通文件，链接为 -1
 
     // modified_at 跟随目标：对链接与对目标直接查询得到同一时间。
     auto target_meta = FileUtil::metadata(target);
@@ -426,14 +393,13 @@ TEST(FileUtilTest, Metadata_FileSymlinkDescribesLinkItself)
     EXPECT_EQ(meta.unwrap().modified_at, target_meta.unwrap().modified_at);
 }
 
-TEST(FileUtilTest, Metadata_DirectorySymlinkDescribesLinkItself)
-{
+TEST(FileUtilTest, Metadata_DirectorySymlinkDescribesLinkItself) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
     ASSERT_TRUE(FileUtil::create_directories(tmp.make_path("subdir")));
 
-    auto link = tmp.make_path("dir_link");
+    auto            link = tmp.make_path("dir_link");
     std::error_code ec;
     std::filesystem::create_directory_symlink("subdir", Path::from_utf8_lossy(link).native(), ec);
     if (ec) {
@@ -453,12 +419,11 @@ TEST(FileUtilTest, Metadata_DirectorySymlinkDescribesLinkItself)
     EXPECT_FALSE(meta.unwrap().is_file);
 }
 
-TEST(FileUtilTest, Metadata_DanglingSymlinkReturnsFileNotFound)
-{
+TEST(FileUtilTest, Metadata_DanglingSymlinkReturnsFileNotFound) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
-    auto link = tmp.make_path("dangling_link");
+    auto            link = tmp.make_path("dangling_link");
     std::error_code ec;
     std::filesystem::create_symlink("missing.txt", Path::from_utf8_lossy(link).native(), ec);
     if (ec) {
@@ -479,8 +444,7 @@ TEST(FileUtilTest, Metadata_DanglingSymlinkReturnsFileNotFound)
 
 // ==================== listFiles / listEntries ====================
 
-TEST(FileUtilTest, ListFiles_Flat)
-{
+TEST(FileUtilTest, ListFiles_Flat) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -492,8 +456,7 @@ TEST(FileUtilTest, ListFiles_Flat)
     EXPECT_EQ(result.unwrap().size(), 2u);
 }
 
-TEST(FileUtilTest, ListFiles_Recursive)
-{
+TEST(FileUtilTest, ListFiles_Recursive) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -505,14 +468,12 @@ TEST(FileUtilTest, ListFiles_Recursive)
     EXPECT_EQ(result.unwrap().size(), 2u);
 }
 
-TEST(FileUtilTest, ListFiles_DirectoryNotFound)
-{
+TEST(FileUtilTest, ListFiles_DirectoryNotFound) {
     auto result = FileUtil::list_files("/nonexistent_dir");
     EXPECT_TRUE(result.is_err());
 }
 
-TEST(FileUtilTest, ListEntries)
-{
+TEST(FileUtilTest, ListEntries) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -527,8 +488,7 @@ TEST(FileUtilTest, ListEntries)
 
 // ==================== copy ====================
 
-TEST(FileUtilTest, Copy_File)
-{
+TEST(FileUtilTest, Copy_File) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -543,13 +503,11 @@ TEST(FileUtilTest, Copy_File)
     EXPECT_EQ(content.unwrap(), "copy test");
 }
 
-TEST(FileUtilTest, Copy_SourceNotFound)
-{
+TEST(FileUtilTest, Copy_SourceNotFound) {
     EXPECT_FALSE(FileUtil::copy("/nonexistent", "/tmp/nowhere"));
 }
 
-TEST(FileUtilTest, Copy_Directory)
-{
+TEST(FileUtilTest, Copy_Directory) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -562,8 +520,7 @@ TEST(FileUtilTest, Copy_Directory)
     EXPECT_TRUE(FileUtil::is_directory(dstDir));
 }
 
-TEST(FileUtilTest, CopyDir_Recursive)
-{
+TEST(FileUtilTest, CopyDir_Recursive) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -584,8 +541,7 @@ TEST(FileUtilTest, CopyDir_Recursive)
     EXPECT_EQ(b.unwrap(), "b");
 }
 
-TEST(FileUtilTest, CopyDir_OverwritesBrokenSymlinkTargetWhenSupported)
-{
+TEST(FileUtilTest, CopyDir_OverwritesBrokenSymlinkTargetWhenSupported) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -594,7 +550,7 @@ TEST(FileUtilTest, CopyDir_OverwritesBrokenSymlinkTargetWhenSupported)
     ASSERT_TRUE(FileUtil::create_directories(srcDir.generic_string()));
     ASSERT_TRUE(FileUtil::create_directories(dstDir.generic_string()));
 
-    auto srcLink = srcDir / "link.txt";
+    auto            srcLink = srcDir / "link.txt";
     std::error_code ec;
     std::filesystem::create_symlink("target.txt", srcLink, ec);
     if (ec) {
@@ -613,8 +569,7 @@ TEST(FileUtilTest, CopyDir_OverwritesBrokenSymlinkTargetWhenSupported)
     EXPECT_EQ(std::filesystem::read_symlink(dstLink).generic_string(), "target.txt");
 }
 
-TEST(FileUtilTest, Glob_StarAndRecursive)
-{
+TEST(FileUtilTest, Glob_StarAndRecursive) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -634,8 +589,7 @@ TEST(FileUtilTest, Glob_StarAndRecursive)
     EXPECT_THAT(recursive.unwrap()[1], HasSubstr("nested/c.txt"));
 }
 
-TEST(FileUtilTest, Glob_DirectoryWildcardUsesRecursiveWalk)
-{
+TEST(FileUtilTest, Glob_DirectoryWildcardUsesRecursiveWalk) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -651,8 +605,7 @@ TEST(FileUtilTest, Glob_DirectoryWildcardUsesRecursiveWalk)
 // glob 匹配器语义钉死（std::regex → 手写匹配器替换，口径逐条对齐旧正则）：
 // 正则元字符（'.' 等）按字面匹配；'*' 不跨 '/'；'**' 段中可跨 '/'；
 // '?' 匹配单字节且不跨 '/'；'**/' 可零长（根层文件直接命中）。
-TEST(FileUtilTest, Glob_MatcherSemanticsPinned)
-{
+TEST(FileUtilTest, Glob_MatcherSemanticsPinned) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -692,8 +645,7 @@ TEST(FileUtilTest, Glob_MatcherSemanticsPinned)
 
 // ==================== move ====================
 
-TEST(FileUtilTest, Move_File)
-{
+TEST(FileUtilTest, Move_File) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -705,14 +657,12 @@ TEST(FileUtilTest, Move_File)
     EXPECT_TRUE(FileUtil::exists(dst));
 }
 
-TEST(FileUtilTest, Move_SourceNotFound)
-{
+TEST(FileUtilTest, Move_SourceNotFound) {
     EXPECT_FALSE(FileUtil::move("/nonexistent", "/tmp/nowhere"));
 }
 
 // overwrite=false 时目标存在应失败且不被改动（此前 rename 仍会静默替换目标文件）。
-TEST(FileUtilTest, Move_NoOverwriteKeepsExistingTarget)
-{
+TEST(FileUtilTest, Move_NoOverwriteKeepsExistingTarget) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -723,13 +673,12 @@ TEST(FileUtilTest, Move_NoOverwriteKeepsExistingTarget)
 
     EXPECT_FALSE(FileUtil::move(src, dst, false));
     EXPECT_EQ(FileUtil::read_all_text(dst).unwrap(), "old");
-    EXPECT_TRUE(FileUtil::exists(src));  // 源保持原位
+    EXPECT_TRUE(FileUtil::exists(src));   // 源保持原位
 }
 
 // overwrite=true 原子替换已存在的普通文件目标；移动到已存在目录名上应失败
 // 且目录不被删除（此前 remove_all-then-rename 在 rename 失败时目标已被删光）。
-TEST(FileUtilTest, Move_OverwriteReplacesFileButNeverDeletesDirectory)
-{
+TEST(FileUtilTest, Move_OverwriteReplacesFileButNeverDeletesDirectory) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -750,16 +699,15 @@ TEST(FileUtilTest, Move_OverwriteReplacesFileButNeverDeletesDirectory)
         ASSERT_TRUE(FileUtil::write_text(src, "x").is_ok());
         ASSERT_TRUE(FileUtil::write_text(keep, "precious").is_ok());
 
-        EXPECT_FALSE(FileUtil::move(src, dir, true));  // 文件移到目录名上：拒绝
-        EXPECT_TRUE(FileUtil::exists(keep));           // 目录内容原样保留
+        EXPECT_FALSE(FileUtil::move(src, dir, true));   // 文件移到目录名上：拒绝
+        EXPECT_TRUE(FileUtil::exists(keep));            // 目录内容原样保留
         EXPECT_EQ(FileUtil::read_all_text(keep).unwrap(), "precious");
     }
 }
 
 // 裸相对模式（首个路径段含通配符）此前恒返回空：directory_iterator(".") 产出
 // "./a.txt" 候选与模式 "^[^/]*\.txt$" 形状不符。
-TEST(FileUtilTest, Glob_BareRelativePatternMatches)
-{
+TEST(FileUtilTest, Glob_BareRelativePatternMatches) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -769,7 +717,7 @@ TEST(FileUtilTest, Glob_BareRelativePatternMatches)
     const auto old_cwd = std::filesystem::current_path();
     std::filesystem::current_path(tmp.path());
     auto flat = FileUtil::glob("*.txt");
-    std::filesystem::current_path(old_cwd);  // 先恢复，避免断言失败影响后续用例
+    std::filesystem::current_path(old_cwd);   // 先恢复，避免断言失败影响后续用例
 
     ASSERT_TRUE(flat.is_ok()) << to_string(flat.unwrap_err());
     ASSERT_EQ(flat.unwrap().size(), 1u);
@@ -778,8 +726,7 @@ TEST(FileUtilTest, Glob_BareRelativePatternMatches)
 
 // ==================== remove / removeAll ====================
 
-TEST(FileUtilTest, Remove_File)
-{
+TEST(FileUtilTest, Remove_File) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -791,13 +738,11 @@ TEST(FileUtilTest, Remove_File)
     EXPECT_FALSE(FileUtil::exists(filePath));
 }
 
-TEST(FileUtilTest, Remove_NonExistent)
-{
+TEST(FileUtilTest, Remove_NonExistent) {
     EXPECT_FALSE(FileUtil::remove("/nonexistent/file.txt"));
 }
 
-TEST(FileUtilTest, RemoveAll_Directory)
-{
+TEST(FileUtilTest, RemoveAll_Directory) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -811,8 +756,7 @@ TEST(FileUtilTest, RemoveAll_Directory)
 
 // ==================== create_file / create_directories ====================
 
-TEST(FileUtilTest, CreateFile)
-{
+TEST(FileUtilTest, CreateFile) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -823,8 +767,7 @@ TEST(FileUtilTest, CreateFile)
     EXPECT_EQ(FileUtil::size(filePath), 0);
 }
 
-TEST(FileUtilTest, CreateFile_WithParentDirectories)
-{
+TEST(FileUtilTest, CreateFile_WithParentDirectories) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -833,8 +776,7 @@ TEST(FileUtilTest, CreateFile_WithParentDirectories)
     EXPECT_TRUE(FileUtil::exists(filePath));
 }
 
-TEST(FileUtilTest, CreateDirectories)
-{
+TEST(FileUtilTest, CreateDirectories) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -845,8 +787,7 @@ TEST(FileUtilTest, CreateDirectories)
 
 // ==================== backup ====================
 
-TEST(FileUtilTest, Backup_File)
-{
+TEST(FileUtilTest, Backup_File) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -864,16 +805,14 @@ TEST(FileUtilTest, Backup_File)
     EXPECT_EQ(content.unwrap(), "important data");
 }
 
-TEST(FileUtilTest, Backup_NonExistent)
-{
+TEST(FileUtilTest, Backup_NonExistent) {
     auto result = FileUtil::backup("/nonexistent/path");
     EXPECT_TRUE(result.is_err());
 }
 
 // ==================== createTempFile / createTempDirectory ====================
 
-TEST(FileUtilTest, CreateTempFile)
-{
+TEST(FileUtilTest, CreateTempFile) {
     auto result = FileUtil::create_temp_file("libca_", ".tmp");
     ASSERT_TRUE(result.is_ok()) << "createTempFile failed: " << to_string(result.unwrap_err());
     EXPECT_TRUE(FileUtil::exists(result.unwrap()));
@@ -881,8 +820,7 @@ TEST(FileUtilTest, CreateTempFile)
     FileUtil::remove(result.unwrap());
 }
 
-TEST(FileUtilTest, CreateTempDirectory)
-{
+TEST(FileUtilTest, CreateTempDirectory) {
     auto result = FileUtil::create_temp_directory("libca_dir_");
     ASSERT_TRUE(result.is_ok()) << "createTempDirectory failed: " << to_string(result.unwrap_err());
     EXPECT_TRUE(FileUtil::is_directory(result.unwrap()));
@@ -891,8 +829,7 @@ TEST(FileUtilTest, CreateTempDirectory)
 
 // ==================== isReadable / isWritable ====================
 
-TEST(FileUtilTest, IsReadable_ExistingFile)
-{
+TEST(FileUtilTest, IsReadable_ExistingFile) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -903,8 +840,7 @@ TEST(FileUtilTest, IsReadable_ExistingFile)
     EXPECT_TRUE(FileUtil::is_writable(filePath));
 }
 
-TEST(FileUtilTest, IsReadable_NonExistent)
-{
+TEST(FileUtilTest, IsReadable_NonExistent) {
     EXPECT_FALSE(FileUtil::is_readable("/nonexistent/path"));
     EXPECT_FALSE(FileUtil::is_writable("/nonexistent/path"));
 }
@@ -913,16 +849,15 @@ TEST(FileUtilTest, IsReadable_NonExistent)
 // 原因：std::filesystem::path(std::string) 在 Windows 上按本地代码页（ACP）解析，
 // 内部统一经 ca::fs::Path 完成 UTF-8 → 原生编码转换（u8path 已于 0.0.14 全库清除）。
 // 这些用例在 Linux/macOS 恒过（UTF-8 即原生编码），Windows 中文系统代码页下才能暴露原 bug。
-TEST(FileUtilTest, UnicodePathRoundTrip)
-{
+TEST(FileUtilTest, UnicodePathRoundTrip) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
     // 含中文目录与文件名。make_path 内部走 PathUtil::join（已 Path 化）。
-    const std::string relDir = u8"测试目录";
-    const std::string relFile = u8"测试目录/中文文件.txt";
-    auto dirPath = tmp.make_path(relDir);
-    auto filePath = tmp.make_path(relFile);
+    const std::string relDir   = u8"测试目录";
+    const std::string relFile  = u8"测试目录/中文文件.txt";
+    auto              dirPath  = tmp.make_path(relDir);
+    auto              filePath = tmp.make_path(relFile);
 
     // create_directories + write_text + exists + read_all_text + size。
     EXPECT_TRUE(FileUtil::create_directories(dirPath));
@@ -944,8 +879,7 @@ TEST(FileUtilTest, UnicodePathRoundTrip)
     EXPECT_FALSE(FileUtil::exists(filePath));
 }
 
-TEST(FileUtilTest, UnicodePathCopyMoveAndBackup)
-{
+TEST(FileUtilTest, UnicodePathCopyMoveAndBackup) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -969,8 +903,7 @@ TEST(FileUtilTest, UnicodePathCopyMoveAndBackup)
     EXPECT_TRUE(FileUtil::exists(moved));
 }
 
-TEST(FileUtilTest, UnicodePathIsReadableWritable)
-{
+TEST(FileUtilTest, UnicodePathIsReadableWritable) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -986,8 +919,10 @@ TEST(FileUtilTest, UnicodePathIsReadableWritable)
 // 新增错误码都有可读字符串，且未回退到 "unknown error"（防止漏加 to_string 分支）。
 TEST(FsErrorTest, NewCodesHaveDistinctStrings) {
     const FsError codes[] = {
-        FsError::IsADirectory, FsError::DirectoryNotEmpty,
-        FsError::NameTooLong,  FsError::TooManyOpenFiles,
+        FsError::IsADirectory,
+        FsError::DirectoryNotEmpty,
+        FsError::NameTooLong,
+        FsError::TooManyOpenFiles,
     };
     for (auto e : codes) {
         auto s = to_string(e);
@@ -1002,22 +937,21 @@ TEST(FsErrorTest, NewCodesHaveDistinctStrings) {
 
 // CREATE_NEW 原子性（issue #227）：并发独占创建只有一者成功，胜者内容完整，
 // 其余全部 AlreadyExists，旧的 exists()+trunc TOCTOU 下后开者会截断先者数据。
-TEST(FileUtilTest, WriteBytes_CreateNew_ConcurrentSingleWinner)
-{
+TEST(FileUtilTest, WriteBytes_CreateNew_ConcurrentSingleWinner) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
-    const auto filePath = tmp.make_path("create_new_race.txt");
-    constexpr int kWriters = 8;
-    std::vector<std::pair<int, FsError>> outcomes;  // (writer id, result)
-    std::mutex outcomes_mutex;
-    std::vector<std::thread> writers;
+    const auto                           filePath = tmp.make_path("create_new_race.txt");
+    constexpr int                        kWriters = 8;
+    std::vector<std::pair<int, FsError>> outcomes;   // (writer id, result)
+    std::mutex                           outcomes_mutex;
+    std::vector<std::thread>             writers;
     for (int i = 0; i < kWriters; ++i) {
         writers.emplace_back([&, i]() {
             const std::string payload = "writer-" + std::to_string(i);
-            auto result = FileUtil::write_bytes(filePath,
-                ca::core::ByteSlice(reinterpret_cast<const ca::u8*>(payload.data()),
-                                    payload.size()),
+            auto              result  = FileUtil::write_bytes(
+                filePath,
+                ca::core::ByteSlice(reinterpret_cast<const ca::u8*>(payload.data()), payload.size()),
                 FileMode::CREATE_NEW);
             std::lock_guard<std::mutex> lock(outcomes_mutex);
             if (result.is_ok()) {
@@ -1027,16 +961,16 @@ TEST(FileUtilTest, WriteBytes_CreateNew_ConcurrentSingleWinner)
             }
         });
     }
-    for (auto& w : writers) w.join();
+    for (auto& w : writers)
+        w.join();
 
     ASSERT_EQ(outcomes.size(), static_cast<size_t>(kWriters));
-    const auto winners = std::count_if(outcomes.begin(), outcomes.end(),
-                                       [](const auto& o) { return o.second == FsError::Ok; });
+    const auto winners =
+        std::count_if(outcomes.begin(), outcomes.end(), [](const auto& o) { return o.second == FsError::Ok; });
     EXPECT_EQ(winners, 1) << "exactly one CREATE_NEW writer must win";
-    const bool all_others_already_exists = std::all_of(
-        outcomes.begin(), outcomes.end(), [](const auto& o) {
-            return o.second == FsError::Ok || o.second == FsError::AlreadyExists;
-        });
+    const bool all_others_already_exists = std::all_of(outcomes.begin(), outcomes.end(), [](const auto& o) {
+        return o.second == FsError::Ok || o.second == FsError::AlreadyExists;
+    });
     EXPECT_TRUE(all_others_already_exists);
 
     // 胜者内容完整，未被后来的打开截断。
@@ -1046,17 +980,14 @@ TEST(FileUtilTest, WriteBytes_CreateNew_ConcurrentSingleWinner)
 }
 
 // *_ex 错误通道（issue #227）：copy/move/remove 的失败原因不再被吞成 false。
-TEST(FileUtilTest, CopyMoveRemoveEx_ReportErrors)
-{
+TEST(FileUtilTest, CopyMoveRemoveEx_ReportErrors) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
     // 源不存在 → FileNotFound。
-    EXPECT_EQ(FileUtil::copy_ex(tmp.make_path("no_src.txt"),
-                                tmp.make_path("dst.txt"), true).unwrap_err(),
+    EXPECT_EQ(FileUtil::copy_ex(tmp.make_path("no_src.txt"), tmp.make_path("dst.txt"), true).unwrap_err(),
               FsError::FileNotFound);
-    EXPECT_EQ(FileUtil::move_ex(tmp.make_path("no_src.txt"),
-                                tmp.make_path("dst.txt"), true).unwrap_err(),
+    EXPECT_EQ(FileUtil::move_ex(tmp.make_path("no_src.txt"), tmp.make_path("dst.txt"), true).unwrap_err(),
               FsError::FileNotFound);
 
     // 不覆盖且目标已存在 → AlreadyExists。
@@ -1065,7 +996,7 @@ TEST(FileUtilTest, CopyMoveRemoveEx_ReportErrors)
     ASSERT_TRUE(FileUtil::write_text(src, "src").is_ok());
     ASSERT_TRUE(FileUtil::write_text(dst, "dst").is_ok());
     EXPECT_EQ(FileUtil::move_ex(src, dst, false).unwrap_err(), FsError::AlreadyExists);
-    EXPECT_TRUE(FileUtil::exists(src));  // 源未被动过
+    EXPECT_TRUE(FileUtil::exists(src));   // 源未被动过
 
     // remove_ex：Ok(false) 表示原本不存在。
     auto removed = FileUtil::remove_ex(tmp.make_path("never_existed.txt"));
@@ -1093,15 +1024,14 @@ TEST(FileUtilTest, CopyMoveRemoveEx_ReportErrors)
 #if !defined(_WIN32)
 
 // ListFiles 递归遍历：无权限子目录不崩、不失败，其内文件完整跳过，其余结果完整。
-TEST(FileUtilTest, ListFilesRecursive_SkipsPermissionDeniedSubtree)
-{
+TEST(FileUtilTest, ListFilesRecursive_SkipsPermissionDeniedSubtree) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
     tmp.create_file("open.txt");
-    tmp.create_file("secret/hidden.txt");  // 受保护子树内文件：应被完整跳过
+    tmp.create_file("secret/hidden.txt");   // 受保护子树内文件：应被完整跳过
 
-    const auto protected_dir = Path::from_utf8_lossy(tmp.make_path("secret")).native();
+    const auto      protected_dir = Path::from_utf8_lossy(tmp.make_path("secret")).native();
     std::error_code ec;
     std::filesystem::permissions(protected_dir, std::filesystem::perms::none, ec);
     ASSERT_FALSE(ec) << ec.message();
@@ -1123,27 +1053,26 @@ TEST(FileUtilTest, ListFilesRecursive_SkipsPermissionDeniedSubtree)
     // 跳过而非失败：遍历不得因 EACCES 报错。
     ASSERT_TRUE(result.is_ok()) << to_string(result.unwrap_err());
     for (const auto& f : result.unwrap()) {
-        EXPECT_EQ(f.find("hidden.txt"), std::string::npos)
-            << "无权限子树不应出现在结果集: " << f;
+        EXPECT_EQ(f.find("hidden.txt"), std::string::npos) << "无权限子树不应出现在结果集: " << f;
     }
     // 结果集完整：未受保护的文件不因旁路子目录被跳过而丢失。
     bool has_open = false;
     for (const auto& f : result.unwrap()) {
-        if (f.find("open.txt") != std::string::npos) has_open = true;
+        if (f.find("open.txt") != std::string::npos)
+            has_open = true;
     }
     EXPECT_TRUE(has_open);
 }
 
 // Glob 递归模式：与 list_files 共用同一 directory_options 跳过口径。
-TEST(FileUtilTest, GlobRecursive_SkipsPermissionDeniedSubtree)
-{
+TEST(FileUtilTest, GlobRecursive_SkipsPermissionDeniedSubtree) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
     tmp.create_file("open.txt");
     tmp.create_file("secret/hidden.txt");
 
-    const auto protected_dir = Path::from_utf8_lossy(tmp.make_path("secret")).native();
+    const auto      protected_dir = Path::from_utf8_lossy(tmp.make_path("secret")).native();
     std::error_code ec;
     std::filesystem::permissions(protected_dir, std::filesystem::perms::none, ec);
     ASSERT_FALSE(ec) << ec.message();
@@ -1167,8 +1096,7 @@ TEST(FileUtilTest, GlobRecursive_SkipsPermissionDeniedSubtree)
 }
 
 // CopyDir 递归拷贝：源树上无权限子目录被跳过，拷贝不失败，目标不含该子树内容。
-TEST(FileUtilTest, CopyDir_SkipsPermissionDeniedSubtree)
-{
+TEST(FileUtilTest, CopyDir_SkipsPermissionDeniedSubtree) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1178,7 +1106,7 @@ TEST(FileUtilTest, CopyDir_SkipsPermissionDeniedSubtree)
     ASSERT_TRUE(FileUtil::write_text(PathUtil::join(src_dir, "open.txt"), "a").is_ok());
     ASSERT_TRUE(FileUtil::write_text(PathUtil::join(src_dir, "secret/hidden.txt"), "b").is_ok());
 
-    const auto protected_dir = Path::from_utf8_lossy(PathUtil::join(src_dir, "secret")).native();
+    const auto      protected_dir = Path::from_utf8_lossy(PathUtil::join(src_dir, "secret")).native();
     std::error_code ec;
     std::filesystem::permissions(protected_dir, std::filesystem::perms::none, ec);
     ASSERT_FALSE(ec) << ec.message();
@@ -1201,22 +1129,20 @@ TEST(FileUtilTest, CopyDir_SkipsPermissionDeniedSubtree)
     EXPECT_FALSE(FileUtil::exists(PathUtil::join(dst_dir, "secret/hidden.txt")));
 }
 
-#endif  // !defined(_WIN32)
+#endif   // !defined(_WIN32)
 
 // ==================== Path 重载族 ====================
 
 namespace {
 
 // Path 族的构造快捷方式（测试内路径均为合法 UTF-8）。
-Path p(std::string_view utf8)
-{
+Path p(std::string_view utf8) {
     return Path::from_utf8_lossy(utf8);
 }
 
-}  // namespace
+}   // namespace
 
-TEST(FileUtilPathTest, WriteReadTextRoundtrip)
-{
+TEST(FileUtilPathTest, WriteReadTextRoundtrip) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1227,8 +1153,7 @@ TEST(FileUtilPathTest, WriteReadTextRoundtrip)
     EXPECT_EQ(FileUtil::size(file), static_cast<ca::i64>(std::string(u8"内容-abc").size()));
 }
 
-TEST(FileUtilPathTest, WriteCreatesParentDirectories)
-{
+TEST(FileUtilPathTest, WriteCreatesParentDirectories) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1238,8 +1163,7 @@ TEST(FileUtilPathTest, WriteCreatesParentDirectories)
     EXPECT_TRUE(FileUtil::is_directory(p(tmp.path()) / p("a/b")));
 }
 
-TEST(FileUtilPathTest, MetadataViaPath)
-{
+TEST(FileUtilPathTest, MetadataViaPath) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1252,8 +1176,7 @@ TEST(FileUtilPathTest, MetadataViaPath)
     EXPECT_FALSE(FileUtil::metadata(p(tmp.path()) / p("不存在.txt")).is_ok());
 }
 
-TEST(FileUtilPathTest, ListFilesReturnsPaths)
-{
+TEST(FileUtilPathTest, ListFilesReturnsPaths) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1268,11 +1191,10 @@ TEST(FileUtilPathTest, ListFilesReturnsPaths)
     ASSERT_EQ(all.size(), 2u);
 
     auto entries = FileUtil::list_entries(p(tmp.path())).unwrap();
-    ASSERT_EQ(entries.size(), 2u);  // x.txt + sub/
+    ASSERT_EQ(entries.size(), 2u);   // x.txt + sub/
 }
 
-TEST(FileUtilPathTest, MoveAndRemoveViaPath)
-{
+TEST(FileUtilPathTest, MoveAndRemoveViaPath) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1285,11 +1207,10 @@ TEST(FileUtilPathTest, MoveAndRemoveViaPath)
 
     EXPECT_TRUE(FileUtil::remove(dst));
     EXPECT_FALSE(FileUtil::exists(dst));
-    EXPECT_FALSE(FileUtil::remove(dst));  // 已不存在
+    EXPECT_FALSE(FileUtil::remove(dst));   // 已不存在
 }
 
-TEST(FileUtilPathTest, BackupReturnsPath)
-{
+TEST(FileUtilPathTest, BackupReturnsPath) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1301,8 +1222,7 @@ TEST(FileUtilPathTest, BackupReturnsPath)
     EXPECT_TRUE(FileUtil::is_file(backup));
 }
 
-TEST(FileUtilPathTest, AtomicWriteViaPath)
-{
+TEST(FileUtilPathTest, AtomicWriteViaPath) {
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
@@ -1312,21 +1232,24 @@ TEST(FileUtilPathTest, AtomicWriteViaPath)
     EXPECT_EQ(FileUtil::read_all_text(file).unwrap(), "v2");
 }
 
-TEST(FileUtilPathTest, StringOverloadDelegatesLossy)
-{
+TEST(FileUtilPathTest, StringOverloadDelegatesLossy) {
     // string 族的编码契约：非法 UTF-8 以 U+FFFD 替代后按该名字操作（不抛异常、不乱码扩散）
     TempDirGuard tmp;
     ASSERT_TRUE(tmp.valid());
 
-    std::string bad_name = std::string(tmp.path()) + "/bad\xff" "name.txt";
+    std::string bad_name = std::string(tmp.path()) + "/bad\xff"
+                                                     "name.txt";
     // 写入与读取经同一条 lossy 转换路径，指向同一个替换后的物理文件名
     ASSERT_TRUE(FileUtil::write_text(bad_name, "ok").is_ok());
     EXPECT_TRUE(FileUtil::exists(bad_name));
     EXPECT_EQ(FileUtil::read_all_text(bad_name).unwrap(), "ok");
 
     // Path 族 from_utf8 则显式拒绝同一输入
-    auto strict = Path::from_utf8("/tmp/bad\xff" "name");
+    auto strict = Path::from_utf8("/tmp/bad\xff"
+                                  "name");
     ASSERT_TRUE(strict.is_err());
     EXPECT_EQ(strict.unwrap_err(), FsError::InvalidUtf8);
 }
-}}}  // namespace ca::fs::test
+}   // namespace test
+}   // namespace fs
+}   // namespace ca

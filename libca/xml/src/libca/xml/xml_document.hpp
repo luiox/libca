@@ -43,7 +43,7 @@ public:
     XmlDocument();
     ~XmlDocument();
 
-    XmlDocument(const XmlDocument&) = delete;
+    XmlDocument(const XmlDocument&)            = delete;
     XmlDocument& operator=(const XmlDocument&) = delete;
     XmlDocument(XmlDocument&& other) noexcept;
     XmlDocument& operator=(XmlDocument&& other) noexcept;
@@ -54,15 +54,15 @@ public:
     const XmlNode& root() const noexcept;
 
     /// @brief XML 声明（可读写）。
-    XmlDeclaration& declaration() noexcept;
+    XmlDeclaration&       declaration() noexcept;
     const XmlDeclaration& declaration() const noexcept;
 
     /// @brief root 元素之前的顶层节点（注释）。保序。
-    std::vector<XmlNode>& prolog() noexcept;
+    std::vector<XmlNode>&       prolog() noexcept;
     const std::vector<XmlNode>& prolog() const noexcept;
 
     /// @brief root 元素之后的顶层节点（注释）。保序。
-    std::vector<XmlNode>& epilog() noexcept;
+    std::vector<XmlNode>&       epilog() noexcept;
     const std::vector<XmlNode>& epilog() const noexcept;
 
     /// @brief 内部 arena（parser/用户需要 intern 字符串时用）。
@@ -73,10 +73,10 @@ public:
 
 private:
     ca::str::Utf8StringArena arena_;
-    XmlDeclaration declaration_;
-    std::vector<XmlNode> prolog_;
-    std::vector<XmlNode> epilog_;
-    XmlNode root_;
+    XmlDeclaration           declaration_;
+    std::vector<XmlNode>     prolog_;
+    std::vector<XmlNode>     epilog_;
+    XmlNode                  root_;
 };
 
-}  // namespace ca::xml
+}   // namespace ca::xml

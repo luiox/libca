@@ -19,4 +19,4 @@ struct SourceLocation {
     usize column = 1;
 };
 
-}  // namespace ca::json
+}   // namespace ca::json

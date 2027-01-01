@@ -12,7 +12,6 @@ namespace ca::crypto {
 /// @param data 输入明文或密文。
 /// @return 成功返回 XOR 后的数据；key 长度非法返回 INVALID_ARGUMENT。
 /// @note 不要用于新的安全敏感加密设计。
-ca::Result<ca::core::Bytes, CryptoError> rc4_crypt(ca::core::ByteSlice key,
-                                                   ca::core::ByteSlice data);
+ca::Result<ca::core::Bytes, CryptoError> rc4_crypt(ca::core::ByteSlice key, ca::core::ByteSlice data);
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

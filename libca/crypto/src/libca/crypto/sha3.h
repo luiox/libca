@@ -89,4 +89,4 @@ private:
     Bits m_bits;
 };
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

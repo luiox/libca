@@ -10,8 +10,7 @@
 
 namespace ca::collection {
 
-TEST(HashMapTest, PutGetContainsAndLen)
-{
+TEST(HashMapTest, PutGetContainsAndLen) {
     auto map = HashMap<std::string, ca::i32>::with_capacity(8);
 
     EXPECT_TRUE(map.is_empty());
@@ -31,8 +30,7 @@ TEST(HashMapTest, PutGetContainsAndLen)
     EXPECT_EQ(map.get("missing"), nullptr);
 }
 
-TEST(HashMapTest, PutReturnsPreviousValueAndRemoveTakesOwnership)
-{
+TEST(HashMapTest, PutReturnsPreviousValueAndRemoveTakesOwnership) {
     HashMap<std::string, ca::i32> map = {{"one", 1}, {"two", 2}};
 
     auto old = map.put("one", 11);
@@ -49,8 +47,7 @@ TEST(HashMapTest, PutReturnsPreviousValueAndRemoveTakesOwnership)
     EXPECT_FALSE(map.remove("two").has_value());
 }
 
-TEST(HashMapTest, GetOrDefaultReturnsExistingValueOrDefault)
-{
+TEST(HashMapTest, GetOrDefaultReturnsExistingValueOrDefault) {
     HashMap<std::string, ca::i32> map = {{"one", 1}};
 
     EXPECT_EQ(map.get_or_default("one", 11), 1);
@@ -59,8 +56,7 @@ TEST(HashMapTest, GetOrDefaultReturnsExistingValueOrDefault)
     EXPECT_EQ(map.len(), 1u);
 }
 
-TEST(HashMapTest, FromEntriesAndPutAllOverwriteDuplicateKeys)
-{
+TEST(HashMapTest, FromEntriesAndPutAllOverwriteDuplicateKeys) {
     const std::pair<std::string, ca::i32> entries[] = {
         {"one", 1},
         {"two", 2},
@@ -94,8 +90,7 @@ TEST(HashMapTest, FromEntriesAndPutAllOverwriteDuplicateKeys)
     EXPECT_THROW(map.put_all(nullptr, 1), std::invalid_argument);
 }
 
-TEST(HashMapTest, IteratesOverEntries)
-{
+TEST(HashMapTest, IteratesOverEntries) {
     HashMap<std::string, ca::i32> map = {{"one", 1}, {"two", 2}, {"three", 3}};
 
     ca::i32 sum = 0;
@@ -105,11 +100,10 @@ TEST(HashMapTest, IteratesOverEntries)
     EXPECT_EQ(sum, 6);
 }
 
-TEST(HashMapTest, KeysAndValuesReturnSnapshots)
-{
+TEST(HashMapTest, KeysAndValuesReturnSnapshots) {
     HashMap<std::string, ca::i32> map = {{"one", 1}, {"two", 2}, {"three", 3}};
 
-    auto keys = map.keys();
+    auto keys   = map.keys();
     auto values = map.values();
     map.put("four", 4);
 
@@ -130,12 +124,11 @@ TEST(HashMapTest, KeysAndValuesReturnSnapshots)
     EXPECT_EQ(map.len(), 4u);
 }
 
-TEST(HashMapTest, EntriesReturnSnapshots)
-{
+TEST(HashMapTest, EntriesReturnSnapshots) {
     HashMap<std::string, ca::i32> map = {{"one", 1}, {"two", 2}, {"three", 3}};
 
-    auto entries = map.entries();
-    auto entry_list = map.entry_list();
+    auto entries          = map.entries();
+    auto entry_list       = map.entry_list();
     auto snake_entry_list = map.entry_list();
     map.put("four", 4);
 
@@ -166,8 +159,7 @@ TEST(HashMapTest, EntriesReturnSnapshots)
     EXPECT_EQ(map.len(), 4u);
 }
 
-TEST(HashMapTest, RetainAndRemoveIf)
-{
+TEST(HashMapTest, RetainAndRemoveIf) {
     HashMap<std::string, ca::i32> map = {
         {"one", 1},
         {"two", 2},
@@ -175,29 +167,22 @@ TEST(HashMapTest, RetainAndRemoveIf)
         {"four", 4},
     };
 
-    EXPECT_EQ(map.remove_if([](const std::string&, ca::i32 value) {
-        return value % 2 == 0;
-    }), 2u);
+    EXPECT_EQ(map.remove_if([](const std::string&, ca::i32 value) { return value % 2 == 0; }), 2u);
     EXPECT_EQ(map.len(), 2u);
     EXPECT_TRUE(map.contains_key("one"));
     EXPECT_TRUE(map.contains_key("three"));
     EXPECT_FALSE(map.contains_key("two"));
 
-    map.retain([](const std::string& key, ca::i32) {
-        return key.size() > 3;
-    });
+    map.retain([](const std::string& key, ca::i32) { return key.size() > 3; });
     EXPECT_EQ(map.len(), 1u);
     EXPECT_FALSE(map.contains_key("one"));
     EXPECT_TRUE(map.contains_key("three"));
 
-    EXPECT_EQ(map.remove_if([](const std::string&, ca::i32 value) {
-        return value > 10;
-    }), 0u);
+    EXPECT_EQ(map.remove_if([](const std::string&, ca::i32 value) { return value > 10; }), 0u);
     EXPECT_EQ(map.len(), 1u);
 }
 
-TEST(HashMapTest, SupportsMoveOnlyValues)
-{
+TEST(HashMapTest, SupportsMoveOnlyValues) {
     HashMap<std::string, std::unique_ptr<ca::i32>> map;
 
     EXPECT_FALSE(map.put(std::string("one"), std::make_unique<ca::i32>(1)).has_value());
@@ -219,8 +204,7 @@ TEST(HashMapTest, SupportsMoveOnlyValues)
     EXPECT_TRUE(map.is_empty());
 }
 
-TEST(HashMapTest, RemoveIfSupportsMoveOnlyValues)
-{
+TEST(HashMapTest, RemoveIfSupportsMoveOnlyValues) {
     HashMap<std::string, std::unique_ptr<ca::i32>> map;
     map.put(std::string("one"), std::make_unique<ca::i32>(1));
     map.put(std::string("two"), std::make_unique<ca::i32>(2));
@@ -228,7 +212,8 @@ TEST(HashMapTest, RemoveIfSupportsMoveOnlyValues)
 
     EXPECT_EQ(map.remove_if([](const std::string&, const std::unique_ptr<ca::i32>& value) {
         return value != nullptr && *value == 2;
-    }), 1u);
+    }),
+              1u);
 
     EXPECT_EQ(map.len(), 2u);
     EXPECT_TRUE(map.contains_key("one"));
@@ -236,8 +221,7 @@ TEST(HashMapTest, RemoveIfSupportsMoveOnlyValues)
     EXPECT_TRUE(map.contains_key("three"));
 }
 
-TEST(HashMapTest, GetOrInsertReturnsExistingValue)
-{
+TEST(HashMapTest, GetOrInsertReturnsExistingValue) {
     HashMap<std::string, ca::i32> map = {{"one", 1}};
 
     ca::i32& value = map.get_or_insert("one", 11);
@@ -250,8 +234,7 @@ TEST(HashMapTest, GetOrInsertReturnsExistingValue)
     EXPECT_EQ(*map.get("one"), 2);
 }
 
-TEST(HashMapTest, GetOrInsertAddsMissingValue)
-{
+TEST(HashMapTest, GetOrInsertAddsMissingValue) {
     HashMap<std::string, ca::i32> map;
 
     ca::i32& camel = map.get_or_insert("one", 1);
@@ -264,16 +247,15 @@ TEST(HashMapTest, GetOrInsertAddsMissingValue)
     EXPECT_EQ(*map.get("two"), 2);
 }
 
-TEST(HashMapTest, GetOrInsertWithBuildsOnlyWhenMissing)
-{
-    HashMap<std::string, ca::i32> map = {{"one", 1}};
-    ca::i32 calls = 0;
+TEST(HashMapTest, GetOrInsertWithBuildsOnlyWhenMissing) {
+    HashMap<std::string, ca::i32> map   = {{"one", 1}};
+    ca::i32                       calls = 0;
 
     ca::i32& existing = map.get_or_insert_with("one", [&calls]() {
         ++calls;
         return 11;
     });
-    ca::i32& missing = map.get_or_insert_with(std::string("two"), [&calls]() {
+    ca::i32& missing  = map.get_or_insert_with(std::string("two"), [&calls]() {
         ++calls;
         return 2;
     });
@@ -284,25 +266,20 @@ TEST(HashMapTest, GetOrInsertWithBuildsOnlyWhenMissing)
     EXPECT_EQ(map.len(), 2u);
 }
 
-TEST(HashMapTest, GetOrInsertSupportsMoveOnlyValues)
-{
+TEST(HashMapTest, GetOrInsertSupportsMoveOnlyValues) {
     HashMap<std::string, std::unique_ptr<ca::i32>> map;
 
     auto& inserted = map.get_or_insert(std::string("one"), std::make_unique<ca::i32>(1));
     ASSERT_NE(inserted, nullptr);
     EXPECT_EQ(*inserted, 1);
 
-    auto& existing = map.get_or_insert_with(std::string("one"), []() {
-        return std::make_unique<ca::i32>(11);
-    });
+    auto& existing = map.get_or_insert_with(std::string("one"), []() { return std::make_unique<ca::i32>(11); });
     ASSERT_NE(existing, nullptr);
     EXPECT_EQ(*existing, 1);
 
-    auto& built = map.get_or_insert_with(std::string("two"), []() {
-        return std::make_unique<ca::i32>(2);
-    });
+    auto& built = map.get_or_insert_with(std::string("two"), []() { return std::make_unique<ca::i32>(2); });
     ASSERT_NE(built, nullptr);
     EXPECT_EQ(*built, 2);
 }
 
-}  // namespace ca::collection
+}   // namespace ca::collection

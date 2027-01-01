@@ -30,7 +30,7 @@ public:
     ScopeTimingRegistry() = default;
 
     // 注册表含互斥量，禁止拷贝与移动。
-    ScopeTimingRegistry(const ScopeTimingRegistry&) = delete;
+    ScopeTimingRegistry(const ScopeTimingRegistry&)            = delete;
     ScopeTimingRegistry& operator=(const ScopeTimingRegistry&) = delete;
 
     /// @brief 记录一次指定名字的耗时（线程安全）。
@@ -50,7 +50,7 @@ public:
 
 private:
     // 保护 stats_；声明为 mutable 以支持 const 查询接口。
-    mutable std::mutex mutex_;
+    mutable std::mutex                      mutex_;
     std::map<std::string, ScopeTimingStats> stats_;
 };
 
@@ -77,16 +77,16 @@ public:
     /// @brief 析构时把构造到析构的耗时累计进注册表。
     ~ScopeTiming();
 
-    ScopeTiming(const ScopeTiming&) = delete;
+    ScopeTiming(const ScopeTiming&)            = delete;
     ScopeTiming& operator=(const ScopeTiming&) = delete;
 
     /// @brief 返回进程级默认全局注册表。
     static ScopeTimingRegistry& global_registry();
 
 private:
-    std::string name_;
+    std::string          name_;
     ScopeTimingRegistry* registry_;
-    ca::i64 start_nanos_;
+    ca::i64              start_nanos_;
 };
 
-}  // namespace ca::time
+}   // namespace ca::time

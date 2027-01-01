@@ -20,8 +20,7 @@ namespace detail {
 /// @details 读写部分由 io::Reader/io::Writer 提供;tcp_stream() 暴露底层 socket,
 /// 供 DeadlineReader/DeadlineWriter 设置 socket 级超时(TLS 连接下,socket 超时
 /// 通过 OpenSSL 的 SSL_ERROR_WANT_READ/WRITE + 循环重试响应)。
-class ServerTransport : public io::Reader, public io::Writer
-{
+class ServerTransport : public io::Reader, public io::Writer {
 public:
     ~ServerTransport() override = default;
 
@@ -31,22 +30,14 @@ public:
 };
 
 /// @brief 纯 TCP server transport,直接转发到 TcpStream。
-class TcpServerTransport final : public ServerTransport
-{
+class TcpServerTransport final : public ServerTransport {
 public:
     explicit TcpServerTransport(net::TcpStream stream) noexcept
-        : stream_(std::move(stream))
-    {}
+        : stream_(std::move(stream)) {}
 
-    io::IoResult<usize> read(u8* buffer, usize capacity) override
-    {
-        return stream_.read(buffer, capacity);
-    }
+    io::IoResult<usize> read(u8* buffer, usize capacity) override { return stream_.read(buffer, capacity); }
 
-    io::IoResult<usize> write(const u8* data, usize length) override
-    {
-        return stream_.write(data, length);
-    }
+    io::IoResult<usize> write(const u8* data, usize length) override { return stream_.write(data, length); }
 
     io::IoResult<void> flush() override { return stream_.flush(); }
 
@@ -60,8 +51,7 @@ private:
 /// @details 实质实现是 net::TlsServerContext（包装 OpenSSL SSL_CTX，只在启用
 /// with_openssl 时有效）。server 启动时构造一次，后续所有 accept 出的连接共享
 /// 此上下文做 TLS 握手。
-class ServerTlsContext
-{
+class ServerTlsContext {
 public:
     ServerTlsContext() noexcept;
     ~ServerTlsContext();
@@ -90,10 +80,11 @@ bool tls_server_available() noexcept;
 /// @brief 在已 accept 的 TcpStream 上执行 TLS 服务端握手,返回 TLS transport。
 /// @details 共享 server 启动时构造的 ServerTlsContext(只读 SSL_CTX,线程安全)。
 /// 仅在启用 with_openssl 时返回有效 transport;否则返回 Unsupported 错误。
-HttpResult<std::unique_ptr<ServerTransport>> make_tls_server_transport(
-    net::TcpStream stream, const ServerTlsContext& context,
-    std::chrono::milliseconds handshake_timeout, ca::thread::StopToken stop_token,
-    std::chrono::milliseconds stop_poll_interval);
+HttpResult<std::unique_ptr<ServerTransport>> make_tls_server_transport(net::TcpStream            stream,
+                                                                       const ServerTlsContext&   context,
+                                                                       std::chrono::milliseconds handshake_timeout,
+                                                                       ca::thread::StopToken     stop_token,
+                                                                       std::chrono::milliseconds stop_poll_interval);
 
 }   // namespace detail
 }   // namespace ca::http

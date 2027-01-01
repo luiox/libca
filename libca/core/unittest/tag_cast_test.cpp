@@ -6,28 +6,22 @@
 // （节点以 int tag 区分，不依赖 RTTI）。
 namespace {
 
-struct Base
-{
+struct Base {
     int kind;
     explicit Base(int k)
-        : kind(k)
-    {}
+        : kind(k) {}
     virtual ~Base() = default;
     int getType() const { return kind; }
 };
 
-struct Foo : Base
-{
+struct Foo : Base {
     Foo()
-        : Base(1)
-    {}
+        : Base(1) {}
     int fooData = 42;
 };
-struct Bar : Base
-{
+struct Bar : Base {
     Bar()
-        : Base(2)
-    {}
+        : Base(2) {}
     int barData = 99;
 };
 
@@ -35,21 +29,18 @@ struct Bar : Base
 
 namespace ca::core::tag_cast {
 template<>
-struct TypeOf<Foo>
-{
+struct TypeOf<Foo> {
     static constexpr int value = 1;
 };
 template<>
-struct TypeOf<Bar>
-{
+struct TypeOf<Bar> {
     static constexpr int value = 2;
 };
 }   // namespace ca::core::tag_cast
 
 // ---- cast: 无检查向下转型 ----
 
-TEST(TagCastTest, castDowncastsToConcrete)
-{
+TEST(TagCastTest, castDowncastsToConcrete) {
     Foo   foo;
     Base* base   = &foo;
     Foo*  casted = ca::core::tag_cast::cast<Foo*>(base);
@@ -57,8 +48,7 @@ TEST(TagCastTest, castDowncastsToConcrete)
     EXPECT_EQ(casted->fooData, 42);
 }
 
-TEST(TagCastTest, castStripsCvAndStar)
-{
+TEST(TagCastTest, castStripsCvAndStar) {
     // T 可以是裸类型、指针或 const 形态，cleanup_t 全部归一到同一结果指针类型。
     Foo   foo;
     Base* base = &foo;
@@ -66,8 +56,7 @@ TEST(TagCastTest, castStripsCvAndStar)
     EXPECT_EQ(ca::core::tag_cast::cast<const Foo>(base), ca::core::tag_cast::cast<Foo*>(base));
 }
 
-TEST(TagCastTest, castConstOverloadPreservesConst)
-{
+TEST(TagCastTest, castConstOverloadPreservesConst) {
     Foo         foo;
     const Base* base   = &foo;
     const Foo*  casted = ca::core::tag_cast::cast<Foo>(base);
@@ -77,33 +66,29 @@ TEST(TagCastTest, castConstOverloadPreservesConst)
 
 // ---- isa: 按 tag 判型 ----
 
-TEST(TagIsaTest, isaTrueForMatchingType)
-{
+TEST(TagIsaTest, isaTrueForMatchingType) {
     Foo   foo;
     Base* base = &foo;
     EXPECT_TRUE(ca::core::tag_cast::isa<Foo>(base));
 }
 
-TEST(TagIsaTest, isaFalseForDifferentType)
-{
+TEST(TagIsaTest, isaFalseForDifferentType) {
     Bar   bar;
     Base* base = &bar;
     EXPECT_FALSE(ca::core::tag_cast::isa<Foo>(base));
     EXPECT_TRUE(ca::core::tag_cast::isa<Bar>(base));
 }
 
-TEST(TagIsaTest, isaFalseForNullptr)
-{
+TEST(TagIsaTest, isaFalseForNullptr) {
     Base* base = nullptr;
     EXPECT_FALSE(ca::core::tag_cast::isa<Foo>(base));
 }
 
 // ---- dyn_cast: 受检向下转型 ----
 // 注意：dyn_cast/isa 只有 const U* 重载，因此 dyn_cast 恒产出 const 目标指针
-//（cast 另有非 const 重载，不受此限）。
+// （cast 另有非 const 重载，不受此限）。
 
-TEST(TagDynCastTest, dynCastReturnsPointerOnMatch)
-{
+TEST(TagDynCastTest, dynCastReturnsPointerOnMatch) {
     Foo        foo;
     Base*      base   = &foo;
     const Foo* casted = ca::core::tag_cast::dyn_cast<Foo>(base);
@@ -111,15 +96,13 @@ TEST(TagDynCastTest, dynCastReturnsPointerOnMatch)
     EXPECT_EQ(casted->fooData, 42);
 }
 
-TEST(TagDynCastTest, dynCastReturnsNullOnMismatch)
-{
+TEST(TagDynCastTest, dynCastReturnsNullOnMismatch) {
     Bar   bar;
     Base* base = &bar;
     EXPECT_EQ(ca::core::tag_cast::dyn_cast<Foo>(base), nullptr);
 }
 
-TEST(TagDynCastTest, dynCastReturnsNullForNullptr)
-{
+TEST(TagDynCastTest, dynCastReturnsNullForNullptr) {
     Base* base = nullptr;
     EXPECT_EQ(ca::core::tag_cast::dyn_cast<Foo>(base), nullptr);
 }

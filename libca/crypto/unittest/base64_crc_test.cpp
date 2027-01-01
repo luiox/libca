@@ -17,7 +17,7 @@ std::string encode_str(const char* text) {
     return base64_encode(slice_of(text));
 }
 
-}  // namespace
+}   // namespace
 
 // ============================================================
 // Base64 tests
@@ -56,19 +56,16 @@ TEST(Base64Test, encodeDecodeRoundtrip) {
         auto encoded = encode_str(tc);
         auto decoded = base64_decode(encoded);
         ASSERT_TRUE(decoded.is_ok()) << tc;
-        auto bytes = decoded.unwrap();
+        auto        bytes = decoded.unwrap();
         std::string decodedStr(reinterpret_cast<const char*>(bytes.as_ptr()), bytes.len());
         EXPECT_EQ(decodedStr, tc);
     }
 }
 
 TEST(Base64Test, binaryDataRoundtrip) {
-    uint8_t data[] = {
-        0x00, 0x01, 0x02, 0xFF, 0xFE, 0x80, 0x7F, 0x00,
-        0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x90
-    };
-    auto encoded = base64_encode(ca::core::ByteSlice(data, sizeof(data)));
-    auto decoded = base64_decode(encoded);
+    uint8_t data[]  = {0x00, 0x01, 0x02, 0xFF, 0xFE, 0x80, 0x7F, 0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x90};
+    auto    encoded = base64_encode(ca::core::ByteSlice(data, sizeof(data)));
+    auto    decoded = base64_decode(encoded);
     ASSERT_TRUE(decoded.is_ok());
     auto bytes = decoded.unwrap();
     ASSERT_EQ(bytes.len(), sizeof(data));
@@ -86,10 +83,10 @@ TEST(Base64Test, paddingVariants) {
 
 TEST(Base64Test, rejectsInvalidInput) {
     // 旧实现遇到这些输入会静默返回截断数据；严格解码必须显式报错。
-    EXPECT_TRUE(base64_decode("Zg=").is_err());       // 长度非 4 的倍数
-    EXPECT_TRUE(base64_decode("Zm9v!Zm9v!!!").is_err()); // 非法字符
-    EXPECT_TRUE(base64_decode("Zg==Zm8=").is_err());  // padding 后还有数据
-    EXPECT_TRUE(base64_decode("=Zg=").is_err());      // padding 出现在头部
+    EXPECT_TRUE(base64_decode("Zg=").is_err());            // 长度非 4 的倍数
+    EXPECT_TRUE(base64_decode("Zm9v!Zm9v!!!").is_err());   // 非法字符
+    EXPECT_TRUE(base64_decode("Zg==Zm8=").is_err());       // padding 后还有数据
+    EXPECT_TRUE(base64_decode("=Zg=").is_err());           // padding 出现在头部
 }
 
 // ============================================================
@@ -112,14 +109,14 @@ TEST(Crc16Test, helloWorld) {
 
 TEST(Crc16Test, incrementalCrc) {
     // CRC can be accumulated: crc("ab") = crc("b", 1, crc("a", 1))
-    auto crcA = Crc16::calculate("a");
+    auto crcA  = Crc16::calculate("a");
     auto crcAB = Crc16::calculate("b", 1, crcA);
     EXPECT_EQ(crcAB, Crc16::calculate("ab"));
 }
 
 TEST(Crc16Test, binaryData) {
     uint8_t data[] = {0x00, 0xFF, 0xAA, 0x55};
-    auto crc1 = Crc16::calculate(data, sizeof(data));
+    auto    crc1   = Crc16::calculate(data, sizeof(data));
     EXPECT_NE(crc1, 0);
     // Same data should produce same CRC
     auto crc2 = Crc16::calculate(data, sizeof(data));

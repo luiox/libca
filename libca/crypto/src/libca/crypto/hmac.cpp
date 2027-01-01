@@ -13,9 +13,8 @@ namespace {
 // 通用 HMAC（RFC 2104）：HashT 须为 SHA1/SHA256/SHA512 之一，
 // 三者暴露同构的 BlockSize/HashBytes 常量与 add()/get_hash(unsigned char*) 接口。
 template<typename HashT>
-ca::core::Bytes hmac_impl(ca::core::ByteSlice key, ca::core::ByteSlice data)
-{
-    constexpr ca::usize BLOCK_SIZE = HashT::BlockSize;
+ca::core::Bytes hmac_impl(ca::core::ByteSlice key, ca::core::ByteSlice data) {
+    constexpr ca::usize BLOCK_SIZE  = HashT::BlockSize;
     constexpr ca::usize DIGEST_SIZE = HashT::HashBytes;
 
     ca::u8 key_block[BLOCK_SIZE] = {};
@@ -64,39 +63,33 @@ ca::core::Bytes hmac_impl(ca::core::ByteSlice key, ca::core::ByteSlice data)
     return ca::core::Bytes::copy_from_slice(result, DIGEST_SIZE);
 }
 
-}  // namespace
+}   // namespace
 
-ca::core::Bytes hmac_sha1(ca::core::ByteSlice key, ca::core::ByteSlice data)
-{
+ca::core::Bytes hmac_sha1(ca::core::ByteSlice key, ca::core::ByteSlice data) {
     return hmac_impl<SHA1>(key, data);
 }
 
-std::string hmac_sha1_hex(ca::core::ByteSlice key, ca::core::ByteSlice data)
-{
+std::string hmac_sha1_hex(ca::core::ByteSlice key, ca::core::ByteSlice data) {
     const auto digest = hmac_sha1(key, data);
     return hex_encode(ca::core::ByteSlice(digest.as_ptr(), digest.len()));
 }
 
-ca::core::Bytes hmac_sha256(ca::core::ByteSlice key, ca::core::ByteSlice data)
-{
+ca::core::Bytes hmac_sha256(ca::core::ByteSlice key, ca::core::ByteSlice data) {
     return hmac_impl<SHA256>(key, data);
 }
 
-std::string hmac_sha256_hex(ca::core::ByteSlice key, ca::core::ByteSlice data)
-{
+std::string hmac_sha256_hex(ca::core::ByteSlice key, ca::core::ByteSlice data) {
     const auto digest = hmac_sha256(key, data);
     return hex_encode(ca::core::ByteSlice(digest.as_ptr(), digest.len()));
 }
 
-ca::core::Bytes hmac_sha512(ca::core::ByteSlice key, ca::core::ByteSlice data)
-{
+ca::core::Bytes hmac_sha512(ca::core::ByteSlice key, ca::core::ByteSlice data) {
     return hmac_impl<SHA512>(key, data);
 }
 
-std::string hmac_sha512_hex(ca::core::ByteSlice key, ca::core::ByteSlice data)
-{
+std::string hmac_sha512_hex(ca::core::ByteSlice key, ca::core::ByteSlice data) {
     const auto digest = hmac_sha512(key, data);
     return hex_encode(ca::core::ByteSlice(digest.as_ptr(), digest.len()));
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

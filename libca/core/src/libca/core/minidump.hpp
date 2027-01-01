@@ -42,4 +42,4 @@ Status write_minidump(const std::string& path);
 /// @brief 当前是否已安装崩溃转储过滤器。
 bool is_crash_dump_installed();
 
-} // namespace ca::core
+}   // namespace ca::core

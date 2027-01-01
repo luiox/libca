@@ -17,24 +17,27 @@
 #include "path.hpp"
 #include "libca/core/result.hpp"
 
-namespace ca { namespace fs {
+namespace ca {
+namespace fs {
 
 /// 独占 stdio 文件句柄的 RAII 包装：析构自动 fclose，禁止拷贝、允许移动。
-class StdioFile
-{
+class StdioFile {
 public:
     StdioFile() noexcept = default;
     ~StdioFile() { reset(); }
-    StdioFile(const StdioFile&) = delete;
+    StdioFile(const StdioFile&)            = delete;
     StdioFile& operator=(const StdioFile&) = delete;
 
     /// 接管裸句柄的所有权（null 合法，表示空句柄）。
-    explicit StdioFile(std::FILE* fp) noexcept : fp_(fp) {}
+    explicit StdioFile(std::FILE* fp) noexcept
+        : fp_(fp) {}
 
-    StdioFile(StdioFile&& other) noexcept : fp_(other.fp_) { other.fp_ = nullptr; }
+    StdioFile(StdioFile&& other) noexcept
+        : fp_(other.fp_) {
+        other.fp_ = nullptr;
+    }
 
-    StdioFile& operator=(StdioFile&& other) noexcept
-    {
+    StdioFile& operator=(StdioFile&& other) noexcept {
         if (this != &other) {
             reset(other.fp_);
             other.fp_ = nullptr;
@@ -50,17 +53,15 @@ public:
     explicit operator bool() const noexcept { return fp_ != nullptr; }
 
     /// 释放所有权，返回裸句柄（此后本对象不再负责关闭）。
-    std::FILE* release() noexcept
-    {
+    std::FILE* release() noexcept {
         std::FILE* fp = fp_;
-        fp_ = nullptr;
+        fp_           = nullptr;
         return fp;
     }
 
     /// 关闭当前句柄（失败静默，需要检查关闭错误时自行 fclose release() 的句柄），
     /// 并接管新句柄的所有权。
-    void reset(std::FILE* fp = nullptr) noexcept
-    {
+    void reset(std::FILE* fp = nullptr) noexcept {
         if (fp_ != nullptr)
             std::fclose(fp_);
         fp_ = fp;
@@ -88,4 +89,5 @@ Result<StdioFile, FsError> open_stdio(const Path& path, const char* mode);
 ///       请用 FileUtil::read_all_*。
 Result<std::string, FsError> read_file_all(const Path& path);
 
-}}  // namespace ca::fs
+}   // namespace fs
+}   // namespace ca

@@ -31,13 +31,14 @@ double ms_since(Clock::time_point t0) {
 std::string make_ascii(int len) {
     std::string s;
     s.reserve(len);
-    for (int i = 0; i < len; ++i) s += char('a' + (i % 26));
+    for (int i = 0; i < len; ++i)
+        s += char('a' + (i % 26));
     return s;
 }
 
-template <typename F>
+template<typename F>
 double best_ms(int iters, F&& f) {
-    f();  // 预热
+    f();   // 预热
     double best = 1e18;
     for (int i = 0; i < iters; ++i) {
         auto t0 = Clock::now();
@@ -48,8 +49,7 @@ double best_ms(int iters, F&& f) {
 }
 
 void line(const char* name, double ms, double items, const char* unit) {
-    std::printf("%-40s | best=%9.3f ms | %10.1f %s/s\n",
-                name, ms, items / (ms / 1000.0), unit);
+    std::printf("%-40s | best=%9.3f ms | %10.1f %s/s\n", name, ms, items / (ms / 1000.0), unit);
 }
 
 // ---- Builder：append + build_or_empty（锁定单趟校验回归）----
@@ -57,8 +57,8 @@ void bench_builder() {
     std::printf("-- Utf8StringBuilder append + build_or_empty --\n");
     for (int slen : {16, 256, 4096}) {
         std::string chunk = make_ascii(slen);
-        const int N = 20000;
-        double ms = best_ms(5, [&] {
+        const int   N     = 20000;
+        double      ms    = best_ms(5, [&] {
             for (int i = 0; i < N; ++i) {
                 Utf8StringBuilder b;
                 b.append(reinterpret_cast<const ca::u8*>(chunk.data()), chunk.size());
@@ -66,7 +66,7 @@ void bench_builder() {
                 (void)s;
             }
         });
-        char nm[64];
+        char        nm[64];
         std::snprintf(nm, sizeof(nm), "builder slen=%d x%d", slen, N);
         line(nm, ms, double(N), "build");
     }
@@ -80,7 +80,8 @@ void bench_arena() {
     // 全 miss：N 个唯一串
     std::vector<std::string> uniq;
     uniq.reserve(N);
-    for (int i = 0; i < N; ++i) uniq.push_back("unique_key_" + std::to_string(i));
+    for (int i = 0; i < N; ++i)
+        uniq.push_back("unique_key_" + std::to_string(i));
     double ms_miss = best_ms(5, [&] {
         Utf8StringArena arena;
         for (auto& s : uniq)
@@ -89,8 +90,8 @@ void bench_arena() {
     line("intern all-miss (unique)", ms_miss, double(N), "intern");
 
     // 全命中：同一串 intern N 次（去重走比较路径）
-    std::string one = "a_repeated_interned_key_value";
-    double ms_hit = best_ms(5, [&] {
+    std::string one    = "a_repeated_interned_key_value";
+    double      ms_hit = best_ms(5, [&] {
         Utf8StringArena arena;
         for (int i = 0; i < N; ++i)
             arena.intern(reinterpret_cast<const ca::u8*>(one.data()), one.size());
@@ -103,9 +104,9 @@ void bench_arena() {
 void bench_substr() {
     std::printf("-- substr / slice_by_cp --\n");
     std::string big = make_ascii(100000);
-    Utf8String s(reinterpret_cast<const ca::u8*>(big.data()), big.size());
-    const int N = 50000;
-    double ms_sub = best_ms(5, [&] {
+    Utf8String  s(reinterpret_cast<const ca::u8*>(big.data()), big.size());
+    const int   N      = 50000;
+    double      ms_sub = best_ms(5, [&] {
         for (int i = 0; i < N; ++i) {
             volatile auto sub = s.substr(i % 1000, 64);
             (void)sub;
@@ -119,28 +120,39 @@ void bench_substr() {
 void bench_transform() {
     std::printf("-- to_lower / split --\n");
     std::string big = make_ascii(50000);
-    Utf8String s(reinterpret_cast<const ca::u8*>(big.data()), big.size());
-    const int N = 2000;
-    double ms_lower = best_ms(5, [&] {
-        for (int i = 0; i < N; ++i) { volatile auto l = s.ref().to_lower(); (void)l; }
+    Utf8String  s(reinterpret_cast<const ca::u8*>(big.data()), big.size());
+    const int   N        = 2000;
+    double      ms_lower = best_ms(5, [&] {
+        for (int i = 0; i < N; ++i) {
+            volatile auto l = s.ref().to_lower();
+            (void)l;
+        }
     });
     line("to_lower 50KB x2000", ms_lower, double(N), "call");
 
     std::string csv;
-    for (int i = 0; i < 5000; ++i) { if (i) csv += ','; csv += "field"; csv += std::to_string(i); }
+    for (int i = 0; i < 5000; ++i) {
+        if (i)
+            csv += ',';
+        csv += "field";
+        csv += std::to_string(i);
+    }
     Utf8String cs(reinterpret_cast<const ca::u8*>(csv.data()), csv.size());
-    auto comma = Utf8StringRef::from_cstr(",");
-    const int M = 2000;
-    double ms_split = best_ms(5, [&] {
+    auto       comma    = Utf8StringRef::from_cstr(",");
+    const int  M        = 2000;
+    double     ms_split = best_ms(5, [&] {
         volatile ca::usize sink = 0;
-        for (int i = 0; i < M; ++i) { auto parts = cs.split(comma); sink += parts.size(); }
+        for (int i = 0; i < M; ++i) {
+            auto parts = cs.split(comma);
+            sink += parts.size();
+        }
         (void)sink;
     });
     line("split 5000-field x2000", ms_split, double(M), "call");
     std::printf("\n");
 }
 
-}  // namespace
+}   // namespace
 
 int main() {
     std::printf("=== libca/str 热点原语基准 ===\n\n");

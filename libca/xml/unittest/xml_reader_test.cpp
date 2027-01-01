@@ -12,7 +12,9 @@ using ca::str::Utf8StringRef;
 
 namespace {
 
-Utf8StringRef R(const char* s) { return Utf8StringRef::from_cstr(s); }
+Utf8StringRef R(const char* s) {
+    return Utf8StringRef::from_cstr(s);
+}
 
 std::string S(const Utf8String& s) {
     return std::string(reinterpret_cast<const char*>(s.data()), s.byte_length());
@@ -26,14 +28,16 @@ XmlDocument read_ok(const char* text, XmlReaderOptions opts = XmlReaderOptions()
     auto result = XmlReader::read(R(text), opts);
     if (result.is_err()) {
         auto err = std::move(result).unwrap_err();
-        ADD_FAILURE() << "parse failed @" << err.location.line << ":" << err.location.column
-                      << ": " << S(err.message) << "\ninput: " << text;
+        ADD_FAILURE() << "parse failed @" << err.location.line << ":" << err.location.column << ": " << S(err.message)
+                      << "\ninput: " << text;
         return XmlDocument();
     }
     return std::move(result).unwrap();
 }
 
-bool read_fails(const char* text) { return XmlReader::read(R(text)).is_err(); }
+bool read_fails(const char* text) {
+    return XmlReader::read(R(text)).is_err();
+}
 
 // 解析失败且错误消息含 substr。
 void read_fails_with(const char* text, const char* substr) {
@@ -44,7 +48,7 @@ void read_fails_with(const char* text, const char* substr) {
         << "message [" << S(err.message) << "] missing [" << substr << "] for input: " << text;
 }
 
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // 基本元素 / 属性
@@ -64,8 +68,8 @@ TEST(XmlReaderTest, ElementWithText) {
 }
 
 TEST(XmlReaderTest, Attributes) {
-    auto doc = read_ok(R"(<server host="localhost" port="8080" secure='true'/>)");
-    const auto& e = doc.root();
+    auto        doc = read_ok(R"(<server host="localhost" port="8080" secure='true'/>)");
+    const auto& e   = doc.root();
     ASSERT_EQ(e.attributes().size(), 3u);
     EXPECT_EQ(SV(*e.attribute(R("host"))), "localhost");
     EXPECT_EQ(SV(*e.attribute(R("port"))), "8080");
@@ -73,13 +77,12 @@ TEST(XmlReaderTest, Attributes) {
 }
 
 TEST(XmlReaderTest, NestedChildren) {
-    auto doc = read_ok(
-        "<config>\n"
-        "  <server>\n"
-        "    <host>localhost</host>\n"
-        "    <port>8080</port>\n"
-        "  </server>\n"
-        "</config>\n");
+    auto           doc    = read_ok("<config>\n"
+                                    "  <server>\n"
+                                    "    <host>localhost</host>\n"
+                                    "    <port>8080</port>\n"
+                                    "  </server>\n"
+                                    "</config>\n");
     const XmlNode* server = doc.root().first_element(R("server"));
     ASSERT_NE(server, nullptr);
     const XmlNode* host = server->first_element(R("host"));
@@ -91,7 +94,7 @@ TEST(XmlReaderTest, NestedChildren) {
 }
 
 TEST(XmlReaderTest, RepeatedChildElements) {
-    auto doc = read_ok("<list><item>a</item><item>b</item><item>c</item></list>");
+    auto        doc   = read_ok("<list><item>a</item><item>b</item><item>c</item></list>");
     const auto& items = doc.root().children();
     ASSERT_EQ(items.size(), 3u);
     EXPECT_EQ(S(items[0].text()), "a");
@@ -128,7 +131,7 @@ TEST(XmlReaderTest, UnknownEntityRejected) {
 // ============================================================================
 
 TEST(XmlReaderTest, CommentsPreservedAsNodes) {
-    auto doc = read_ok("<r><!-- hi --><a/></r>");
+    auto        doc  = read_ok("<r><!-- hi --><a/></r>");
     const auto& kids = doc.root().children();
     ASSERT_EQ(kids.size(), 2u);
     EXPECT_TRUE(kids[0].is_comment());
@@ -144,7 +147,7 @@ TEST(XmlReaderTest, PrologComment) {
 }
 
 TEST(XmlReaderTest, CdataRawContent) {
-    auto doc = read_ok("<code><![CDATA[ if (a < b && c > d) x = \"y\"; ]]></code>");
+    auto        doc  = read_ok("<code><![CDATA[ if (a < b && c > d) x = \"y\"; ]]></code>");
     const auto& kids = doc.root().children();
     ASSERT_EQ(kids.size(), 1u);
     EXPECT_TRUE(kids[0].is_cdata());
@@ -158,7 +161,7 @@ TEST(XmlReaderTest, CdataRawContent) {
 // ============================================================================
 
 TEST(XmlReaderTest, MixedContentPreserved) {
-    auto doc = read_ok("<p>Hello <b>world</b>!</p>");
+    auto        doc  = read_ok("<p>Hello <b>world</b>!</p>");
     const auto& kids = doc.root().children();
     ASSERT_EQ(kids.size(), 3u);
     EXPECT_TRUE(kids[0].is_text());
@@ -172,7 +175,7 @@ TEST(XmlReaderTest, MixedContentPreserved) {
 TEST(XmlReaderTest, TrimWhitespaceOffKeepsWhitespaceNodes) {
     XmlReaderOptions opts;
     opts.trim_whitespace = false;
-    auto doc = read_ok("<a>\n  <b/>\n</a>", opts);
+    auto doc             = read_ok("<a>\n  <b/>\n</a>", opts);
     // 关掉 trim：<a> 下有 "\n  " / <b> / "\n" 三个子节点
     EXPECT_EQ(doc.root().child_count(), 3u);
     EXPECT_TRUE(doc.root().children()[0].is_text());
@@ -209,7 +212,9 @@ TEST(XmlReaderTest, MismatchedCloseTag) {
     read_fails_with("<a></b>", "mismatched closing tag");
 }
 
-TEST(XmlReaderTest, UnclosedElement) { EXPECT_TRUE(read_fails("<a><b></a>")); }
+TEST(XmlReaderTest, UnclosedElement) {
+    EXPECT_TRUE(read_fails("<a><b></a>"));
+}
 
 TEST(XmlReaderTest, MultipleRootsRejected) {
     read_fails_with("<a/><b/>", "only one root element");
@@ -235,15 +240,19 @@ TEST(XmlReaderTest, LessThanInAttributeRejected) {
     read_fails_with(R"(<a v="x < y"/>)", "not allowed in an attribute value");
 }
 
-TEST(XmlReaderTest, UnterminatedComment) { EXPECT_TRUE(read_fails("<a><!-- oops</a>")); }
+TEST(XmlReaderTest, UnterminatedComment) {
+    EXPECT_TRUE(read_fails("<a><!-- oops</a>"));
+}
 
-TEST(XmlReaderTest, UnterminatedCdata) { EXPECT_TRUE(read_fails("<a><![CDATA[oops</a>")); }
+TEST(XmlReaderTest, UnterminatedCdata) {
+    EXPECT_TRUE(read_fails("<a><![CDATA[oops</a>"));
+}
 
 TEST(XmlReaderTest, ErrorLocationReported) {
     auto result = XmlReader::read(R("<a>\n<b></c>\n</a>"));
     ASSERT_TRUE(result.is_err());
     auto err = std::move(result).unwrap_err();
-    EXPECT_EQ(err.location.line, 2u);  // </c> 在第 2 行
+    EXPECT_EQ(err.location.line, 2u);   // </c> 在第 2 行
 }
 
 // 非法 UTF-8 此前静默变空：元素名/文本经 arena intern 变空串（产出空名元素的
@@ -251,12 +260,10 @@ TEST(XmlReaderTest, ErrorLocationReported) {
 TEST(XmlReaderTest, RejectsInvalidUtf8) {
     // 非法元素名：<0xFF/>
     const u8 bad_name[] = "<\xFF/>";
-    EXPECT_TRUE(XmlReader::read(Utf8StringRef::from_data(
-        bad_name, sizeof(bad_name) - 1)).is_err());
+    EXPECT_TRUE(XmlReader::read(Utf8StringRef::from_data(bad_name, sizeof(bad_name) - 1)).is_err());
     // 文本节点含 GBK 字节（"张" 的 GBK 编码）
     const u8 bad_text[] = "<a>\xD5\xC5</a>";
-    EXPECT_TRUE(XmlReader::read(Utf8StringRef::from_data(
-        bad_text, sizeof(bad_text) - 1)).is_err());
+    EXPECT_TRUE(XmlReader::read(Utf8StringRef::from_data(bad_text, sizeof(bad_text) - 1)).is_err());
     // 对照：合法 UTF-8 内容不受影响
     EXPECT_TRUE(XmlReader::read(R("<a>中文</a>")).is_ok());
 }
@@ -264,12 +271,16 @@ TEST(XmlReaderTest, RejectsInvalidUtf8) {
 // 深度守卫：默认 max_depth=256（见 XmlReaderOptions），嵌套元素超限须报错而非栈溢出。
 TEST(XmlReaderTest, RejectsExcessiveNesting) {
     std::string deep;
-    for (int i = 0; i < 1200; ++i) deep += "<a>";
-    for (int i = 0; i < 1200; ++i) deep += "</a>";
+    for (int i = 0; i < 1200; ++i)
+        deep += "<a>";
+    for (int i = 0; i < 1200; ++i)
+        deep += "</a>";
     EXPECT_TRUE(XmlReader::read(Utf8StringRef::from_string_view(deep)).is_err());
 
     std::string moderate;
-    for (int i = 0; i < 50; ++i) moderate += "<a>";
-    for (int i = 0; i < 50; ++i) moderate += "</a>";
+    for (int i = 0; i < 50; ++i)
+        moderate += "<a>";
+    for (int i = 0; i < 50; ++i)
+        moderate += "</a>";
     EXPECT_TRUE(XmlReader::read(Utf8StringRef::from_string_view(moderate)).is_ok());
 }

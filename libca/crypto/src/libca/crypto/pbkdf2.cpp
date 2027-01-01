@@ -7,10 +7,9 @@
 
 namespace ca::crypto {
 
-ca::core::Result<ca::core::Bytes, CryptoError> pbkdf2_hmac_sha256(
-    ca::core::ByteSlice password, ca::core::ByteSlice salt, ca::usize iterations,
-    ca::usize dk_len)
-{
+ca::core::Result<ca::core::Bytes, CryptoError> pbkdf2_hmac_sha256(ca::core::ByteSlice password,
+                                                                  ca::core::ByteSlice salt, ca::usize iterations,
+                                                                  ca::usize dk_len) {
     // 策略：iterations 与 dk_len 都必须是正整数（RFC 2898 5.2），
     // 0 直接判参数错误，不静默回退默认值。
     if (iterations == 0)
@@ -26,7 +25,7 @@ ca::core::Result<ca::core::Bytes, CryptoError> pbkdf2_hmac_sha256(
 
     const ca::usize block_count = (dk_len + HASH_LEN - 1) / HASH_LEN;
 
-    ca::core::BytesMut dk = ca::core::BytesMut::with_capacity(dk_len);
+    ca::core::BytesMut dk       = ca::core::BytesMut::with_capacity(dk_len);
     ca::core::BytesMut u1_input = ca::core::BytesMut::with_capacity(salt.size() + 4);
 
     for (ca::usize block = 1; block <= block_count; ++block) {
@@ -52,11 +51,11 @@ ca::core::Result<ca::core::Bytes, CryptoError> pbkdf2_hmac_sha256(
 
         // 末块截断：DK = T1 || T2 || ... 取前 dk_len 字节。
         const ca::usize remaining = dk_len - dk.len();
-        const ca::usize take = (remaining < HASH_LEN) ? remaining : HASH_LEN;
+        const ca::usize take      = (remaining < HASH_LEN) ? remaining : HASH_LEN;
         dk.put_slice(t, take);
     }
 
     return Ok(dk.freeze());
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

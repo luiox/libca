@@ -43,4 +43,4 @@ ca::core::Bytes hmac_sha512(ca::core::ByteSlice key, ca::core::ByteSlice data);
 /// @return 128 字符小写十六进制 digest。
 std::string hmac_sha512_hex(ca::core::ByteSlice key, ca::core::ByteSlice data);
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

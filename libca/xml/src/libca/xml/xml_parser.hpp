@@ -51,33 +51,33 @@ public:
 
 private:
     // ---- 字节流游标 ----
-    const u8* data_;
-    ca::usize byte_length_;
-    ca::usize pos_;
+    const u8*      data_;
+    ca::usize      byte_length_;
+    ca::usize      pos_;
     SourceLocation loc_;
-    bool failed_;
-    ca::usize depth_;
+    bool           failed_;
+    ca::usize      depth_;
 
-    XmlDocument& document_;
+    XmlDocument&     document_;
     XmlParserOptions options_;
-    ParseError error_;
+    ParseError       error_;
 
     // ---- 基本字节操作 ----
-    u8 peek() const noexcept;
-    u8 peek_at(ca::usize offset) const noexcept;
+    u8   peek() const noexcept;
+    u8   peek_at(ca::usize offset) const noexcept;
     void advance() noexcept;
     bool at_end() const noexcept;
     // 从当前位置起是否精确匹配字面量（不消费）。
     bool starts_with(const char* literal) const noexcept;
 
     // ---- 空白 / 错误 ----
-    bool skip_ws();  // 跳过 XML 空白（空格/\t/\r/\n），返回是否跳过了至少一个
+    bool skip_ws();   // 跳过 XML 空白（空格/\t/\r/\n），返回是否跳过了至少一个
     void fail(SourceLocation loc, const char* message);
     void fail_str(SourceLocation loc, const std::string& message);
 
     // ---- 顶层结构 ----
     void skip_bom();
-    bool parse_declaration();  // 可选 <?xml ... ?>
+    bool parse_declaration();   // 可选 <?xml ... ?>
     // 解析 prolog/epilog 的杂项（空白 + 注释）到 out；遇元素起始或 EOF 停。
     // DOCTYPE/PI 报错。
     bool parse_misc(std::vector<XmlNode>& out);
@@ -87,7 +87,7 @@ private:
     bool parse_name(ca::str::Utf8StringRef& out);
     bool parse_attributes(XmlNode& element);
     bool parse_attr_value(ca::str::Utf8StringRef& out);
-    bool parse_content(XmlNode& element);  // 解析子节点直到 </
+    bool parse_content(XmlNode& element);   // 解析子节点直到 </
     bool parse_end_tag(const ca::str::Utf8StringRef& expected_name);
 
     // ---- 叶子节点 ----
@@ -104,4 +104,4 @@ private:
     static bool encode_utf8(u32 cp, ca::str::Utf8StringBuilder& out);
 };
 
-}  // namespace ca::xml
+}   // namespace ca::xml

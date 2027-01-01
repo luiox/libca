@@ -14,38 +14,27 @@
 namespace ca::thread {
 namespace {
 
-enum class PoolState
-{
-    Running,
-    ShuttingDown,
-    Joined
-};
+enum class PoolState { Running, ShuttingDown, Joined };
 
-ca::core::Status empty_pool_error(const char* operation)
-{
+ca::core::Status empty_pool_error(const char* operation) {
     return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION,
                                ca::str::format_std("{} on a moved ThreadPool", operation));
 }
 
-ca::core::Status closed_pool_error()
-{
-    return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION,
-                               "thread pool is shutting down");
+ca::core::Status closed_pool_error() {
+    return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION, "thread pool is shutting down");
 }
 
 }   // namespace
 
-class ThreadPool::Impl
-{
+class ThreadPool::Impl {
 public:
     explicit Impl(BoundedQueue<details::PoolTask> queue_value)
-        : queue(std::make_shared<BoundedQueue<details::PoolTask>>(std::move(queue_value)))
-    {}
+        : queue(std::make_shared<BoundedQueue<details::PoolTask>>(std::move(queue_value))) {}
 
     ~Impl() { queue->close(); }
 
-    static void worker_loop(const std::shared_ptr<BoundedQueue<details::PoolTask>>& queue)
-    {
+    static void worker_loop(const std::shared_ptr<BoundedQueue<details::PoolTask>>& queue) {
         for (;;) {
             auto next = queue->pop();
             if (next.is_err())
@@ -65,19 +54,16 @@ public:
     ca::core::Status                                 join_status;
 };
 
-const char* TaskCancelled::what() const noexcept
-{
+const char* TaskCancelled::what() const noexcept {
     return "thread pool task was cancelled before execution";
 }
 
 ThreadPool::ThreadPool(std::unique_ptr<Impl> impl) noexcept
-    : impl_(std::move(impl))
-{}
+    : impl_(std::move(impl)) {}
 
 ThreadPool::ThreadPool(ThreadPool&& other) noexcept = default;
 
-ThreadPool& ThreadPool::operator=(ThreadPool&& other) noexcept
-{
+ThreadPool& ThreadPool::operator=(ThreadPool&& other) noexcept {
     if (this != &other) {
         finish_noexcept();
         impl_ = std::move(other.impl_);
@@ -85,16 +71,14 @@ ThreadPool& ThreadPool::operator=(ThreadPool&& other) noexcept
     return *this;
 }
 
-ThreadPool::~ThreadPool()
-{
+ThreadPool::~ThreadPool() {
     finish_noexcept();
 }
 
-ca::core::StatusResult<ThreadPool> ThreadPool::create(const ThreadPoolOptions& options)
-{
+ca::core::StatusResult<ThreadPool> ThreadPool::create(const ThreadPoolOptions& options) {
     if (options.queue_capacity == 0)
-        return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::INVALID_ARGUMENT,
-                                                 "thread pool queue capacity must be nonzero"));
+        return ca::core::Err(
+            ca::core::ErrStatus(ca::core::StatusCode::INVALID_ARGUMENT, "thread pool queue capacity must be nonzero"));
 
     auto queue = BoundedQueue<details::PoolTask>::create(options.queue_capacity);
     if (queue.is_err())
@@ -119,21 +103,16 @@ ca::core::StatusResult<ThreadPool> ThreadPool::create(const ThreadPoolOptions& o
             impl->workers.push_back(std::move(started).unwrap());
         }
         return ca::core::Ok(ThreadPool(std::move(impl)));
-    }
-    catch (const std::exception& error) {
-        return ca::core::Err(
-            ca::core::ErrStatus(ca::core::StatusCode::RESOURCE_EXHAUSTED,
-                                std::string("thread pool creation failed: ") + error.what()));
-    }
-    catch (...) {
-        return ca::core::Err(
-            ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
-                                "thread pool creation failed with a non-standard exception"));
+    } catch (const std::exception& error) {
+        return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::RESOURCE_EXHAUSTED,
+                                                 std::string("thread pool creation failed: ") + error.what()));
+    } catch (...) {
+        return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
+                                                 "thread pool creation failed with a non-standard exception"));
     }
 }
 
-ca::core::Status ThreadPool::enqueue(details::PoolTask task)
-{
+ca::core::Status ThreadPool::enqueue(details::PoolTask task) {
     if (impl_ == nullptr)
         return empty_pool_error("submit");
     {
@@ -144,8 +123,7 @@ ca::core::Status ThreadPool::enqueue(details::PoolTask task)
     return impl_->queue->push(std::move(task));
 }
 
-ca::core::StatusResult<bool> ThreadPool::try_enqueue(details::PoolTask task)
-{
+ca::core::StatusResult<bool> ThreadPool::try_enqueue(details::PoolTask task) {
     if (impl_ == nullptr)
         return ca::core::Err(empty_pool_error("try_submit"));
     {
@@ -156,9 +134,7 @@ ca::core::StatusResult<bool> ThreadPool::try_enqueue(details::PoolTask task)
     return impl_->queue->try_push(std::move(task));
 }
 
-ca::core::StatusResult<bool> ThreadPool::enqueue_for(details::PoolTask         task,
-                                                     std::chrono::milliseconds timeout)
-{
+ca::core::StatusResult<bool> ThreadPool::enqueue_for(details::PoolTask task, std::chrono::milliseconds timeout) {
     if (impl_ == nullptr)
         return ca::core::Err(empty_pool_error("submit_for"));
     {
@@ -169,8 +145,7 @@ ca::core::StatusResult<bool> ThreadPool::enqueue_for(details::PoolTask         t
     return impl_->queue->push_for(std::move(task), timeout);
 }
 
-ca::core::Status ThreadPool::shutdown(ShutdownMode mode)
-{
+ca::core::Status ThreadPool::shutdown(ShutdownMode mode) {
     if (impl_ == nullptr)
         return empty_pool_error("shutdown");
 
@@ -189,14 +164,11 @@ ca::core::Status ThreadPool::shutdown(ShutdownMode mode)
                 impl_->stop_source.request_stop();
                 for (auto& worker : impl_->workers)
                     worker.request_stop();
-            }
-            else {
+            } else {
                 // Drain：只关队列生产端，worker 继续消费已排队任务后自然退出。
                 impl_->queue->close();
             }
-        }
-        else if (impl_->shutdown_mode == ShutdownMode::Drain &&
-                 mode == ShutdownMode::CancelPending) {
+        } else if (impl_->shutdown_mode == ShutdownMode::Drain && mode == ShutdownMode::CancelPending) {
             // 允许从 Drain 升级为 CancelPending（紧急中止），反向降级无效。
             impl_->shutdown_mode = ShutdownMode::CancelPending;
             pending              = impl_->queue->close_and_take();
@@ -212,8 +184,7 @@ ca::core::Status ThreadPool::shutdown(ShutdownMode mode)
     return ca::core::OkStatus();
 }
 
-ca::core::Status ThreadPool::join()
-{
+ca::core::Status ThreadPool::join() {
     if (impl_ == nullptr)
         return empty_pool_error("join");
 
@@ -249,47 +220,39 @@ ca::core::Status ThreadPool::join()
     return result;
 }
 
-StopToken ThreadPool::stop_token() const noexcept
-{
+StopToken ThreadPool::stop_token() const noexcept {
     return impl_ == nullptr ? StopToken{} : impl_->stop_source.token();
 }
 
-usize ThreadPool::worker_count() const noexcept
-{
+usize ThreadPool::worker_count() const noexcept {
     return impl_ == nullptr ? 0 : impl_->workers.size();
 }
 
-usize ThreadPool::pending_task_count() const noexcept
-{
+usize ThreadPool::pending_task_count() const noexcept {
     return impl_ == nullptr ? 0 : impl_->queue->size();
 }
 
-bool ThreadPool::is_shutdown() const noexcept
-{
+bool ThreadPool::is_shutdown() const noexcept {
     if (impl_ == nullptr)
         return true;
     std::lock_guard<std::mutex> lock(impl_->state_mutex);
     return impl_->state != PoolState::Running;
 }
 
-bool ThreadPool::is_joined() const noexcept
-{
+bool ThreadPool::is_joined() const noexcept {
     if (impl_ == nullptr)
         return false;
     std::lock_guard<std::mutex> lock(impl_->state_mutex);
     return impl_->state == PoolState::Joined;
 }
 
-void ThreadPool::finish_noexcept() noexcept
-{
+void ThreadPool::finish_noexcept() noexcept {
     if (impl_ == nullptr)
         return;
     try {
         shutdown(ShutdownMode::Drain);
         join();
-    }
-    catch (...) {
-    }
+    } catch (...) {}
 }
 
 }   // namespace ca::thread

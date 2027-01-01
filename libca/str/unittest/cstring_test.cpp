@@ -10,7 +10,7 @@ namespace {
 CStringRef cref(const char* s) {
     return CStringRef(s, std::strlen(s));
 }
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // CStringRef
@@ -23,24 +23,24 @@ TEST(CStringRefTest, DefaultConstructor) {
 }
 
 TEST(CStringRefTest, FromData) {
-    char data[] = "ABC";
+    char       data[] = "ABC";
     CStringRef ref(data, 3);
     EXPECT_EQ(ref.length(), 3);
     EXPECT_EQ(ref.at(0), 'A');
 }
 
 TEST(CStringRefTest, Slice) {
-    char data[] = "Hello World";
+    char       data[] = "Hello World";
     CStringRef ref(data, 11);
-    auto s = ref.slice(0, 5);
+    auto       s = ref.slice(0, 5);
     EXPECT_EQ(s.length(), 5);
     EXPECT_EQ(s.at(0), 'H');
 }
 
 TEST(CStringRefTest, Substr) {
-    char data[] = "Hello World";
+    char       data[] = "Hello World";
     CStringRef ref(data, 11);
-    auto s = ref.substr(6, 5);
+    auto       s = ref.substr(6, 5);
     EXPECT_EQ(s.length(), 5);
     EXPECT_STREQ(s.c_str(), "World");
 }
@@ -94,20 +94,20 @@ TEST(CStringTest, Equality) {
 // ============================================================================
 
 TEST(CStringRefTest, StartsWithAndEndsWith) {
-    CString s("Hello World");
+    CString    s("Hello World");
     CStringRef ref = s.ref();
     EXPECT_TRUE(ref.starts_with(cref("Hello")));
     EXPECT_TRUE(ref.starts_with(cref("Hello World")));
     EXPECT_FALSE(ref.starts_with(cref("world")));
-    EXPECT_FALSE(ref.starts_with(cref("Hello World!")));  // 比自身长
-    EXPECT_TRUE(ref.starts_with(cref("")));               // 空前缀恒真
+    EXPECT_FALSE(ref.starts_with(cref("Hello World!")));   // 比自身长
+    EXPECT_TRUE(ref.starts_with(cref("")));                // 空前缀恒真
     EXPECT_TRUE(ref.ends_with(cref("World")));
     EXPECT_FALSE(ref.ends_with(cref("Hello")));
     EXPECT_TRUE(ref.ends_with(cref("")));
 }
 
 TEST(CStringRefTest, TrimFamily) {
-    char buf[] = " \t\r\n Hello World \t ";
+    char       buf[] = " \t\r\n Hello World \t ";
     CStringRef ref(buf, 19);
 
     CStringRef both = ref.trim();
@@ -128,18 +128,18 @@ TEST(CStringRefTest, TrimFamily) {
 }
 
 TEST(CStringRefTest, Split) {
-    CString s("a,b,,c,");
+    CString                 s("a,b,,c,");
     std::vector<CStringRef> parts = s.ref().split(cref(","));
     ASSERT_EQ(parts.size(), 5u);
     EXPECT_TRUE(parts[0] == cref("a"));
     EXPECT_TRUE(parts[1] == cref("b"));
-    EXPECT_TRUE(parts[2].is_empty());  // 连续分隔符产生空片段
+    EXPECT_TRUE(parts[2].is_empty());   // 连续分隔符产生空片段
     EXPECT_TRUE(parts[3] == cref("c"));
-    EXPECT_TRUE(parts[4].is_empty());  // 结尾分隔符产生空片段
+    EXPECT_TRUE(parts[4].is_empty());   // 结尾分隔符产生空片段
 
-    EXPECT_EQ(s.ref().split(cref("")).size(), 1u);        // 空分隔符返回自身
-    EXPECT_TRUE(CString().ref().split(cref(",")).empty());  // 空串返回空列表
-    EXPECT_EQ(s.ref().split(cref(";")).size(), 1u);       // 无命中返回整串
+    EXPECT_EQ(s.ref().split(cref("")).size(), 1u);           // 空分隔符返回自身
+    EXPECT_TRUE(CString().ref().split(cref(",")).empty());   // 空串返回空列表
+    EXPECT_EQ(s.ref().split(cref(";")).size(), 1u);          // 无命中返回整串
 
     // 自由函数等价
     std::vector<CStringRef> via_free = split(s.ref(), cref(","));
@@ -206,7 +206,7 @@ TEST(CStringTest, ToLowerAndToUpperAndReplaceAll) {
     EXPECT_STREQ(s.to_lower().c_str(), "mix ed");
     EXPECT_STREQ(s.to_upper().c_str(), "MIX ED");
     EXPECT_STREQ(s.replace_all(cref(" "), cref("_")).c_str(), "Mix_Ed");
-    EXPECT_STREQ(s.c_str(), "Mix Ed");  // 原串不变
+    EXPECT_STREQ(s.c_str(), "Mix Ed");   // 原串不变
 }
 
 // ============================================================================
@@ -239,4 +239,4 @@ TEST(CStringBuilderTest, BuildEmpty) {
     EXPECT_TRUE(b.build().is_empty());
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

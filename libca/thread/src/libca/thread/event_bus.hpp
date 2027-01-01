@@ -13,14 +13,13 @@ namespace details {
 
 class EventBusState;
 
-}  // namespace details
+}   // namespace details
 
 /// @brief 事件订阅句柄，用于注销订阅。
 ///
 /// 句柄可复制。unsubscribe() 线程安全、幂等且不抛异常；EventBus 销毁后调用退化为
 /// 安全的空操作。
-class SubscriptionHandle
-{
+class SubscriptionHandle {
 public:
     /// @brief 构造无效句柄，unsubscribe() 为空操作。
     SubscriptionHandle() noexcept = default;
@@ -38,8 +37,8 @@ private:
     friend class EventBus;
 
     std::weak_ptr<details::EventBusState> state_;
-    std::string   event_;
-    std::uint64_t id_{0};
+    std::string                           event_;
+    std::uint64_t                         id_{0};
 };
 
 /// @brief 进程内按字符串事件名发布/订阅的事件总线。
@@ -48,8 +47,7 @@ private:
 /// 同步调用，回调执行期间不持有总线内部锁。监听器回调内禁止同步 emit 同一事件（会
 /// 无限递归），emit 其它事件是安全的。单个监听器抛出的异常被捕获并忽略，其余监听器
 /// 照常调用。事件名不携带负载，需要共享数据时由回调 lambda 自行捕获。
-class EventBus
-{
+class EventBus {
 public:
     /// @brief 事件回调签名。
     using Callback = std::function<void()>;
@@ -84,4 +82,4 @@ private:
     std::shared_ptr<details::EventBusState> state_;
 };
 
-}  // namespace ca::thread
+}   // namespace ca::thread

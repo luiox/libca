@@ -29,8 +29,12 @@ void Utf8StringPooledPtr::release() noexcept {
         // owner 非空：正常路径，由 Pool 真删（摘桶 + 释放 + delete entry）。
         // owner 为空：Pool 已 disown 本条目（见 disown_all），把所有权交给最后存活的
         //   PooledPtr 自管释放，避免 Pool 退出后悬空 erase_entry 导致 UAF。
-        if (entry_->owner) entry_->owner->erase_entry(entry_);
-        else { delete[] entry_->data; delete entry_; }
+        if (entry_->owner)
+            entry_->owner->erase_entry(entry_);
+        else {
+            delete[] entry_->data;
+            delete entry_;
+        }
         entry_ = nullptr;
     }
 }
@@ -61,7 +65,7 @@ Utf8StringPooledPtr& Utf8StringPooledPtr::operator=(const Utf8StringPooledPtr& o
 Utf8StringPooledPtr& Utf8StringPooledPtr::operator=(Utf8StringPooledPtr&& other) noexcept {
     if (this != &other) {
         release();
-        entry_ = other.entry_;
+        entry_       = other.entry_;
         other.entry_ = nullptr;
     }
     return *this;
@@ -88,15 +92,18 @@ Utf8StringPooledPtr::operator bool() const noexcept {
 }
 
 Utf8StringRef Utf8StringPooledPtr::ref() const noexcept {
-    if (!entry_) return Utf8StringRef();
+    if (!entry_)
+        return Utf8StringRef();
     return Utf8StringRef(entry_->data, entry_->byte_length, entry_->length);
 }
 
 bool Utf8StringPooledPtr::operator==(const Utf8StringPooledPtr& other) const noexcept {
     // 先指针：同池去重后同内容必同 entry（快路径）
-    if (entry_ == other.entry_) return true;
+    if (entry_ == other.entry_)
+        return true;
     // 不同指针不代表不等：跨池同内容落不同地址，回退内容比较
-    if (!entry_ || !other.entry_) return false;  // 一空一非空
+    if (!entry_ || !other.entry_)
+        return false;   // 一空一非空
     return ref() == other.ref();
 }
 
@@ -123,7 +130,7 @@ Utf8StringPool::Utf8StringPool(Utf8StringPool&& other) noexcept
     : hash_index_(std::move(other.hash_index_))
     , active_count_(other.active_count_)
     , total_bytes_(other.total_bytes_) {
-    repoint_entries();              // 条目 owner 回指改向 this
+    repoint_entries();   // 条目 owner 回指改向 this
     other.hash_index_.clear();
     other.active_count_ = 0;
     other.total_bytes_  = 0;
@@ -131,7 +138,7 @@ Utf8StringPool::Utf8StringPool(Utf8StringPool&& other) noexcept
 
 Utf8StringPool& Utf8StringPool::operator=(Utf8StringPool&& other) noexcept {
     if (this != &other) {
-        disown_all();                         // fail-safe 释放自身旧条目
+        disown_all();   // fail-safe 释放自身旧条目
         hash_index_   = std::move(other.hash_index_);
         active_count_ = other.active_count_;
         total_bytes_  = other.total_bytes_;
@@ -145,7 +152,8 @@ Utf8StringPool& Utf8StringPool::operator=(Utf8StringPool&& other) noexcept {
 
 void Utf8StringPool::repoint_entries() noexcept {
     for (auto& [h, bucket] : hash_index_)
-        for (auto* ep : bucket) ep->owner = this;
+        for (auto* ep : bucket)
+            ep->owner = this;
 }
 
 void Utf8StringPool::disown_all() noexcept {
@@ -166,7 +174,8 @@ void Utf8StringPool::disown_all() noexcept {
 }
 
 void Utf8StringPool::erase_entry(Utf8PoolEntry* entry) noexcept {
-    if (!entry) return;
+    if (!entry)
+        return;
     auto it = hash_index_.find(entry->hash);
     if (it != hash_index_.end()) {
         auto& bucket = it->second;
@@ -177,10 +186,13 @@ void Utf8StringPool::erase_entry(Utf8PoolEntry* entry) noexcept {
                 break;
             }
         }
-        if (bucket.empty()) hash_index_.erase(it);   // 空桶删 key
+        if (bucket.empty())
+            hash_index_.erase(it);   // 空桶删 key
     }
-    if (active_count_) --active_count_;
-    if (total_bytes_ >= entry->byte_length) total_bytes_ -= entry->byte_length;
+    if (active_count_)
+        --active_count_;
+    if (total_bytes_ >= entry->byte_length)
+        total_bytes_ -= entry->byte_length;
     delete[] entry->data;
     delete entry;
 }
@@ -195,23 +207,22 @@ usize Utf8StringPool::compute_hash(const u8* data, usize byte_length) const noex
 }
 
 Utf8StringPooledPtr Utf8StringPool::find(const Utf8StringRef& str) const {
-    const u8* data = str.data();
-    usize byte_length = str.byte_length();
+    const u8* data        = str.data();
+    usize     byte_length = str.byte_length();
     if (data == nullptr || byte_length == 0)
         return Utf8StringPooledPtr();
 
     auto hash = compute_hash(data, byte_length);
-    auto it = hash_index_.find(hash);
+    auto it   = hash_index_.find(hash);
     if (it != hash_index_.end()) {
         for (auto* ep : it->second) {
-            if (ep->byte_length == byte_length &&
-                std::memcmp(ep->data, data, byte_length) == 0) {
+            if (ep->byte_length == byte_length && std::memcmp(ep->data, data, byte_length) == 0) {
                 ++ep->ref_count;   // 命中：返回持有句柄（与 intern 一致）
                 return Utf8StringPooledPtr(ep);
             }
         }
     }
-    return Utf8StringPooledPtr();  // 未命中
+    return Utf8StringPooledPtr();   // 未命中
 }
 
 Utf8StringPooledPtr Utf8StringPool::intern(const u8* data, usize byte_length) {
@@ -224,8 +235,7 @@ Utf8StringPooledPtr Utf8StringPool::intern(const u8* data, usize byte_length) {
     auto it = hash_index_.find(hash);
     if (it != hash_index_.end()) {
         for (auto* ep : it->second) {
-            if (ep->byte_length == byte_length &&
-                std::memcmp(ep->data, data, byte_length) == 0) {
+            if (ep->byte_length == byte_length && std::memcmp(ep->data, data, byte_length) == 0) {
                 ++ep->ref_count;
                 return Utf8StringPooledPtr(ep);
             }
@@ -234,7 +244,7 @@ Utf8StringPooledPtr Utf8StringPool::intern(const u8* data, usize byte_length) {
 
     usize cp_count = utf8_count_code_points(data, byte_length);
     if (cp_count == 0)
-        return Utf8StringPooledPtr();  // 非法 UTF-8
+        return Utf8StringPooledPtr();   // 非法 UTF-8
 
     // 堆分配新条目（hash_index_ 独占所有权，指针稳定）
     auto* buf = new u8[byte_length];
@@ -296,7 +306,7 @@ bool operator!=(const Utf8StringRef& lhs, const Utf8StringPooledPtr& rhs) noexce
     return !(lhs == rhs.ref());
 }
 
-}  // namespace ca::str
+}   // namespace ca::str
 
 
 // ============================================================================
@@ -305,11 +315,10 @@ bool operator!=(const Utf8StringRef& lhs, const Utf8StringPooledPtr& rhs) noexce
 
 namespace std {
 
-size_t hash<ca::str::Utf8StringPooledPtr>::operator()(
-    const ca::str::Utf8StringPooledPtr& p) const noexcept {
-    auto data = p.data();
-    auto len  = p.byte_length();
-    size_t h  = 14695981039346656037ULL;
+size_t hash<ca::str::Utf8StringPooledPtr>::operator()(const ca::str::Utf8StringPooledPtr& p) const noexcept {
+    auto   data = p.data();
+    auto   len  = p.byte_length();
+    size_t h    = 14695981039346656037ULL;
     for (size_t i = 0; i < len; ++i) {
         h ^= static_cast<size_t>(data[i]);
         h *= 1099511628211ULL;
@@ -317,4 +326,4 @@ size_t hash<ca::str::Utf8StringPooledPtr>::operator()(
     return h;
 }
 
-}  // namespace std
+}   // namespace std

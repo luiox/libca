@@ -12,36 +12,33 @@ namespace {
 // 构造非语法类错误（读取失败 / 结构不符）：ParseError.location 无意义（取默认值），
 // message 携带人读描述。message 含动态路径/键名，按原始字节保留（from_data_unchecked
 // 不校验 UTF-8），避免校验失败抛异常。
-ParseError make_kv_error(std::string message)
-{
+ParseError make_kv_error(std::string message) {
     ParseError error;
-    error.message = ca::str::Utf8String::from_data_unchecked(
-        reinterpret_cast<const ca::u8*>(message.data()), message.size());
+    error.message =
+        ca::str::Utf8String::from_data_unchecked(reinterpret_cast<const ca::u8*>(message.data()), message.size());
     return error;
 }
 
-}  // namespace
+}   // namespace
 
-KvStore::KvStore(std::string path) : path_(std::move(path))
-{
+KvStore::KvStore(std::string path)
+    : path_(std::move(path)) {
     state_ = std::make_unique<State>();
 }
 
 KvStore::~KvStore() = default;
 
-KvStore::KvStore(KvStore&& other) noexcept = default;
+KvStore::KvStore(KvStore&& other) noexcept            = default;
 KvStore& KvStore::operator=(KvStore&& other) noexcept = default;
 
-const KvStore::KvValue* KvStore::find_locked(const std::string& key) const
-{
+const KvStore::KvValue* KvStore::find_locked(const std::string& key) const {
     auto it = state_->values.find(key);
     return it != state_->values.end() ? &it->second : nullptr;
 }
 
 // ==================== 加载 / 保存 ====================
 
-Result<KvStore, ParseError> KvStore::load(const std::string& path)
-{
+Result<KvStore, ParseError> KvStore::load(const std::string& path) {
     // BOM 自动剥离后交给解析器；文件不存在视为空存储（成功），其余读取失败走错误通道。
     auto read_result = ca::fs::FileUtil::read_all_text(path, true);
     if (read_result.is_err()) {
@@ -71,47 +68,37 @@ Result<KvStore, ParseError> KvStore::load(const std::string& path)
 
     KvStore store(path);
     for (const auto& member : root.as_object()) {
-        std::string key = member.first.to_std_string();
+        std::string      key   = member.first.to_std_string();
         const JsonValue& value = member.second;
         switch (value.type()) {
-            case JsonType::Bool:
-                store.state_->values.emplace(std::move(key), value.as_bool());
-                break;
-            case JsonType::Int:
-                store.state_->values.emplace(std::move(key), value.as_int());
-                break;
-            case JsonType::Float:
-                store.state_->values.emplace(std::move(key), value.as_float());
-                break;
-            case JsonType::String:
-                store.state_->values.emplace(std::move(key),
-                                             value.as_string().to_std_string());
-                break;
-            default: {
-                // null/array/object 不是标量，拒绝加载以免下次 save 静默丢数据。
-                std::string message = "键 \"" + key + "\" 的值类型不受支持（null/array/object）";
-                return ca::Err(make_kv_error(std::move(message)));
-            }
+        case JsonType::Bool: store.state_->values.emplace(std::move(key), value.as_bool()); break;
+        case JsonType::Int: store.state_->values.emplace(std::move(key), value.as_int()); break;
+        case JsonType::Float: store.state_->values.emplace(std::move(key), value.as_float()); break;
+        case JsonType::String: store.state_->values.emplace(std::move(key), value.as_string().to_std_string()); break;
+        default: {
+            // null/array/object 不是标量，拒绝加载以免下次 save 静默丢数据。
+            std::string message = "键 \"" + key + "\" 的值类型不受支持（null/array/object）";
+            return ca::Err(make_kv_error(std::move(message)));
+        }
         }
     }
     // JSON 重复 key 时 emplace 首个生效，与 JsonValue::find()返回首个语义一致。
     return ca::Ok(std::move(store));
 }
 
-Result<void, ca::fs::FsError> KvStore::save() const
-{
+Result<void, ca::fs::FsError> KvStore::save() const {
     if (!state_) {
-        return ca::Err(ca::fs::FsError::Unknown);  // moved-from 对象不可保存
+        return ca::Err(ca::fs::FsError::Unknown);   // moved-from 对象不可保存
     }
 
     // 整程持锁（含文件 I/O）：并发 save 依次提交。若只锁快照、锁外写盘，
     // Windows 上两个 rename 同时替换同一目标会瞬时冲突（目标短暂 delete-pending）。
-    std::lock_guard<std::mutex> lock(state_->mutex);
+    std::lock_guard<std::mutex>           lock(state_->mutex);
     const std::map<std::string, KvValue>& values = state_->values;
 
     JsonDocument document;
     document.root() = JsonValue::make_object();
-    auto& arena = document.arena();
+    auto& arena     = document.arena();
     for (const auto& entry : values) {
         JsonValue json_value;
         if (const auto* s = std::get_if<std::string>(&entry.second)) {
@@ -123,7 +110,7 @@ Result<void, ca::fs::FsError> KvStore::save() const
         } else if (const auto* d = std::get_if<ca::f64>(&entry.second)) {
             json_value = JsonValue::make_float(*d);
         } else {
-            return ca::Err(ca::fs::FsError::Unknown);  // variant 封闭，不可达
+            return ca::Err(ca::fs::FsError::Unknown);   // variant 封闭，不可达
         }
         document.root().set(arena.intern(entry.first), std::move(json_value));
     }
@@ -136,67 +123,60 @@ Result<void, ca::fs::FsError> KvStore::save() const
 
 // ==================== 读取 ====================
 
-Option<std::string> KvStore::get_string(const std::string& key) const
-{
+Option<std::string> KvStore::get_string(const std::string& key) const {
     if (!state_) {
-        return None;  // moved-from 防御：按空存储读
+        return None;   // moved-from 防御：按空存储读
     }
     std::lock_guard<std::mutex> lock(state_->mutex);
-    const KvValue* value = find_locked(key);
+    const KvValue*              value = find_locked(key);
     if (const auto* s = value ? std::get_if<std::string>(value) : nullptr) {
         return Some(*s);
     }
-    return None;  // 不存在或类型不符视同缺失
+    return None;   // 不存在或类型不符视同缺失
 }
 
-std::string KvStore::get_string(const std::string& key, std::string default_value) const
-{
+std::string KvStore::get_string(const std::string& key, std::string default_value) const {
     return get_string(key).unwrap_or(std::move(default_value));
 }
 
-Option<ca::i64> KvStore::get_int(const std::string& key) const
-{
+Option<ca::i64> KvStore::get_int(const std::string& key) const {
     if (!state_) {
         return None;
     }
     std::lock_guard<std::mutex> lock(state_->mutex);
-    const KvValue* value = find_locked(key);
+    const KvValue*              value = find_locked(key);
     if (const auto* i = value ? std::get_if<ca::i64>(value) : nullptr) {
         return Some(*i);
     }
     return None;
 }
 
-ca::i64 KvStore::get_int(const std::string& key, ca::i64 default_value) const
-{
+ca::i64 KvStore::get_int(const std::string& key, ca::i64 default_value) const {
     return get_int(key).unwrap_or(default_value);
 }
 
-Option<bool> KvStore::get_bool(const std::string& key) const
-{
+Option<bool> KvStore::get_bool(const std::string& key) const {
     if (!state_) {
         return None;
     }
     std::lock_guard<std::mutex> lock(state_->mutex);
-    const KvValue* value = find_locked(key);
+    const KvValue*              value = find_locked(key);
     if (const auto* b = value ? std::get_if<bool>(value) : nullptr) {
         return Some(*b);
     }
     return None;
 }
 
-bool KvStore::get_bool(const std::string& key, bool default_value) const
-{
+bool KvStore::get_bool(const std::string& key, bool default_value) const {
     return get_bool(key).unwrap_or(default_value);
 }
 
-Option<ca::f64> KvStore::get_double(const std::string& key) const
-{
+Option<ca::f64> KvStore::get_double(const std::string& key) const {
     if (!state_) {
         return None;
     }
     std::lock_guard<std::mutex> lock(state_->mutex);
-    const KvValue* value = find_locked(key);
+    const KvValue*              value = find_locked(key);
     // Int 自动提升为 double；仅 Float / Int 视为命中。
     if (const auto* d = value ? std::get_if<ca::f64>(value) : nullptr) {
         return Some(*d);
@@ -207,24 +187,21 @@ Option<ca::f64> KvStore::get_double(const std::string& key) const
     return None;
 }
 
-ca::f64 KvStore::get_double(const std::string& key, ca::f64 default_value) const
-{
+ca::f64 KvStore::get_double(const std::string& key, ca::f64 default_value) const {
     return get_double(key).unwrap_or(default_value);
 }
 
 // ==================== 写入 ====================
 
-void KvStore::set_string(const std::string& key, std::string value)
-{
+void KvStore::set_string(const std::string& key, std::string value) {
     if (!state_) {
-        return;  // moved-from 防御：写为 no-op
+        return;   // moved-from 防御：写为 no-op
     }
     std::lock_guard<std::mutex> lock(state_->mutex);
     state_->values[key] = std::move(value);
 }
 
-void KvStore::set_int(const std::string& key, ca::i64 value)
-{
+void KvStore::set_int(const std::string& key, ca::i64 value) {
     if (!state_) {
         return;
     }
@@ -232,8 +209,7 @@ void KvStore::set_int(const std::string& key, ca::i64 value)
     state_->values[key] = value;
 }
 
-void KvStore::set_bool(const std::string& key, bool value)
-{
+void KvStore::set_bool(const std::string& key, bool value) {
     if (!state_) {
         return;
     }
@@ -241,8 +217,7 @@ void KvStore::set_bool(const std::string& key, bool value)
     state_->values[key] = value;
 }
 
-void KvStore::set_double(const std::string& key, ca::f64 value)
-{
+void KvStore::set_double(const std::string& key, ca::f64 value) {
     if (!state_) {
         return;
     }
@@ -252,8 +227,7 @@ void KvStore::set_double(const std::string& key, ca::f64 value)
 
 // ==================== 结构操作 ====================
 
-bool KvStore::remove(const std::string& key)
-{
+bool KvStore::remove(const std::string& key) {
     if (!state_) {
         return false;
     }
@@ -261,8 +235,7 @@ bool KvStore::remove(const std::string& key)
     return state_->values.erase(key) > 0;
 }
 
-bool KvStore::contains(const std::string& key) const
-{
+bool KvStore::contains(const std::string& key) const {
     if (!state_) {
         return false;
     }
@@ -270,8 +243,7 @@ bool KvStore::contains(const std::string& key) const
     return state_->values.find(key) != state_->values.end();
 }
 
-ca::usize KvStore::len() const
-{
+ca::usize KvStore::len() const {
     if (!state_) {
         return 0;
     }
@@ -279,9 +251,8 @@ ca::usize KvStore::len() const
     return state_->values.size();
 }
 
-const std::string& KvStore::path() const noexcept
-{
+const std::string& KvStore::path() const noexcept {
     return path_;
 }
 
-}  // namespace ca::json
+}   // namespace ca::json

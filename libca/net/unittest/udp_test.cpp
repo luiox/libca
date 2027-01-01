@@ -18,13 +18,11 @@ using namespace std::chrono_literals;
 static_assert(!std::is_base_of_v<io::Reader, UdpSocket>);
 static_assert(!std::is_base_of_v<io::Writer, UdpSocket>);
 
-SocketAddress udp_loopback_address(u16 port = 0)
-{
+SocketAddress udp_loopback_address(u16 port = 0) {
     return SocketAddress(IpAddress::localhost_v4(), port);
 }
 
-TEST(UdpSocketTest, SendsReceivesAndPreservesPeerAddress)
-{
+TEST(UdpSocketTest, SendsReceivesAndPreservesPeerAddress) {
     auto first_result  = UdpSocket::bind(udp_loopback_address());
     auto second_result = UdpSocket::bind(udp_loopback_address());
     ASSERT_TRUE(first_result.is_ok()) << first_result.unwrap_err().to_string();
@@ -35,8 +33,7 @@ TEST(UdpSocketTest, SendsReceivesAndPreservesPeerAddress)
     const auto second_address = second.local_address().unwrap();
 
     const std::string payload = "datagram";
-    auto              sent =
-        first.send_to(reinterpret_cast<const u8*>(payload.data()), payload.size(), second_address);
+    auto              sent = first.send_to(reinterpret_cast<const u8*>(payload.data()), payload.size(), second_address);
     ASSERT_TRUE(sent.is_ok()) << sent.unwrap_err().to_string();
     EXPECT_EQ(sent.unwrap(), payload.size());
 
@@ -48,8 +45,7 @@ TEST(UdpSocketTest, SendsReceivesAndPreservesPeerAddress)
     EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data()), payload.size()), payload);
 }
 
-TEST(UdpSocketTest, TruncatedDatagramReportsBufferLength)
-{
+TEST(UdpSocketTest, TruncatedDatagramReportsBufferLength) {
     auto first_result  = UdpSocket::bind(udp_loopback_address());
     auto second_result = UdpSocket::bind(udp_loopback_address());
     ASSERT_TRUE(first_result.is_ok()) << first_result.unwrap_err().to_string();
@@ -61,20 +57,17 @@ TEST(UdpSocketTest, TruncatedDatagramReportsBufferLength)
     // 64 字节报文 + 16 字节接收缓冲：两平台都应报告截断后的 16 字节，
     // 而不是错误或空报文（Windows WSAEMSGSIZE 路径上 count 出参未定义）。
     const std::string payload(64, 'x');
-    auto              sent =
-        first.send_to(reinterpret_cast<const u8*>(payload.data()), payload.size(), second_address);
+    auto              sent = first.send_to(reinterpret_cast<const u8*>(payload.data()), payload.size(), second_address);
     ASSERT_TRUE(sent.is_ok()) << sent.unwrap_err().to_string();
 
     std::array<u8, 16> buffer{};
     auto               received = second.receive_from(buffer.data(), buffer.size());
     ASSERT_TRUE(received.is_ok()) << received.unwrap_err().to_string();
     EXPECT_EQ(received.unwrap().length, buffer.size());
-    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data()), buffer.size()),
-              payload.substr(0, buffer.size()));
+    EXPECT_EQ(std::string(reinterpret_cast<char*>(buffer.data()), buffer.size()), payload.substr(0, buffer.size()));
 }
 
-TEST(UdpSocketTest, SupportsConnectedAndZeroLengthDatagrams)
-{
+TEST(UdpSocketTest, SupportsConnectedAndZeroLengthDatagrams) {
     auto first_result  = UdpSocket::bind(udp_loopback_address());
     auto second_result = UdpSocket::bind(udp_loopback_address());
     ASSERT_TRUE(first_result.is_ok()) << first_result.unwrap_err().to_string();
@@ -100,8 +93,7 @@ TEST(UdpSocketTest, SupportsConnectedAndZeroLengthDatagrams)
     EXPECT_EQ(second.receive(&zero_buffer, 1).unwrap(), 0U);
 }
 
-TEST(UdpSocketTest, ConfiguresTimeoutBroadcastNonblockingAndClone)
-{
+TEST(UdpSocketTest, ConfiguresTimeoutBroadcastNonblockingAndClone) {
     auto socket_result = UdpSocket::bind(udp_loopback_address());
     ASSERT_TRUE(socket_result.is_ok()) << socket_result.unwrap_err().to_string();
     auto socket = std::move(socket_result).unwrap();
@@ -133,8 +125,7 @@ TEST(UdpSocketTest, ConfiguresTimeoutBroadcastNonblockingAndClone)
 
 
 // set_ttl/ttl 往返一致（issue #226）：IPv4 loopback 上设置任意合法 hop 数后读回同值。
-TEST(UdpSocketTest, TtlRoundTrip)
-{
+TEST(UdpSocketTest, TtlRoundTrip) {
     auto socket_result = UdpSocket::bind(udp_loopback_address());
     ASSERT_TRUE(socket_result.is_ok());
     auto socket = std::move(socket_result).unwrap();
@@ -157,10 +148,9 @@ TEST(UdpSocketTest, TtlRoundTrip)
 }
 
 // IPv6 往返（issue #226）：走 IPV6_UNICAST_HOPS；环境无 IPv6 时跳过。
-TEST(UdpSocketTest, TtlRoundTripIpv6)
-{
+TEST(UdpSocketTest, TtlRoundTripIpv6) {
     const SocketAddress v6_loopback(IpAddress::localhost_v6(), 0);
-    auto socket_result = UdpSocket::bind(v6_loopback);
+    auto                socket_result = UdpSocket::bind(v6_loopback);
     if (socket_result.is_err())
         GTEST_SKIP() << "IPv6 loopback unavailable: " << socket_result.unwrap_err().to_string();
     auto socket = std::move(socket_result).unwrap();

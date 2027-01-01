@@ -80,7 +80,7 @@ public:
     CsvDocument();
     ~CsvDocument();
 
-    CsvDocument(const CsvDocument&) = delete;
+    CsvDocument(const CsvDocument&)            = delete;
     CsvDocument& operator=(const CsvDocument&) = delete;
     CsvDocument(CsvDocument&& other) noexcept;
     CsvDocument& operator=(CsvDocument&& other) noexcept;
@@ -128,10 +128,10 @@ public:
     void clear() noexcept;
 
 private:
-    ca::str::Utf8StringArena arena_;
-    bool header_enabled_ = false;
+    ca::str::Utf8StringArena            arena_;
+    bool                                header_enabled_ = false;
     std::vector<ca::str::Utf8StringRef> header_;
-    std::vector<CsvRow> rows_;
+    std::vector<CsvRow>                 rows_;
 };
 
-}  // namespace ca::csv
+}   // namespace ca::csv

@@ -36,8 +36,7 @@ inline constexpr NoneT None{};
 /// @details 拷贝/移动语义跟随 T（T 可拷贝则 Option 可拷贝，T 仅移动则 Option 仅移动）。
 template<typename T>
 class Option {
-    static_assert(!std::is_same<T, void>::value,
-                  "Option<void> is not allowed: use bool instead");
+    static_assert(!std::is_same<T, void>::value, "Option<void> is not allowed: use bool instead");
 
 public:
     /// @brief 构造 None。
@@ -120,13 +119,9 @@ public:
     // ---- 取值或默认 ----
 
     /// @brief 有值返回值的拷贝（rvalue 时移动），否则返回 default_value。
-    T unwrap_or(T default_value) const& {
-        return value_ ? *value_ : std::move(default_value);
-    }
+    T unwrap_or(T default_value) const& { return value_ ? *value_ : std::move(default_value); }
     /// @copydoc unwrap_or()
-    T unwrap_or(T default_value) && {
-        return value_ ? std::move(*value_) : std::move(default_value);
-    }
+    T unwrap_or(T default_value) && { return value_ ? std::move(*value_) : std::move(default_value); }
     /// @brief 有值返回值的拷贝/移动，否则调用 default_fn() 取值。
     template<typename Func>
     T unwrap_or_else(Func default_fn) const& {
@@ -138,13 +133,9 @@ public:
         return value_ ? std::move(*value_) : default_fn();
     }
     /// @brief 有值返回值的拷贝/移动，否则返回 T{}。
-    T unwrap_or_default() const& {
-        return value_ ? *value_ : T{};
-    }
+    T unwrap_or_default() const& { return value_ ? *value_ : T{}; }
     /// @copydoc unwrap_or_default()
-    T unwrap_or_default() && {
-        return value_ ? std::move(*value_) : T{};
-    }
+    T unwrap_or_default() && { return value_ ? std::move(*value_) : T{}; }
 
     // ---- 组合子 ----
 
@@ -153,14 +144,16 @@ public:
     template<typename Func>
     auto map(Func map_fn) const& -> Option<std::decay_t<decltype(map_fn(std::declval<const T&>()))>> {
         using U = std::decay_t<decltype(map_fn(std::declval<const T&>()))>;
-        if (value_) return Option<U>(std::in_place, map_fn(*value_));
+        if (value_)
+            return Option<U>(std::in_place, map_fn(*value_));
         return None;
     }
     /// @copydoc map()
     template<typename Func>
     auto map(Func map_fn) && -> Option<std::decay_t<decltype(map_fn(std::declval<T&&>()))>> {
         using U = std::decay_t<decltype(map_fn(std::declval<T&&>()))>;
-        if (value_) return Option<U>(std::in_place, map_fn(std::move(*value_)));
+        if (value_)
+            return Option<U>(std::in_place, map_fn(std::move(*value_)));
         return None;
     }
     /// @brief Some 时调用 and_fn(值)，其返回的 Option\<U\> 直接作为结果；None 透传。
@@ -170,7 +163,8 @@ public:
         using Ret = decltype(and_fn(std::declval<const T&>()));
         static_assert(std::is_same<Ret, Option<typename Ret::value_type>>::value,
                       "and_then expects a function returning an Option");
-        if (value_) return and_fn(*value_);
+        if (value_)
+            return and_fn(*value_);
         return None;
     }
     /// @copydoc and_then()
@@ -179,24 +173,28 @@ public:
         using Ret = decltype(and_fn(std::declval<T&&>()));
         static_assert(std::is_same<Ret, Option<typename Ret::value_type>>::value,
                       "and_then expects a function returning an Option");
-        if (value_) return and_fn(std::move(*value_));
+        if (value_)
+            return and_fn(std::move(*value_));
         return None;
     }
     /// @brief None 时调用 or_fn() 取替代 Option；Some 原样返回。
     template<typename Func>
     Option<T> or_else(Func or_fn) const& {
-        if (value_) return *this;
+        if (value_)
+            return *this;
         return or_fn();
     }
     /// @copydoc or_else()
     template<typename Func>
     Option<T> or_else(Func or_fn) && {
-        if (value_) return std::move(*this);
+        if (value_)
+            return std::move(*this);
         return or_fn();
     }
     /// @brief 移出值并返回 Some(值)，自身变为 None（对标 Rust Option::take）。
     Option<T> take() noexcept {
-        if (!value_) return None;
+        if (!value_)
+            return None;
         Option<T> out(std::in_place, std::move(*value_));
         value_.reset();
         return out;
@@ -207,26 +205,24 @@ public:
     /// @brief 转成 Result：Some → Ok(值)，None → Err(err_value)。
     template<typename E>
     Result<T, E> ok_or(E err_value) const& {
-        if (value_) return Ok(*value_);
+        if (value_)
+            return Ok(*value_);
         return Err(std::move(err_value));
     }
     /// @copydoc ok_or()
     template<typename E>
     Result<T, E> ok_or(E err_value) && {
-        if (value_) return Ok(std::move(*value_));
+        if (value_)
+            return Ok(std::move(*value_));
         return Err(std::move(err_value));
     }
 
     // ---- 比较 / 交换 ----
 
     /// @brief 值相等：同为 None，或同为 Some 且值相等。
-    bool operator==(const Option& other) const {
-        return value_ == other.value_;
-    }
+    bool operator==(const Option& other) const { return value_ == other.value_; }
     /// @brief 不等（取反 operator==）。
-    bool operator!=(const Option& other) const {
-        return value_ != other.value_;
-    }
+    bool operator!=(const Option& other) const { return value_ != other.value_; }
     /// @brief 与 None 哨兵比较（`opt == None`）。
     bool operator==(NoneT) const noexcept { return is_none(); }
     /// @brief 与 None 哨兵不等比较。
@@ -268,15 +264,13 @@ void swap(Option<T>& lhs, Option<T>& rhs) noexcept {
 
 template<typename T, typename E>
 template<typename U>
-typename std::enable_if<!std::is_same<U, void>::value, Option<U>>::type
-Result<T, E>::ok() const& {
+typename std::enable_if<!std::is_same<U, void>::value, Option<U>>::type Result<T, E>::ok() const& {
     return is_ok() ? Some(storage().template get<T>()) : None;
 }
 
 template<typename T, typename E>
 template<typename U>
-typename std::enable_if<!std::is_same<U, void>::value, Option<U>>::type
-Result<T, E>::ok() && {
+typename std::enable_if<!std::is_same<U, void>::value, Option<U>>::type Result<T, E>::ok() && {
     return is_ok() ? Some(std::move(storage().template get<T>())) : None;
 }
 
@@ -290,7 +284,7 @@ Option<E> Result<T, E>::err() && {
     return is_err() ? Some(std::move(storage().template get<E>())) : None;
 }
 
-}  // namespace ca::core
+}   // namespace ca::core
 
 namespace ca {
 // 对齐 Result 的导出方式：Some/None/Option 一并进 ca 顶层命名空间。
@@ -299,7 +293,7 @@ using core::NoneT;
 using core::Some;
 template<typename T>
 using Option = core::Option<T>;
-}  // namespace ca
+}   // namespace ca
 
 /// @brief std::hash 特化：None 与 Some(v) 的哈希区分，值哈希跟随 std::hash\<T\>。
 template<typename T>

@@ -12,7 +12,9 @@ using ca::str::Utf8String;
 
 namespace {
 // 把字符串字面量安全转成 Utf8StringRef（O(n) 算码点数，测试用无所谓）。
-Utf8StringRef R(const char* s) { return Utf8StringRef::from_cstr(s); }
+Utf8StringRef R(const char* s) {
+    return Utf8StringRef::from_cstr(s);
+}
 
 // 解析并断言成功；返回 JsonDocument（移动取出）。
 JsonDocument read_ok(const char* text, JsonReaderOptions opts = {}) {
@@ -20,7 +22,7 @@ JsonDocument read_ok(const char* text, JsonReaderOptions opts = {}) {
     EXPECT_TRUE(result.is_ok()) << "expected parse success for: " << text;
     return std::move(result).unwrap();
 }
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // 字面量解析
@@ -45,14 +47,15 @@ TEST(JsonReaderTest, NumberParsingImmuneToLcNumericLocale) {
         ~LocaleGuard() { std::setlocale(LC_NUMERIC, "C"); }
     } guard;
     const char* candidates[] = {"de_DE.UTF-8", "de-DE", "de_DE", "German_Germany"};
-    bool applied = false;
+    bool        applied      = false;
     for (const char* name : candidates) {
         if (std::setlocale(LC_NUMERIC, name) != nullptr) {
             applied = true;
             break;
         }
     }
-    if (!applied) GTEST_SKIP() << "no comma-decimal locale available";
+    if (!applied)
+        GTEST_SKIP() << "no comma-decimal locale available";
 
     auto doc = read_ok("{\"v\":3.14,\"w\":1e-2}");
     ASSERT_TRUE(doc.root().is_object());
@@ -97,7 +100,7 @@ TEST(JsonReaderTest, ParsesMinI64) {
 
 TEST(JsonReaderTest, I64OverflowDowngradesToFloat) {
     // 超过 i64 上限，应降级为 float
-    auto doc = read_ok("9223372036854775808");  // i64::MAX + 1
+    auto doc = read_ok("9223372036854775808");   // i64::MAX + 1
     ASSERT_TRUE(doc.root().is_float()) << "expected float for overflowing integer";
     EXPECT_GT(doc.root().as_float(), 9.2e18);
 }
@@ -178,7 +181,7 @@ TEST(JsonReaderTest, ParsesAllEscapes) {
 }
 
 TEST(JsonReaderTest, ParsesHexEscape) {
-    auto doc = read_ok("\"\\u0041\"");  // 'A'
+    auto doc = read_ok("\"\\u0041\"");   // 'A'
     EXPECT_EQ(doc.root().as_string(), Utf8String::from_cstr("A"));
 }
 
@@ -243,8 +246,8 @@ TEST(JsonReaderTest, ParsesEmptyObject) {
 }
 
 TEST(JsonReaderTest, ParsesMixedArray) {
-    auto doc = read_ok("[1, \"two\", true, null, 3.5]");
-    const auto& v = doc.root();
+    auto        doc = read_ok("[1, \"two\", true, null, 3.5]");
+    const auto& v   = doc.root();
     ASSERT_TRUE(v.is_array());
     ASSERT_EQ(v.size(), 5u);
     EXPECT_EQ(v.at(0).as_int(), 1);
@@ -255,8 +258,8 @@ TEST(JsonReaderTest, ParsesMixedArray) {
 }
 
 TEST(JsonReaderTest, ParsesObject) {
-    auto doc = read_ok("{\"name\": \"Alice\", \"age\": 30}");
-    const auto& v = doc.root();
+    auto        doc = read_ok("{\"name\": \"Alice\", \"age\": 30}");
+    const auto& v   = doc.root();
     ASSERT_TRUE(v.is_object());
     ASSERT_EQ(v.as_object().size(), 2u);
     ASSERT_NE(v.find(R("name")), nullptr);
@@ -267,8 +270,8 @@ TEST(JsonReaderTest, ParsesObject) {
 }
 
 TEST(JsonReaderTest, ParsesNested) {
-    auto doc = read_ok("{\"a\": [1, 2, {\"b\": [3, 4]}]}");
-    const auto& v = doc.root();
+    auto        doc = read_ok("{\"a\": [1, 2, {\"b\": [3, 4]}]}");
+    const auto& v   = doc.root();
     ASSERT_TRUE(v.is_object());
     auto* a = v.find(R("a"));
     ASSERT_NE(a, nullptr);
@@ -333,8 +336,7 @@ TEST(JsonReaderTest, RejectsTrailingChars) {
 }
 
 TEST(JsonReaderTest, RejectsBom) {
-    auto result = JsonReader::read(Utf8StringRef::from_data(
-        reinterpret_cast<const u8*>("\xEF\xBB\xBF{}"), 5));
+    auto result = JsonReader::read(Utf8StringRef::from_data(reinterpret_cast<const u8*>("\xEF\xBB\xBF{}"), 5));
     EXPECT_TRUE(result.is_err());
 }
 
@@ -343,12 +345,10 @@ TEST(JsonReaderTest, RejectsBom) {
 TEST(JsonReaderTest, RejectsInvalidUtf8) {
     // 快路径（无转义）：{"a":"<0xC3 0x28>"}
     const u8 fast[] = "{\"a\":\"\xC3\x28\"}";
-    EXPECT_TRUE(JsonReader::read(
-        Utf8StringRef::from_data(fast, sizeof(fast) - 1)).is_err());
+    EXPECT_TRUE(JsonReader::read(Utf8StringRef::from_data(fast, sizeof(fast) - 1)).is_err());
     // 慢路径（含转义 + 非法尾字节）：["\n<0xFF>"]
     const u8 slow[] = "[\"\\n\xFF\"]";
-    EXPECT_TRUE(JsonReader::read(
-        Utf8StringRef::from_data(slow, sizeof(slow) - 1)).is_err());
+    EXPECT_TRUE(JsonReader::read(Utf8StringRef::from_data(slow, sizeof(slow) - 1)).is_err());
     // 对照：合法多字节内容不受影响
     EXPECT_TRUE(JsonReader::read(R("{\"k\":\"中文\"}")).is_ok());
 }
@@ -358,8 +358,8 @@ TEST(JsonReaderTest, RejectsInvalidUtf8) {
 // ============================================================================
 
 TEST(JsonValueTest, FactoryAndTypeQueries) {
-    JsonDocument doc;  // 为 make_string 提供入池 arena
-    auto& arena = doc.arena();
+    JsonDocument doc;   // 为 make_string 提供入池 arena
+    auto&        arena = doc.arena();
     EXPECT_TRUE(JsonValue::make_null().is_null());
     EXPECT_TRUE(JsonValue::make_bool(true).is_bool());
     EXPECT_TRUE(JsonValue::make_int(5).is_int());
@@ -390,8 +390,8 @@ TEST(JsonValueTest, ArrayAppendAndAt) {
 
 TEST(JsonValueTest, ObjectSetOverwritesSameKey) {
     JsonDocument doc;
-    auto& arena = doc.arena();
-    JsonValue obj = JsonValue::make_object();
+    auto&        arena = doc.arena();
+    JsonValue    obj   = JsonValue::make_object();
     obj.set(arena.intern(Utf8String::from_cstr("k")), JsonValue::make_int(1));
     obj.set(arena.intern(Utf8String::from_cstr("k")), JsonValue::make_int(2));
     EXPECT_EQ(obj.as_object().size(), 1u);
@@ -400,8 +400,8 @@ TEST(JsonValueTest, ObjectSetOverwritesSameKey) {
 
 TEST(JsonValueTest, ObjectPreservesInsertionOrder) {
     JsonDocument doc;
-    auto& arena = doc.arena();
-    JsonValue obj = JsonValue::make_object();
+    auto&        arena = doc.arena();
+    JsonValue    obj   = JsonValue::make_object();
     obj.set(arena.intern(Utf8String::from_cstr("c")), JsonValue::make_int(3));
     obj.set(arena.intern(Utf8String::from_cstr("a")), JsonValue::make_int(1));
     obj.set(arena.intern(Utf8String::from_cstr("b")), JsonValue::make_int(2));
@@ -413,8 +413,8 @@ TEST(JsonValueTest, ObjectPreservesInsertionOrder) {
 
 TEST(JsonValueTest, ObjectRemove) {
     JsonDocument doc;
-    auto& arena = doc.arena();
-    JsonValue obj = JsonValue::make_object();
+    auto&        arena = doc.arena();
+    JsonValue    obj   = JsonValue::make_object();
     obj.set(arena.intern(Utf8String::from_cstr("k")), JsonValue::make_int(1));
     EXPECT_TRUE(obj.remove(R("k")));
     EXPECT_FALSE(obj.remove(R("k")));
@@ -425,20 +425,24 @@ TEST(JsonValueTest, CloneDeepCopies) {
     JsonValue arr = JsonValue::make_array();
     arr.append(JsonValue::make_int(1));
     JsonValue copy = arr.clone();
-    copy.at(0) = JsonValue::make_int(99);
-    EXPECT_EQ(arr.at(0).as_int(), 1);       // 原对象不受影响
+    copy.at(0)     = JsonValue::make_int(99);
+    EXPECT_EQ(arr.at(0).as_int(), 1);   // 原对象不受影响
     EXPECT_EQ(copy.at(0).as_int(), 99);
 }
 
 // 深度守卫：默认 max_depth=1000，嵌套超限须报错而非栈溢出；适度嵌套正常通过。
 TEST(JsonReaderTest, RejectsExcessiveNesting) {
     std::string deep;
-    for (int i = 0; i < 1200; ++i) deep += "[";
-    for (int i = 0; i < 1200; ++i) deep += "]";
+    for (int i = 0; i < 1200; ++i)
+        deep += "[";
+    for (int i = 0; i < 1200; ++i)
+        deep += "]";
     EXPECT_TRUE(JsonReader::read(Utf8StringRef::from_string_view(deep)).is_err());
 
     std::string moderate;
-    for (int i = 0; i < 50; ++i) moderate += "[";
-    for (int i = 0; i < 50; ++i) moderate += "]";
+    for (int i = 0; i < 50; ++i)
+        moderate += "[";
+    for (int i = 0; i < 50; ++i)
+        moderate += "]";
     EXPECT_TRUE(JsonReader::read(Utf8StringRef::from_string_view(moderate)).is_ok());
 }

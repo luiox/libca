@@ -6,7 +6,8 @@
 #include "fs_error.hpp"
 #include "libca/core/result.hpp"
 
-namespace ca { namespace fs {
+namespace ca {
+namespace fs {
 
 /// 路径字符串操作工具类
 ///
@@ -18,8 +19,7 @@ namespace ca { namespace fs {
 ///       按本地代码页（ACP）解析导致中文/非 ASCII 路径有损。
 ///       需要拼接/分解的链式运算建议直接用 `Path` 值类型（`operator/` 等），
 ///       本类服务于只拿字符串做一次性运算的场景。
-class PathUtil
-{
+class PathUtil {
 public:
     /// 统一路径分隔符为 '/'，并进行词法归一化（去除冗余的 . 和 .. 段）
     static std::string normalize(const std::string& path);
@@ -39,8 +39,7 @@ public:
     /// @note Windows 反斜杠按 normalize 语义统一为 '/'；盘符大小写按平台 root_name
     ///       语义比较（不区分大小写），目录段按词法精确比较（对大小写不敏感文件系统
     ///       采取保守策略：宁可误拒、不可误放）。
-    static Result<std::string, FsError> normalize_within(const std::string& path,
-                                                         const std::string& base);
+    static Result<std::string, FsError> normalize_within(const std::string& path, const std::string& base);
 
     /// 仅将路径中的反斜杠替换为斜杠，不做其他归一化
     static std::string to_unix_separators(const std::string& path);
@@ -74,4 +73,5 @@ public:
     static std::vector<std::string> split(const std::string& path);
 };
 
-}}  // namespace ca::fs
+}   // namespace fs
+}   // namespace ca

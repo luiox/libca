@@ -15,8 +15,7 @@ class StopState;
 ///
 /// StopToken 与创建它的 StopSource 共享停止状态。停止请求是单向且幂等的；令牌只负责
 /// 查询或等待请求，不会强制终止线程，也不会中断任意系统调用。
-class StopToken
-{
+class StopToken {
 public:
     /// @brief 构造一个不关联停止状态的令牌。
     StopToken() noexcept = default;
@@ -46,8 +45,7 @@ private:
 ///
 /// StopSource 默认创建一个新的共享停止状态。复制 StopSource 后，任意副本发出的停止请求
 /// 都会被同一状态上的全部 StopToken 观察到。
-class StopSource
-{
+class StopSource {
 public:
     /// @brief 创建一个尚未请求停止的新状态。
     StopSource();

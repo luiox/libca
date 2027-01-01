@@ -17,8 +17,7 @@
 namespace ca::process::test {
 namespace {
 
-std::string test_executable_path()
-{
+std::string test_executable_path() {
 #if defined(_WIN32)
     char        path[MAX_PATH]{};
     const DWORD length = GetModuleFileNameA(nullptr, path, sizeof(path));
@@ -26,21 +25,18 @@ std::string test_executable_path()
 #else
     char          path[PATH_MAX]{};
     const ssize_t length = readlink("/proc/self/exe", path, sizeof(path));
-    return length <= 0 || length == static_cast<ssize_t>(sizeof(path))
-               ? std::string{}
-               : std::string(path, static_cast<usize>(length));
+    return length <= 0 || length == static_cast<ssize_t>(sizeof(path)) ? std::string{}
+                                                                       : std::string(path, static_cast<usize>(length));
 #endif
 }
 
-Command child_command(const char* mode)
-{
+Command child_command(const char* mode) {
     Command command(test_executable_path());
     command.arg(mode);
     return command;
 }
 
-TEST(CommandTest, OutputCapturesBothStreams)
-{
+TEST(CommandTest, OutputCapturesBothStreams) {
     auto command = child_command("--subprocess-success");
     auto result  = command.output();
 
@@ -51,8 +47,7 @@ TEST(CommandTest, OutputCapturesBothStreams)
     EXPECT_EQ(output.stderr_data, "stderr");
 }
 
-TEST(CommandTest, SpawnMissingProgramReportsNotFound)
-{
+TEST(CommandTest, SpawnMissingProgramReportsNotFound) {
     // exec 失败同步管道路径：POSIX execvp(ENOENT) 与 Windows
     // CreateProcessW(ERROR_FILE_NOT_FOUND/PATH_NOT_FOUND/BAD_EXE_FORMAT)
     // 统一映射 NOT_FOUND，两平台语义一致（对齐 Rust ErrorKind::NotFound）。
@@ -62,8 +57,7 @@ TEST(CommandTest, SpawnMissingProgramReportsNotFound)
     EXPECT_EQ(spawned.unwrap_err().code(), ca::core::StatusCode::NOT_FOUND);
 }
 
-TEST(CommandTest, SpawnRejectsInvalidEnvKey)
-{
+TEST(CommandTest, SpawnRejectsInvalidEnvKey) {
     auto command = child_command("--subprocess-success");
     command.env("BAD=KEY", "value");
     auto spawned = command.spawn();
@@ -71,8 +65,7 @@ TEST(CommandTest, SpawnRejectsInvalidEnvKey)
     EXPECT_EQ(spawned.unwrap_err().code(), ca::core::StatusCode::INVALID_ARGUMENT);
 }
 
-TEST(CommandTest, SpawnWithMissingWorkingDirFails)
-{
+TEST(CommandTest, SpawnWithMissingWorkingDirFails) {
     // current_dir 指向不存在的目录：POSIX chdir 失败走 exec 错误管道，
     // Windows CreateProcessW 返回 ERROR_DIRECTORY，两者都必须失败而非静默忽略。
     auto command = child_command("--subprocess-success");
@@ -81,8 +74,7 @@ TEST(CommandTest, SpawnWithMissingWorkingDirFails)
     EXPECT_TRUE(spawned.is_err());
 }
 
-TEST(CommandTest, ChildExposesInteractiveStandardPipes)
-{
+TEST(CommandTest, ChildExposesInteractiveStandardPipes) {
     auto command = child_command("--subprocess-echo");
     command.stdin(Stdio::piped()).stdout(Stdio::piped());
     auto spawned = command.spawn();
@@ -105,8 +97,7 @@ TEST(CommandTest, ChildExposesInteractiveStandardPipes)
     EXPECT_TRUE(status.unwrap().success());
 }
 
-TEST(CommandTest, StatusReturnsChildExitCode)
-{
+TEST(CommandTest, StatusReturnsChildExitCode) {
     auto command = child_command("--subprocess-failure");
     auto status  = command.status();
 
@@ -115,8 +106,7 @@ TEST(CommandTest, StatusReturnsChildExitCode)
     EXPECT_FALSE(status.unwrap().success());
 }
 
-TEST(CommandTest, ReusesCommandAndPreservesArgumentBoundaries)
-{
+TEST(CommandTest, ReusesCommandAndPreservesArgumentBoundaries) {
     auto command = child_command("--subprocess-args");
     command.arg("contains spaces").arg("");
 
@@ -129,8 +119,7 @@ TEST(CommandTest, ReusesCommandAndPreservesArgumentBoundaries)
     EXPECT_EQ(second.unwrap().stdout_data, "contains spaces|");
 }
 
-TEST(CommandTest, EnvironmentOverridePreservesInheritedVariables)
-{
+TEST(CommandTest, EnvironmentOverridePreservesInheritedVariables) {
     auto command = child_command("--subprocess-env");
     command.env("LIBCA_PROCESS_OVERRIDE", "value with spaces");
 
@@ -140,8 +129,7 @@ TEST(CommandTest, EnvironmentOverridePreservesInheritedVariables)
     EXPECT_EQ(result.unwrap().stdout_data, "inherited|value with spaces");
 }
 
-TEST(CommandTest, WaitWithOutputDrainsLargeStandardStreams)
-{
+TEST(CommandTest, WaitWithOutputDrainsLargeStandardStreams) {
     auto command = child_command("--subprocess-large-output");
     auto result  = command.output();
 
@@ -151,8 +139,7 @@ TEST(CommandTest, WaitWithOutputDrainsLargeStandardStreams)
     EXPECT_EQ(result.unwrap().stderr_data.size(), 256U * 1024U);
 }
 
-TEST(ChildTest, WaitForThenKillAndReap)
-{
+TEST(ChildTest, WaitForThenKillAndReap) {
     auto command = child_command("--subprocess-timeout");
     auto spawned = command.spawn();
     ASSERT_TRUE(spawned.is_ok()) << spawned.unwrap_err().to_string();
@@ -168,8 +155,7 @@ TEST(ChildTest, WaitForThenKillAndReap)
     EXPECT_FALSE(status.unwrap().success());
 }
 
-TEST(ChildTest, WaitWithOutputForCollectsOutputBeforeDeadline)
-{
+TEST(ChildTest, WaitWithOutputForCollectsOutputBeforeDeadline) {
     auto command = child_command("--subprocess-success");
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     auto spawned = command.spawn();
@@ -184,8 +170,7 @@ TEST(ChildTest, WaitWithOutputForCollectsOutputBeforeDeadline)
     EXPECT_EQ(output.stderr_data, "stderr");
 }
 
-TEST(ChildTest, WaitWithOutputForTimesOutThenResumesWithoutLosingOutput)
-{
+TEST(ChildTest, WaitWithOutputForTimesOutThenResumesWithoutLosingOutput) {
     auto command = child_command("--subprocess-partial-output");
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     auto spawned = command.spawn();
@@ -211,8 +196,7 @@ TEST(ChildTest, WaitWithOutputForTimesOutThenResumesWithoutLosingOutput)
     EXPECT_EQ(output.stderr_data, "oops");
 }
 
-TEST(CommandTest, OutputWithTimeoutKillsHungChild)
-{
+TEST(CommandTest, OutputWithTimeoutKillsHungChild) {
     auto command = child_command("--subprocess-timeout");
     auto result  = command.output(OutputOptions{std::chrono::milliseconds(100), true});
 
@@ -220,8 +204,7 @@ TEST(CommandTest, OutputWithTimeoutKillsHungChild)
     EXPECT_EQ(result.unwrap_err().code(), ca::core::StatusCode::DEADLINE_EXCEEDED);
 }
 
-TEST(CommandTest, OutputWithTimeoutCanLeaveChildRunning)
-{
+TEST(CommandTest, OutputWithTimeoutCanLeaveChildRunning) {
     auto command = child_command("--subprocess-timeout");
     auto result  = command.output(OutputOptions{std::chrono::milliseconds(100), false});
 
@@ -229,8 +212,7 @@ TEST(CommandTest, OutputWithTimeoutCanLeaveChildRunning)
     EXPECT_EQ(result.unwrap_err().code(), ca::core::StatusCode::DEADLINE_EXCEEDED);
 }
 
-TEST(CommandTest, OutputWithZeroTimeoutBehavesLikeOutput)
-{
+TEST(CommandTest, OutputWithZeroTimeoutBehavesLikeOutput) {
     auto command = child_command("--subprocess-success");
     auto result  = command.output(OutputOptions{});
 
@@ -240,14 +222,13 @@ TEST(CommandTest, OutputWithZeroTimeoutBehavesLikeOutput)
     EXPECT_EQ(result.unwrap().stderr_data, "stderr");
 }
 
-TEST(ChildTest, WaitReturnsCachedStatusAfterTryWaitReapsChild)
-{
+TEST(ChildTest, WaitReturnsCachedStatusAfterTryWaitReapsChild) {
     auto command = child_command("--subprocess-success");
     command.stdout(Stdio::null()).stderr(Stdio::null());
     auto spawned = command.spawn();
     ASSERT_TRUE(spawned.is_ok()) << spawned.unwrap_err().to_string();
 
-    auto child = std::move(spawned).unwrap();
+    auto                      child = std::move(spawned).unwrap();
     std::optional<ExitStatus> status;
     for (usize index = 0; index < 100 && !status.has_value(); ++index) {
         auto result = child.try_wait();
@@ -265,8 +246,7 @@ TEST(ChildTest, WaitReturnsCachedStatusAfterTryWaitReapsChild)
     EXPECT_TRUE(child.kill().is_err());
 }
 
-TEST(AnonymousPipeTest, TransfersDataAndSignalsEndOfStream)
-{
+TEST(AnonymousPipeTest, TransfersDataAndSignalsEndOfStream) {
     auto pipe = ipc::create_anonymous_pipe();
     ASSERT_TRUE(pipe.is_ok()) << pipe.unwrap_err().to_string();
 

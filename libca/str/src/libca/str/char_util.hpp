@@ -22,10 +22,12 @@ namespace ca::str {
 class Utf8Char {
 public:
     // 默认构造：空码点 (U+0000)
-    constexpr Utf8Char() noexcept : cp_(0) {}
+    constexpr Utf8Char() noexcept
+        : cp_(0) {}
 
     // 从码点值构造
-    constexpr explicit Utf8Char(u32 code_point) noexcept : cp_(code_point) {}
+    constexpr explicit Utf8Char(u32 code_point) noexcept
+        : cp_(code_point) {}
 
     // 从 UTF-8 字节序列解码构造
     // bytes 必须指向合法的 UTF-8 序列首字节
@@ -41,7 +43,7 @@ public:
 
     // ---- 访问 ----
 
-    constexpr u32 code_point() const noexcept { return cp_; }
+    constexpr u32      code_point() const noexcept { return cp_; }
     constexpr explicit operator u32() const noexcept { return cp_; }
 
     // ---- 字符分类 ----
@@ -104,10 +106,12 @@ static_assert(sizeof(Utf8Char) == 4, "Utf8Char must be 4 bytes");
 /// @endcode
 class Utf16Char {
 public:
-    constexpr Utf16Char() noexcept : unit_(0) {}
-    constexpr explicit Utf16Char(u16 unit) noexcept : unit_(unit) {}
+    constexpr Utf16Char() noexcept
+        : unit_(0) {}
+    constexpr explicit Utf16Char(u16 unit) noexcept
+        : unit_(unit) {}
 
-    constexpr u16 unit() const noexcept { return unit_; }
+    constexpr u16      unit() const noexcept { return unit_; }
     constexpr explicit operator u16() const noexcept { return unit_; }
 
     // ---- 代理对判定 ----
@@ -148,19 +152,43 @@ private:
 // 字符分类便捷函数（操作解码后的码点值）
 // ============================================================================
 
-inline bool is_alpha(u32 cp) noexcept { return Utf8Char(cp).is_alpha(); }
-inline bool is_digit(u32 cp) noexcept { return Utf8Char(cp).is_digit(); }
-inline bool is_alnum(u32 cp) noexcept { return Utf8Char(cp).is_alnum(); }
-inline bool is_space(u32 cp) noexcept { return Utf8Char(cp).is_space(); }
-inline bool is_lower(u32 cp) noexcept { return Utf8Char(cp).is_lower(); }
-inline bool is_upper(u32 cp) noexcept { return Utf8Char(cp).is_upper(); }
-inline bool is_punct(u32 cp) noexcept { return Utf8Char(cp).is_punct(); }
-inline bool is_print(u32 cp) noexcept { return Utf8Char(cp).is_print(); }
-inline bool is_cntrl(u32 cp) noexcept { return Utf8Char(cp).is_cntrl(); }
-inline bool is_xdigit(u32 cp) noexcept { return Utf8Char(cp).is_xdigit(); }
+inline bool is_alpha(u32 cp) noexcept {
+    return Utf8Char(cp).is_alpha();
+}
+inline bool is_digit(u32 cp) noexcept {
+    return Utf8Char(cp).is_digit();
+}
+inline bool is_alnum(u32 cp) noexcept {
+    return Utf8Char(cp).is_alnum();
+}
+inline bool is_space(u32 cp) noexcept {
+    return Utf8Char(cp).is_space();
+}
+inline bool is_lower(u32 cp) noexcept {
+    return Utf8Char(cp).is_lower();
+}
+inline bool is_upper(u32 cp) noexcept {
+    return Utf8Char(cp).is_upper();
+}
+inline bool is_punct(u32 cp) noexcept {
+    return Utf8Char(cp).is_punct();
+}
+inline bool is_print(u32 cp) noexcept {
+    return Utf8Char(cp).is_print();
+}
+inline bool is_cntrl(u32 cp) noexcept {
+    return Utf8Char(cp).is_cntrl();
+}
+inline bool is_xdigit(u32 cp) noexcept {
+    return Utf8Char(cp).is_xdigit();
+}
 
-inline u32 to_lower(u32 cp) noexcept { return Utf8Char(cp).to_lower().code_point(); }
-inline u32 to_upper(u32 cp) noexcept { return Utf8Char(cp).to_upper().code_point(); }
+inline u32 to_lower(u32 cp) noexcept {
+    return Utf8Char(cp).to_lower().code_point();
+}
+inline u32 to_upper(u32 cp) noexcept {
+    return Utf8Char(cp).to_upper().code_point();
+}
 
 
 // ============================================================================
@@ -196,4 +224,4 @@ inline bool Utf16Char::encode_pair(u32 cp, Utf16Char& high, Utf16Char& low) noex
     return true;
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

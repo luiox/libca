@@ -155,7 +155,7 @@ Result<void, ConfigErrorInfo> Config::dump_file(const std::string& path) {
     const auto write_result = ca::fs::FileUtil::write_text(path, std::move(text).unwrap());
     if (write_result.is_err()) {
         ConfigErrorInfo info;
-        info.code = ConfigError::WRITE_FILE_FAILED;
+        info.code    = ConfigError::WRITE_FILE_FAILED;
         info.message = std::string("写入配置文件失败: ") + ca::fs::to_string(write_result.unwrap_err()) + ": " + path;
         return Err(std::move(info));
     }

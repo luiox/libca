@@ -13,14 +13,13 @@ namespace details {
 class TimerState;
 struct TimerEntry;
 
-}  // namespace details
+}   // namespace details
 
 /// @brief 定时器句柄，用于取消尚未触发的定时任务。
 ///
 /// 句柄可复制，副本间共享取消状态。cancel() 线程安全且不阻塞：不会等待正在执行的回调，
 /// 也不会中断已经开始执行的回调。TimerManager 销毁后句柄退化为安全的空操作。
-class TimerHandle
-{
+class TimerHandle {
 public:
     /// @brief 构造无效句柄，cancel() 为空操作。
     TimerHandle() noexcept = default;
@@ -50,8 +49,7 @@ private:
 /// next_expiry 并发是安全的，但回调捕获的外部对象需由调用方保证存活期。
 /// 回调内禁止销毁 TimerManager 本身：析构会 join 调度线程，而调度线程正被该回调
 /// 占用，必然死锁。
-class TimerManager
-{
+class TimerManager {
 public:
     /// @brief 创建管理器并启动调度线程。
     /// @throw 线程创建失败时抛出 std::system_error。
@@ -90,4 +88,4 @@ private:
     std::thread                          worker_;
 };
 
-}  // namespace ca::thread
+}   // namespace ca::thread

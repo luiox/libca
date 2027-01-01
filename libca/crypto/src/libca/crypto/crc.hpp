@@ -27,4 +27,4 @@ struct Crc16 {
     static uint16_t calculate(const std::string& s);
 };
 
-} // namespace ca::crypto
+}   // namespace ca::crypto

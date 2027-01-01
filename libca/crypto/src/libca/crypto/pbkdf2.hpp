@@ -13,8 +13,8 @@ namespace ca::crypto {
 /// @return dk_len 字节派生密钥。
 /// @note 错误：iterations == 0、dk_len == 0 或 dk_len 超过上限时返回
 ///       Err(CryptoError::INVALID_ARGUMENT)，不回退到默认值。
-ca::core::Result<ca::core::Bytes, CryptoError> pbkdf2_hmac_sha256(
-    ca::core::ByteSlice password, ca::core::ByteSlice salt, ca::usize iterations,
-    ca::usize dk_len);
+ca::core::Result<ca::core::Bytes, CryptoError> pbkdf2_hmac_sha256(ca::core::ByteSlice password,
+                                                                  ca::core::ByteSlice salt, ca::usize iterations,
+                                                                  ca::usize dk_len);
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

@@ -22,15 +22,12 @@ namespace ca::net::test {
 // 一条线程安全的无界字节管道。write 永不阻塞；read 在缓冲为空时按构造模式
 // 阻塞等待（blocking_reads=true，模拟阻塞 socket）或立即返回 WouldBlock
 // （blocking_reads=false，供单线程性能基准做时间切片驱动）。
-class MemPipe
-{
+class MemPipe {
 public:
     explicit MemPipe(bool blocking_reads) noexcept
-        : blocking_reads_(blocking_reads)
-    {}
+        : blocking_reads_(blocking_reads) {}
 
-    io::IoResult<usize> write(const u8* data, usize length)
-    {
+    io::IoResult<usize> write(const u8* data, usize length) {
         if (length == 0)
             return ca::core::Ok<usize>(0);
         {
@@ -41,17 +38,15 @@ public:
         return ca::core::Ok(length);
     }
 
-    io::IoResult<usize> read(u8* buffer, usize capacity)
-    {
+    io::IoResult<usize> read(u8* buffer, usize capacity) {
         if (capacity == 0)
             return ca::core::Ok<usize>(0);
         std::unique_lock<std::mutex> lock(mutex_);
-        const auto ready = [this] { return !buffer_.empty() || writer_closed_; };
+        const auto                   ready = [this] { return !buffer_.empty() || writer_closed_; };
         if (blocking_reads_)
             readable_.wait(lock, ready);
         else if (!ready())
-            return ca::core::Err(
-                io::IoError::from_kind(io::IoErrorKind::WouldBlock, "mem pipe has no data"));
+            return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::WouldBlock, "mem pipe has no data"));
         if (buffer_.empty())
             return ca::core::Ok<usize>(0);   // 写端已关闭且数据排空：EOF
         const usize available = buffer_.size();
@@ -63,8 +58,7 @@ public:
     }
 
     /// 关闭写方向：对端把缓冲排空后 read 返回 0（EOF），等价 TCP FIN。
-    void close_writer()
-    {
+    void close_writer() {
         {
             std::lock_guard<std::mutex> guard(mutex_);
             writer_closed_ = true;
@@ -73,8 +67,7 @@ public:
     }
 
     /// 限制单次 read 最多返回的字节数（0 表示不限制）；用于测试强制密文分片。
-    void set_read_chunk(usize value)
-    {
+    void set_read_chunk(usize value) {
         std::lock_guard<std::mutex> guard(mutex_);
         read_chunk_ = value;
     }
@@ -89,23 +82,15 @@ private:
 };
 
 /// MemDuplex 的一个端点：读写分别接到两条方向相反的管道上。
-class MemDuplexEndpoint final : public io::Reader, public io::Writer
-{
+class MemDuplexEndpoint final : public io::Reader, public io::Writer {
 public:
     MemDuplexEndpoint(std::shared_ptr<MemPipe> incoming, std::shared_ptr<MemPipe> outgoing)
         : incoming_(std::move(incoming))
-        , outgoing_(std::move(outgoing))
-    {}
+        , outgoing_(std::move(outgoing)) {}
 
-    io::IoResult<usize> read(u8* buffer, usize capacity) override
-    {
-        return incoming_->read(buffer, capacity);
-    }
+    io::IoResult<usize> read(u8* buffer, usize capacity) override { return incoming_->read(buffer, capacity); }
 
-    io::IoResult<usize> write(const u8* data, usize length) override
-    {
-        return outgoing_->write(data, length);
-    }
+    io::IoResult<usize> write(const u8* data, usize length) override { return outgoing_->write(data, length); }
 
     io::IoResult<void> flush() override { return ca::core::Ok(); }
 
@@ -120,15 +105,13 @@ private:
 };
 
 /// 一对互通端点。blocking_reads 同时作用于两个端点的读方向。
-class MemDuplex
-{
+class MemDuplex {
 public:
     explicit MemDuplex(bool blocking_reads = true)
         : a_to_b_(std::make_shared<MemPipe>(blocking_reads))
         , b_to_a_(std::make_shared<MemPipe>(blocking_reads))
         , a_(b_to_a_, a_to_b_)
-        , b_(a_to_b_, b_to_a_)
-    {}
+        , b_(a_to_b_, b_to_a_) {}
 
     MemDuplexEndpoint& a() noexcept { return a_; }
     MemDuplexEndpoint& b() noexcept { return b_; }

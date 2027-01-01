@@ -43,8 +43,8 @@ namespace ca::str {
 ///       恒为 "C"（ASCII），需要跟随环境时应先 `setlocale(LC_ALL, "")`。
 class CharsetConverter {
 public:
-    CharsetConverter()  = delete;
-    ~CharsetConverter() = delete;
+    CharsetConverter()                                   = delete;
+    ~CharsetConverter()                                  = delete;
     CharsetConverter(const CharsetConverter&)            = delete;
     CharsetConverter& operator=(const CharsetConverter&) = delete;
 
@@ -171,4 +171,4 @@ public:
     static core::StatusResult<std::string> wide_to_cp1252(std::wstring_view wide);
 };
 
-}  // namespace ca::str
+}   // namespace ca::str

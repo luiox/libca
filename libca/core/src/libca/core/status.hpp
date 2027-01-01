@@ -67,9 +67,7 @@ public:
     Status() = default;
 
     /// @brief 构造 OK 状态。
-    static Status ok() {
-        return Status();
-    }
+    static Status ok() { return Status(); }
 
     /// @brief 构造错误状态。若传入 OK，会归一化为 UNKNOWN。
     static Status error(StatusCode code, std::string message = {}) {
@@ -80,24 +78,16 @@ public:
     }
 
     /// @brief 是否为成功状态。
-    bool is_ok() const noexcept {
-        return code_ == StatusCode::OK;
-    }
+    bool is_ok() const noexcept { return code_ == StatusCode::OK; }
 
     /// @brief 是否为错误状态。
-    bool is_err() const noexcept {
-        return !is_ok();
-    }
+    bool is_err() const noexcept { return !is_ok(); }
 
     /// @brief 返回状态码。
-    StatusCode code() const noexcept {
-        return code_;
-    }
+    StatusCode code() const noexcept { return code_; }
 
     /// @brief 返回错误消息；OK 状态消息为空。
-    const std::string& message() const noexcept {
-        return message_;
-    }
+    const std::string& message() const noexcept { return message_; }
 
     /// @brief 转为可读文本。无消息时只返回状态码名称。
     std::string to_string() const {
@@ -109,9 +99,10 @@ public:
 
 private:
     Status(StatusCode code, std::string message)
-        : code_(code), message_(std::move(message)) {}
+        : code_(code)
+        , message_(std::move(message)) {}
 
-    StatusCode code_{StatusCode::OK};
+    StatusCode  code_{StatusCode::OK};
     std::string message_;
 };
 
@@ -148,17 +139,17 @@ using StatusResult = Result<T, Status>;
 template<typename T>
 using StatusOr = StatusResult<T>;
 
-} // namespace ca::core
+}   // namespace ca::core
 
 namespace ca {
-    using core::ErrStatus;
-    using core::OkStatus;
-    using core::Status;
-    using core::StatusCode;
+using core::ErrStatus;
+using core::OkStatus;
+using core::Status;
+using core::StatusCode;
 
-    template<typename T>
-    using StatusResult = core::StatusResult<T>;
+template<typename T>
+using StatusResult = core::StatusResult<T>;
 
-    template<typename T>
-    using StatusOr = core::StatusOr<T>;
-}
+template<typename T>
+using StatusOr = core::StatusOr<T>;
+}   // namespace ca

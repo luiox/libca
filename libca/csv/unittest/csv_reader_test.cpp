@@ -13,7 +13,7 @@ Utf8StringRef ref(const char* text) {
     return Utf8StringRef::from_cstr(text);
 }
 
-}  // namespace
+}   // namespace
 
 TEST(CsvReaderTest, ReadsHeaderAndRows) {
     CsvReaderOptions options;
@@ -34,11 +34,10 @@ TEST(CsvReaderTest, HandlesQuotedCommaQuoteAndMultilineField) {
     CsvReaderOptions options;
     options.first_row_is_header = true;
 
-    auto result = CsvReader::read(ref(
-        "id,note\r\n"
-        "1,\"hello, \"\"csv\"\"\"\r\n"
-        "2,\"line1\nline2\""),
-        options);
+    auto result = CsvReader::read(ref("id,note\r\n"
+                                      "1,\"hello, \"\"csv\"\"\"\r\n"
+                                      "2,\"line1\nline2\""),
+                                  options);
 
     ASSERT_TRUE(result.is_ok());
     auto document = std::move(result).unwrap();
@@ -60,7 +59,7 @@ TEST(CsvReaderTest, TrimUnquotedSpaceOptionControlsWhitespaceTrimming) {
     // trim_unquoted_space = true：未引号字段修剪两侧 ASCII 空白。
     CsvReaderOptions options;
     options.trim_unquoted_space = true;
-    auto trimmed = CsvReader::read(ref("a, b ,c"), options);
+    auto trimmed                = CsvReader::read(ref("a, b ,c"), options);
     ASSERT_TRUE(trimmed.is_ok());
     auto trimmed_doc = std::move(trimmed).unwrap();
     ASSERT_EQ(trimmed_doc.rows().size(), 1u);
@@ -98,14 +97,14 @@ TEST(CsvReaderTest, HandlesUtf8Fields) {
     ASSERT_TRUE(result.is_ok());
     auto document = std::move(result).unwrap();
     ASSERT_EQ(document.rows().size(), 1u);
-    EXPECT_EQ(document.rows()[0][0], "\xE5\xBC\xA0\xE4\xB8\x89");  // 张三
+    EXPECT_EQ(document.rows()[0][0], "\xE5\xBC\xA0\xE4\xB8\x89");   // 张三
     EXPECT_EQ(document.rows()[0][1], "30");
 }
 
 TEST(CsvReaderTest, PreservesNonUtf8Bytes) {
     // 非 UTF-8 字节序列（\xFF\xFE\xFD 不是合法 UTF-8），reader 应原样保留。
     const ca::u8 input[] = {'a', ',', 0xFF, 0xFE, 0xFD, '\n', 'b', ',', 'o', 'k'};
-    auto result = CsvReader::read(Utf8StringRef::from_data(input, sizeof(input)));
+    auto         result  = CsvReader::read(Utf8StringRef::from_data(input, sizeof(input)));
     ASSERT_TRUE(result.is_ok());
     auto doc = std::move(result).unwrap();
     ASSERT_EQ(doc.rows().size(), 2u);
@@ -122,9 +121,8 @@ TEST(CsvReaderTest, PreservesNonUtf8Bytes) {
 TEST(CsvReaderTest, SkipsUtf8Bom) {
     CsvReaderOptions options;
     options.first_row_is_header = true;
-    const ca::u8 bom[] = "\xEF\xBB\xBFname,age\nAlice,30";
-    auto result = CsvReader::read(ca::str::Utf8StringRef::from_data(
-        bom, sizeof(bom) - 1), options);
+    const ca::u8 bom[]          = "\xEF\xBB\xBFname,age\nAlice,30";
+    auto         result         = CsvReader::read(ca::str::Utf8StringRef::from_data(bom, sizeof(bom) - 1), options);
     ASSERT_TRUE(result.is_ok());
     const auto& doc = std::move(result).unwrap();
     ASSERT_EQ(doc.rows().size(), 1u);

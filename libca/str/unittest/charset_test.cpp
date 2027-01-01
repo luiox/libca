@@ -18,8 +18,8 @@ namespace ca::str {
 // 返回 UNIMPLEMENTED 时跳过而非报错。
 
 TEST(CharsetConverterTest, Utf8ToWideRoundtrip) {
-    const std::string utf8 = "\xE4\xB8\xAD\xE6\x96\x87";  // "中文"
-    auto wide = CharsetConverter::utf8_to_wide(utf8);
+    const std::string utf8 = "\xE4\xB8\xAD\xE6\x96\x87";   // "中文"
+    auto              wide = CharsetConverter::utf8_to_wide(utf8);
     ASSERT_TRUE(wide.is_ok()) << wide.unwrap_err().to_string();
     const std::wstring expected{0x4E2D, 0x6587};
     EXPECT_EQ(wide.unwrap(), expected);
@@ -30,8 +30,8 @@ TEST(CharsetConverterTest, Utf8ToWideRoundtrip) {
 }
 
 TEST(CharsetConverterTest, GbkToUtf8) {
-    const std::string gbk = "\xD6\xD0\xCE\xC4";  // "中文" in GBK
-    auto utf8 = CharsetConverter::gbk_to_utf8(gbk);
+    const std::string gbk  = "\xD6\xD0\xCE\xC4";   // "中文" in GBK
+    auto              utf8 = CharsetConverter::gbk_to_utf8(gbk);
     if (utf8.is_err() && utf8.unwrap_err().code() == core::StatusCode::UNIMPLEMENTED)
         GTEST_SKIP() << "iconv lacks the GBK converter on this system";
     ASSERT_TRUE(utf8.is_ok()) << utf8.unwrap_err().to_string();
@@ -39,8 +39,8 @@ TEST(CharsetConverterTest, GbkToUtf8) {
 }
 
 TEST(CharsetConverterTest, Utf8ToGbk) {
-    const std::string utf8 = "\xE4\xB8\xAD\xE6\x96\x87";  // "中文"
-    auto gbk = CharsetConverter::utf8_to_gbk(utf8);
+    const std::string utf8 = "\xE4\xB8\xAD\xE6\x96\x87";   // "中文"
+    auto              gbk  = CharsetConverter::utf8_to_gbk(utf8);
     if (gbk.is_err() && gbk.unwrap_err().code() == core::StatusCode::UNIMPLEMENTED)
         GTEST_SKIP() << "iconv lacks the GBK converter on this system";
     ASSERT_TRUE(gbk.is_ok()) << gbk.unwrap_err().to_string();
@@ -48,8 +48,8 @@ TEST(CharsetConverterTest, Utf8ToGbk) {
 }
 
 TEST(CharsetConverterTest, GbkRoundtrip) {
-    const std::string gbk = "\xD6\xD0\xCE\xC4";  // "中文"
-    auto utf8 = CharsetConverter::gbk_to_utf8(gbk);
+    const std::string gbk  = "\xD6\xD0\xCE\xC4";   // "中文"
+    auto              utf8 = CharsetConverter::gbk_to_utf8(gbk);
     if (utf8.is_err() && utf8.unwrap_err().code() == core::StatusCode::UNIMPLEMENTED)
         GTEST_SKIP() << "iconv lacks the GBK converter on this system";
     ASSERT_TRUE(utf8.is_ok()) << utf8.unwrap_err().to_string();
@@ -59,8 +59,8 @@ TEST(CharsetConverterTest, GbkRoundtrip) {
 }
 
 TEST(CharsetConverterTest, GbkWideRoundtrip) {
-    const std::string gbk = "\xD6\xD0\xCE\xC4";  // "中文"
-    auto wide = CharsetConverter::gbk_to_wide(gbk);
+    const std::string gbk  = "\xD6\xD0\xCE\xC4";   // "中文"
+    auto              wide = CharsetConverter::gbk_to_wide(gbk);
     if (wide.is_err() && wide.unwrap_err().code() == core::StatusCode::UNIMPLEMENTED)
         GTEST_SKIP() << "iconv lacks the GBK converter on this system";
     ASSERT_TRUE(wide.is_ok()) << wide.unwrap_err().to_string();
@@ -105,24 +105,24 @@ TEST(CharsetConverterTest, LocalAsciiPassthrough) {
 // UTF-16 孤立代理项是非法序列（Windows wchar 为 UTF-16 才能表达）。
 TEST(CharsetConverterTest, InvalidUtf16Rejected) {
     const std::wstring invalid{static_cast<wchar_t>(0xD800)};
-    auto utf8 = CharsetConverter::wide_to_utf8(invalid);
+    auto               utf8 = CharsetConverter::wide_to_utf8(invalid);
     ASSERT_TRUE(utf8.is_err());
     EXPECT_EQ(utf8.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT);
 }
 
-#else  // !defined(_WIN32)
+#else   // !defined(_WIN32)
 
 // POSIX wchar 为 UCS-4。注意不能用超出 Unicode 上限做非法样本：glibc 的
 // UTF-8 编码器按老 UCS-4 上限 0x7FFFFFFF 收值，0x110000 会被编成 5 字节序列
 // 而不报错。取 0x80000000（超出任何可编码范围）作为 iconv 保证拒绝的输入。
 TEST(CharsetConverterTest, InvalidWideCodePointRejected) {
     const std::wstring invalid{static_cast<wchar_t>(0x80000000)};
-    auto utf8 = CharsetConverter::wide_to_utf8(invalid);
+    auto               utf8 = CharsetConverter::wide_to_utf8(invalid);
     ASSERT_TRUE(utf8.is_err());
     EXPECT_EQ(utf8.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT);
 }
 
-#endif  // defined(_WIN32)
+#endif   // defined(_WIN32)
 
 TEST(CharsetConverterTest, CanonicalNameNormalizesBuiltinAliases) {
     EXPECT_EQ(CharsetConverter::canonical_name("UTF-8"), "utf-8");
@@ -169,7 +169,7 @@ TEST(CharsetConverterTest, Utf8ToAsciiRejectsNonAscii) {
     ASSERT_TRUE(ok.is_ok()) << ok.unwrap_err().to_string();
     EXPECT_EQ(ok.unwrap(), "ABC");
 
-    auto bad = CharsetConverter::utf8_to_ascii("\xC3\xA9");  // U+00E9 é
+    auto bad = CharsetConverter::utf8_to_ascii("\xC3\xA9");   // U+00E9 é
     ASSERT_TRUE(bad.is_err());
     EXPECT_EQ(bad.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT);
 
@@ -178,4 +178,4 @@ TEST(CharsetConverterTest, Utf8ToAsciiRejectsNonAscii) {
     EXPECT_EQ(invalid.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT);
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

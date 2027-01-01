@@ -16,15 +16,13 @@ namespace ca::net {
 class TcpListener;
 
 /// @brief 拥有 TCP 连接并实现 io::Reader / io::Writer 的同步字节流。
-class TcpStream final : public io::Reader, public io::Writer
-{
+class TcpStream final : public io::Reader, public io::Writer {
 public:
     /// @brief 接管外部已连接的 TCP socket。
     static io::IoResult<TcpStream> from_socket(OwnedSocket socket);
     static io::IoResult<TcpStream> connect(const SocketAddress& address);
     static io::IoResult<TcpStream> connect(const std::string& host, u16 port);
-    static io::IoResult<TcpStream> connect_timeout(const SocketAddress&      address,
-                                                   std::chrono::milliseconds timeout);
+    static io::IoResult<TcpStream> connect_timeout(const SocketAddress& address, std::chrono::milliseconds timeout);
 
     /// @brief 在总连接期限内解析主机名并按系统顺序尝试所有地址。
     /// @note 同步 DNS 解析不计入 timeout；timeout 只约束解析完成后的连接尝试。
@@ -34,10 +32,8 @@ public:
     /// @brief 同上，但允许注入解析函数（DNS 缓存等装饰器经此接入）。
     /// @param resolver 指向解析函数的指针；为空走默认 DnsResolver::resolve。
     ///        指针只需在本次调用期间有效（不持有、不拷贝指向的 function）。
-    static io::IoResult<TcpStream> connect_timeout(const std::string&        host,
-                                                   u16                       port,
-                                                   std::chrono::milliseconds timeout,
-                                                   const DnsResolveFn*       resolver);
+    static io::IoResult<TcpStream> connect_timeout(const std::string& host, u16 port, std::chrono::milliseconds timeout,
+                                                   const DnsResolveFn* resolver);
 
     TcpStream(const TcpStream&)                = delete;
     TcpStream& operator=(const TcpStream&)     = delete;
@@ -63,11 +59,11 @@ public:
     /// @brief 启用 SO_KEEPALIVE 并设置 keepalive 三参数。
     /// @note Windows 的 SIO_KEEPALIVE_VALS 只支持 idle/interval 两参数，count 被忽略；
     ///       且 Windows 上参数不可回读，只能通过 keepalive_enabled() 确认开关状态。
-    io::IoResult<void>                                     set_keepalive(const TcpKeepaliveConfig& config);
+    io::IoResult<void> set_keepalive(const TcpKeepaliveConfig& config);
 
     /// @brief 读取 SO_KEEPALIVE 开关状态。
-    io::IoResult<bool>                                     keepalive_enabled() const;
-    io::IoResult<TcpStream>                                try_clone() const;
+    io::IoResult<bool>      keepalive_enabled() const;
+    io::IoResult<TcpStream> try_clone() const;
 
     bool               is_open() const noexcept;
     RawSocket          native_socket() const noexcept;
@@ -83,15 +79,13 @@ private:
 };
 
 /// @brief TcpListener::accept() 返回的连接和对端地址。
-struct TcpAcceptResult
-{
+struct TcpAcceptResult {
     TcpStream     stream;
     SocketAddress peer_address;
 };
 
 /// @brief TCP listener 在 bind/listen 前应用的创建选项。
-struct TcpListenerOptions
-{
+struct TcpListenerOptions {
     /// listen() 的待处理连接队列长度，必须大于 0。
     i32 backlog{128};
 
@@ -104,16 +98,14 @@ struct TcpListenerOptions
 };
 
 /// @brief 拥有监听 socket 的同步 TCP 接收器。
-class TcpListener
-{
+class TcpListener {
 public:
     /// @brief 接管外部已经 bind/listen 的 TCP socket。
     static io::IoResult<TcpListener> from_socket(OwnedSocket socket);
 
     /// @brief 创建 socket，应用 options，然后执行 bind/listen。
-    static io::IoResult<TcpListener> bind(
-        const SocketAddress& address,
-        const TcpListenerOptions& options = TcpListenerOptions());
+    static io::IoResult<TcpListener> bind(const SocketAddress&      address,
+                                          const TcpListenerOptions& options = TcpListenerOptions());
 
     TcpListener(const TcpListener&)                = delete;
     TcpListener& operator=(const TcpListener&)     = delete;

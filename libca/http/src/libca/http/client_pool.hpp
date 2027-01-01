@@ -20,14 +20,12 @@ class ClientConnection;
 // 连接池借还入口。连接句柄类型只在 detail 头文件与 libca_http 内部完整可见，公开的
 // HttpConnectionPool 不暴露任何连接类型；HttpClient 的实现经 detail 头文件使用这两个入口。
 std::unique_ptr<ClientConnection> pool_checkout(HttpConnectionPool& pool, const HttpUrl& url);
-bool                             pool_checkin(HttpConnectionPool&              pool,
-                                              std::unique_ptr<ClientConnection> connection);
+bool                              pool_checkin(HttpConnectionPool& pool, std::unique_ptr<ClientConnection> connection);
 
 }   // namespace detail
 
 /// @brief 连接池的容量与空闲回收配置。
-struct HttpConnectionPoolOptions
-{
+struct HttpConnectionPoolOptions {
     /// @brief 同一 scheme/host/port 下最多保留的空闲连接数，必须大于 0；归还满额时新连接被丢弃。
     usize max_idle_per_host{4};
 
@@ -41,8 +39,7 @@ struct HttpConnectionPoolOptions
 /// 归还由 HttpClient 在响应体消费完且双方 keep-alive framing 允许时执行。整池一把 mutex
 /// 保护桶表；借出只持锁弹出候选，探活校验在锁外执行（socket 系统调用不阻塞其它借出/归还）。
 /// HTTPS 连接与普通连接同池管理，TLS 细节对池不可见。
-class HttpConnectionPool
-{
+class HttpConnectionPool {
 public:
     /// @brief 校验 options 并创建空池。
     static HttpResult<HttpConnectionPool> create(
@@ -59,10 +56,8 @@ public:
     void clear() noexcept;
 
 private:
-    friend std::unique_ptr<detail::ClientConnection> detail::pool_checkout(
-        HttpConnectionPool&, const HttpUrl&);
-    friend bool detail::pool_checkin(HttpConnectionPool&,
-                                     std::unique_ptr<detail::ClientConnection>);
+    friend std::unique_ptr<detail::ClientConnection> detail::pool_checkout(HttpConnectionPool&, const HttpUrl&);
+    friend bool detail::pool_checkin(HttpConnectionPool&, std::unique_ptr<detail::ClientConnection>);
 
     class Impl;
 

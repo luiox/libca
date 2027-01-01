@@ -12,8 +12,7 @@
 namespace ca::http {
 
 /// @brief 可选 OpenSSL HTTPS client 的证书校验配置。
-struct HttpTlsClientOptions
-{
+struct HttpTlsClientOptions {
     /// @brief 是否校验证书链及 URL hostname；生产环境应保持开启。
     bool verify_peer{true};
 
@@ -25,8 +24,7 @@ struct HttpTlsClientOptions
 };
 
 /// @brief 同步 HTTP client 的连接与响应限制。
-struct HttpClientOptions
-{
+struct HttpClientOptions {
     std::chrono::milliseconds connect_timeout{10000};           ///< TCP connect 总期限。
     std::chrono::milliseconds tls_handshake_timeout{10000};     ///< TLS handshake 总期限。
     std::chrono::milliseconds request_write_timeout{30000};     ///< request 写入总期限。
@@ -34,8 +32,8 @@ struct HttpClientOptions
     std::chrono::milliseconds response_body_timeout{60000};     ///< response body 总期限。
     HttpLimits                limits;                           ///< response 解析限制。
     HttpTlsClientOptions      tls;                              ///< HTTPS 证书校验配置。
-    usize max_informational_responses{8};   ///< 单次 request 最多接受的 1xx response 数量。
-    bool tcp_nodelay{true};                 ///< 是否为新连接启用 TCP_NODELAY。
+    usize                     max_informational_responses{8};   ///< 单次 request 最多接受的 1xx response 数量。
+    bool                      tcp_nodelay{true};                ///< 是否为新连接启用 TCP_NODELAY。
     /// @brief 可选共享连接池；设置后请求完成时把仍可复用的 keep-alive 连接归还池中，
     /// 下次请求优先从池中借出（借出前做空闲超时与存活校验，失效即丢弃重建）。
     std::shared_ptr<HttpConnectionPool> pool;
@@ -54,8 +52,7 @@ struct HttpClientOptions
 /// @note 消费完成（finish）后，连接在配置了连接池时归还池中，否则直接关闭，
 ///       不再作为本 client 的 keep-alive 复用连接保留（流式场景连接复用价值低，
 ///       换取实现简单可靠）。
-class HttpStreamingResponse
-{
+class HttpStreamingResponse {
 public:
     /// @brief 构造空对象（无连接，所有方法返回 InvalidState）。
     HttpStreamingResponse() noexcept;
@@ -101,8 +98,7 @@ private:
 ///          chunked 无需调用方设置（缺失时自动补）。move-only，自持连接。
 /// @note 流式路径不做 stale 连接重试（buffered request 有）；复用连接被服务器
 ///       回收时首次 write_chunk 返回底层错误。
-class HttpChunkedRequest
-{
+class HttpChunkedRequest {
 public:
     /// @brief 构造空对象（无连接，所有方法返回 InvalidState）。
     HttpChunkedRequest() noexcept;
@@ -135,8 +131,7 @@ private:
 
 /// @brief 同步、单调用线程使用并复用同源 keep-alive 连接的 HTTP/HTTPS client。
 /// @details HTTPS 仅在构建时启用 with_openssl 后可用，TLS 类型不会进入公开接口。
-class HttpClient
-{
+class HttpClient {
 public:
     /// @brief 校验 options 并创建尚未连接的 client。
     static HttpResult<HttpClient> create(const HttpClientOptions& options = HttpClientOptions());

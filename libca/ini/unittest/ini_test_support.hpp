@@ -30,4 +30,4 @@ inline ca::str::Utf8StringRef get_ok(const IniDocument& document, const char* se
     return std::move(result).unwrap();
 }
 
-}  // namespace ca::ini::test
+}   // namespace ca::ini::test

@@ -15,20 +15,16 @@
 namespace ca::log {
 
 /// @brief 适配 spdlog::logger 的日志后端。
-class SpdlogBackend final : public ILogBackend
-{
+class SpdlogBackend final : public ILogBackend {
 public:
     /// @param logger 已配置好的 spdlog logger（pattern/level/sink 由调用方设定）。
     explicit SpdlogBackend(std::shared_ptr<spdlog::logger> logger);
 
-    void log(Level              level,
-             std::string_view   target,
-             std::string_view   file,
-             int                line,
+    void log(Level level, std::string_view target, std::string_view file, int line,
              const OpaqueFormat& message) override;
 
 private:
     std::shared_ptr<spdlog::logger> logger_;
 };
 
-}  // namespace ca::log
+}   // namespace ca::log

@@ -10,8 +10,7 @@ namespace ca::core {
 
 /// @brief 跨平台动态库句柄。析构时自动卸载，不能复制但可以移动。
 ///        裁决边界见 doc:core-design-dynamic-library。
-class DynamicLibrary
-{
+class DynamicLibrary {
 public:
     DynamicLibrary() = default;
     ~DynamicLibrary();
@@ -29,10 +28,8 @@ public:
     /// @tparam T 导出函数的函数类型，例如 `i32()`，而不是函数指针类型。
     /// @return 成功返回函数指针。调用方必须在本对象卸载或销毁前停止使用该指针。
     template<typename T>
-    StatusResult<T*> lookup(const std::string& symbol_name) const
-    {
-        static_assert(std::is_function<T>::value,
-                      "DynamicLibrary::lookup<T> requires a function type, such as i32()");
+    StatusResult<T*> lookup(const std::string& symbol_name) const {
+        static_assert(std::is_function<T>::value, "DynamicLibrary::lookup<T> requires a function type, such as i32()");
 
         auto result = lookup_raw(symbol_name);
         if (result.is_err()) {

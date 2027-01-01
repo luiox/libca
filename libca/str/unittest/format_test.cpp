@@ -51,8 +51,7 @@ TEST(FormatTest, returns_utf8string_with_correct_semantics) {
 
 TEST(FormatStdTest, returns_std_string) {
     auto s = format_std("port={}", 8080);
-    static_assert(std::is_same<decltype(s), std::string>::value,
-                  "format_std must return std::string");
+    static_assert(std::is_same<decltype(s), std::string>::value, "format_std must return std::string");
     EXPECT_EQ(s, "port=8080");
 }
 
@@ -79,14 +78,14 @@ TEST(FormatTest, utf8_content) {
     // "中文" = 6 字节，2 码点
     auto s = format("msg={}", std::string("\xe4\xb8\xad\xe6\x96\x87"));
     EXPECT_STREQ(s.c_str(), "msg=\xe4\xb8\xad\xe6\x96\x87");
-    EXPECT_EQ(s.byte_length(), 10u);  // "msg=" 4 字节 + 中文 6 字节
+    EXPECT_EQ(s.byte_length(), 10u);   // "msg=" 4 字节 + 中文 6 字节
     EXPECT_EQ(s.length(), 6u);         // m/s/g/=/中/文 共 6 码点
 }
 
 TEST(FormatTest, utf8_in_format_string) {
     // 格式串本身含 UTF-8 字面量
     auto s = format("值={}", 100);
-    EXPECT_EQ(s.byte_length(), 7u);  // "值=" 4 字节 + "100" 3 字节
+    EXPECT_EQ(s.byte_length(), 7u);   // "值=" 4 字节 + "100" 3 字节
     EXPECT_EQ(s.length(), 5u);        // 值/=/1/0/0 共 5 码点
 }
 
@@ -98,14 +97,14 @@ TEST(FormatTest, utf8_in_format_string) {
 
 TEST(FormatTest, utf8string_as_arg) {
     Utf8String name = Utf8String::from_cstr("libca");
-    auto s = format("name={}", name);
+    auto       s    = format("name={}", name);
     EXPECT_STREQ(s.c_str(), "name=libca");
 }
 
 TEST(FormatTest, utf8stringref_as_arg) {
     Utf8String name = Utf8String::from_cstr("libca");
-    auto ref = name.ref();
-    auto s = format("ref={}", ref);
+    auto       ref  = name.ref();
+    auto       s    = format("ref={}", ref);
     EXPECT_STREQ(s.c_str(), "ref=libca");
 }
 
@@ -131,8 +130,8 @@ TEST(FormatTest, format_to_builder_preserves_content) {
 
 TEST(FormatTest, format_to_builder_returns_ref) {
     Utf8StringBuilder b;
-    auto& ref = format_to(b, "x={}", 1);
-    EXPECT_EQ(&ref, &b);  // 返回 out 的引用，支持链式
+    auto&             ref = format_to(b, "x={}", 1);
+    EXPECT_EQ(&ref, &b);   // 返回 out 的引用，支持链式
 }
 
 TEST(FormatTest, format_to_builder_utf8_then_build_validates) {
@@ -162,7 +161,7 @@ TEST(FormatTest, format_to_std_string_preserves_content) {
 
 TEST(FormatTest, format_to_std_string_returns_ref) {
     std::string out;
-    auto& ref = format_to(out, "{}", 1);
+    auto&       ref = format_to(out, "{}", 1);
     EXPECT_EQ(&ref, &out);
 }
 
@@ -173,23 +172,23 @@ TEST(FormatTest, format_to_std_string_returns_ref) {
 TEST(FormatRuntimeTest, runtime_format_string) {
     // 模拟从配置读取的格式串（编译期无法校验）
     std::string fmt_str = std::string("port={}");
-    int port = 8080;
-    auto s = format_runtime(fmt_str, fmt::make_format_args(port));
+    int         port    = 8080;
+    auto        s       = format_runtime(fmt_str, fmt::make_format_args(port));
     EXPECT_STREQ(s.c_str(), "port=8080");
 }
 
 TEST(FormatRuntimeTest, multiple_args) {
     std::string fmt_str = std::string("{}, {}!");
-    std::string a = "hello";
-    std::string b = "world";
-    auto s = format_runtime(fmt_str, fmt::make_format_args(a, b));
+    std::string a       = "hello";
+    std::string b       = "world";
+    auto        s       = format_runtime(fmt_str, fmt::make_format_args(a, b));
     EXPECT_STREQ(s.c_str(), "hello, world!");
 }
 
 TEST(FormatRuntimeTest, returns_utf8string) {
     std::string fmt_str = std::string("x={}");
-    int v = 42;
-    auto s = format_runtime(fmt_str, fmt::make_format_args(v));
+    int         v       = 42;
+    auto        s       = format_runtime(fmt_str, fmt::make_format_args(v));
     EXPECT_EQ(s.byte_length(), 4u);
     EXPECT_EQ(s.length(), 4u);
 }
@@ -198,7 +197,7 @@ TEST(FormatRuntimeTest, invalid_format_string_throws) {
     // 运行期格式串无编译期校验，非法格式串须在运行期抛异常（fmt::format_error
     // 是 std::runtime_error 子类，符合 format_runtime 的 @throw 契约）。
     std::string fmt_str = std::string("port={");
-    int port = 8080;
+    int         port    = 8080;
     EXPECT_THROW(format_runtime(fmt_str, fmt::make_format_args(port)), std::runtime_error);
 }
 
@@ -214,6 +213,6 @@ TEST(FormatTest, invalid_utf8_in_arg_throws) {
 
 TEST(FormatRuntimeTest, invalid_utf8_throws) {
     std::string fmt_str = std::string("{}");
-    std::string bad = std::string("\xff\xfe");
+    std::string bad     = std::string("\xff\xfe");
     EXPECT_THROW(format_runtime(fmt_str, fmt::make_format_args(bad)), std::runtime_error);
 }

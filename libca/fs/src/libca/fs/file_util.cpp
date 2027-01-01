@@ -15,32 +15,30 @@
 
 #include <fcntl.h>   // _O_WRONLY/_O_CREAT/_O_EXCL/_O_BINARY（独占创建）
 #ifdef _WIN32
-#include <io.h>
-#include <wchar.h>   // _waccess（宽字符版 access，配合 path::wstring() 无损 Unicode）
-#include <sys/stat.h> // _S_IREAD/_S_IWRITE（_wopen 模式参数）
+#    include <io.h>
+#    include <wchar.h>      // _waccess（宽字符版 access，配合 path::wstring() 无损 Unicode）
+#    include <sys/stat.h>   // _S_IREAD/_S_IWRITE（_wopen 模式参数）
 #else
-#include <unistd.h>
+#    include <unistd.h>
 #endif
 
-namespace ca { namespace fs {
+namespace ca {
+namespace fs {
 
 namespace {
 
 // UTF-8 路径字符串 → 原生 std::filesystem::path 的统一入口（lossy 语义）。
 // 本文件不直接使用 std::filesystem::u8path/generic_u8string，编码转换全部经 Path。
-std::filesystem::path to_native_path(std::string_view utf8)
-{
+std::filesystem::path to_native_path(std::string_view utf8) {
     return Path::from_utf8_lossy(utf8).native();
 }
 
 // 原生 path → UTF-8 字符串（generic 格式，'/' 分隔）的统一出口。
-std::string to_utf8_path(const std::filesystem::path& p)
-{
+std::string to_utf8_path(const std::filesystem::path& p) {
     return Path(p).to_utf8_lossy();
 }
 
-void remove_if_exists(const std::filesystem::path& path) noexcept
-{
+void remove_if_exists(const std::filesystem::path& path) noexcept {
     std::error_code ec;
     std::filesystem::remove(path, ec);
 }
@@ -48,21 +46,18 @@ void remove_if_exists(const std::filesystem::path& path) noexcept
 // CREATE_NEW 独占创建写入：O_CREAT|O_EXCL 让"存在性检查+创建"由内核单步完成，
 // 消除 exists()+trunc 的 TOCTOU 窗口，并发双开时后到者拿到 EEXIST，不再截断
 // 先者的写入（atomic_write_bytes 的临时文件依赖该语义）。
-Result<void, FsError> write_exclusive_create(const std::filesystem::path& p,
-                                             const ca::core::ByteSlice& content)
-{
+Result<void, FsError> write_exclusive_create(const std::filesystem::path& p, const ca::core::ByteSlice& content) {
 #ifdef _WIN32
-    const int fd = _wopen(p.c_str(), _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY,
-                          _S_IREAD | _S_IWRITE);
+    const int fd = _wopen(p.c_str(), _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY, _S_IREAD | _S_IWRITE);
 #else
     const int fd = ::open(p.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0644);
 #endif
     if (fd < 0) {
         return Err(classify_error(std::error_code(errno, std::generic_category())));
     }
-    const char* data = reinterpret_cast<const char*>(content.data());
-    ca::usize remaining = content.size();
-    constexpr ca::usize kMaxChunk = ca::usize{1} << 30;  // _write 参数上限保护
+    const char*         data      = reinterpret_cast<const char*>(content.data());
+    ca::usize           remaining = content.size();
+    constexpr ca::usize kMaxChunk = ca::usize{1} << 30;   // _write 参数上限保护
     while (remaining > 0) {
         const ca::usize chunk = remaining < kMaxChunk ? remaining : kMaxChunk;
 #ifdef _WIN32
@@ -72,7 +67,8 @@ Result<void, FsError> write_exclusive_create(const std::filesystem::path& p,
 #endif
         if (written <= 0) {
 #ifndef _WIN32
-            if (errno == EINTR) continue;
+            if (errno == EINTR)
+                continue;
 #endif
             const std::error_code ec(errno, std::generic_category());
 #ifdef _WIN32
@@ -86,9 +82,11 @@ Result<void, FsError> write_exclusive_create(const std::filesystem::path& p,
         remaining -= static_cast<ca::usize>(written);
     }
 #ifdef _WIN32
-    if (_close(fd) != 0) return Err(FsError::WriteFailed);
+    if (_close(fd) != 0)
+        return Err(FsError::WriteFailed);
 #else
-    if (::close(fd) != 0) return Err(FsError::WriteFailed);
+    if (::close(fd) != 0)
+        return Err(FsError::WriteFailed);
 #endif
     return Ok();
 }
@@ -97,10 +95,9 @@ Result<void, FsError> write_exclusive_create(const std::filesystem::path& p,
 // 预检原为 exists()+is_regular_file() 两次 stat，合并为一次 status()（错误语义不变：
 // 不存在→FileNotFound、非普通文件→NotARegularFile，#249 基准：两次 stat 占小文件
 // 整读 ~60%）。整读经 stdio_file（大文件比 ifstream 快 3~4x，小/中持平，见其背景注记）。
-Result<std::string, FsError> read_file_checked(const std::filesystem::path& p)
-{
+Result<std::string, FsError> read_file_checked(const std::filesystem::path& p) {
     std::error_code ec;
-    const auto st = std::filesystem::status(p, ec);
+    const auto      st = std::filesystem::status(p, ec);
     if (ec)
         return Err(classify_error(ec));
     if (!std::filesystem::exists(st))
@@ -116,10 +113,9 @@ Result<std::string, FsError> read_file_checked(const std::filesystem::path& p)
 
 // 按行拆分（LF/CRLF）：语义对齐原 std::getline 循环 + 行尾 CR 剥离，
 // 结尾无换行的末行保留、连续换行产生空行、文件以换行结尾不追加末空行。
-std::vector<std::string> split_lines(const std::string& text)
-{
+std::vector<std::string> split_lines(const std::string& text) {
     std::vector<std::string> lines;
-    std::size_t pos = 0;
+    std::size_t              pos = 0;
     while (pos <= text.size()) {
         const std::size_t nl = text.find('\n', pos);
         if (nl == std::string::npos) {
@@ -140,8 +136,7 @@ std::vector<std::string> split_lines(const std::string& text)
     return lines;
 }
 
-std::filesystem::path make_atomic_temp_path(const std::filesystem::path& dst)
-{
+std::filesystem::path make_atomic_temp_path(const std::filesystem::path& dst) {
     auto parent = dst.has_parent_path() ? dst.parent_path() : std::filesystem::path(".");
     // 临时文件名在 UTF-8 层面拼接（ASCII 前后缀 + 数字），再转回原生 path。
     const std::string name = to_utf8_path(dst.filename());
@@ -155,10 +150,8 @@ std::filesystem::path make_atomic_temp_path(const std::filesystem::path& dst)
     return parent / to_native_path(name + ".tmp");
 }
 
-bool has_glob_wildcard(const std::string& pattern) noexcept
-{
-    return pattern.find('*') != std::string::npos ||
-           pattern.find('?') != std::string::npos;
+bool has_glob_wildcard(const std::string& pattern) noexcept {
+    return pattern.find('*') != std::string::npos || pattern.find('?') != std::string::npos;
 }
 
 // 手写 glob 匹配器，逐条对齐旧实现 glob_to_regex 生成正则的语义：
@@ -171,8 +164,7 @@ bool has_glob_wildcard(const std::string& pattern) noexcept
 // 公认的慢路径；大目录树上对每个候选跑一遍 regex_match 开销显著。
 // 字节语义与旧正则一致（UTF-8 路径按字节匹配）。唯一口径差：旧正则 '.'
 // 不匹配 '\n'，POSIX 文件名可含换行，手写版 '**' 不再排除（见 CHANGELOG）。
-bool glob_match(std::string_view pattern, std::string_view text)
-{
+bool glob_match(std::string_view pattern, std::string_view text) {
     usize pi = 0;
     usize ti = 0;
     while (true) {
@@ -186,8 +178,7 @@ bool glob_match(std::string_view pattern, std::string_view text)
                     if (glob_match(pattern.substr(pi + 3), text.substr(ti)))
                         return true;
                     for (usize k = ti; k < text.size(); ++k) {
-                        if (text[k] == '/' &&
-                            glob_match(pattern.substr(pi + 3), text.substr(k + 1)))
+                        if (text[k] == '/' && glob_match(pattern.substr(pi + 3), text.substr(k + 1)))
                             return true;
                     }
                     return false;
@@ -220,8 +211,7 @@ bool glob_match(std::string_view pattern, std::string_view text)
     }
 }
 
-std::filesystem::path glob_root(const std::string& pattern)
-{
+std::filesystem::path glob_root(const std::string& pattern) {
     const auto wildcard = pattern.find_first_of("*?");
     if (wildcard == std::string::npos)
         return to_native_path(pattern).parent_path();
@@ -238,36 +228,30 @@ std::filesystem::path glob_root(const std::string& pattern)
     return root.empty() ? std::filesystem::path(".") : root;
 }
 
-bool glob_needs_recursive_walk(const std::string& pattern) noexcept
-{
+bool glob_needs_recursive_walk(const std::string& pattern) noexcept {
     if (pattern.find("**") != std::string::npos)
         return true;
 
     const auto first_wildcard = pattern.find_first_of("*?");
-    const auto last_slash = pattern.find_last_of('/');
-    return first_wildcard != std::string::npos &&
-           last_slash != std::string::npos &&
-           first_wildcard < last_slash;
+    const auto last_slash     = pattern.find_last_of('/');
+    return first_wildcard != std::string::npos && last_slash != std::string::npos && first_wildcard < last_slash;
 }
 
-}  // namespace
+}   // namespace
 
 // ==================== 读写 ====================
 
-Result<ca::core::Bytes, FsError> FileUtil::read_all_bytes(const std::string& path)
-{
+Result<ca::core::Bytes, FsError> FileUtil::read_all_bytes(const std::string& path) {
     return read_all_bytes(Path::from_utf8_lossy(path));
 }
 
-Result<ca::core::Bytes, FsError> FileUtil::read_all_bytes(const Path& path)
-{
+Result<ca::core::Bytes, FsError> FileUtil::read_all_bytes(const Path& path) {
     try {
         auto content = read_file_checked(path.native());
         if (content.is_err())
             return Err(std::move(content).unwrap_err());
         std::string text = std::move(content).unwrap();
-        return Ok(ca::core::Bytes::copy_from_slice(
-            reinterpret_cast<const ca::u8*>(text.data()), text.size()));
+        return Ok(ca::core::Bytes::copy_from_slice(reinterpret_cast<const ca::u8*>(text.data()), text.size()));
     } catch (const std::filesystem::filesystem_error& e) {
         return Err(classify_error(e.code()));
     } catch (const std::exception&) {
@@ -275,13 +259,11 @@ Result<ca::core::Bytes, FsError> FileUtil::read_all_bytes(const Path& path)
     }
 }
 
-Result<std::string, FsError> FileUtil::read_all_text(const std::string& path, bool strip_bom)
-{
+Result<std::string, FsError> FileUtil::read_all_text(const std::string& path, bool strip_bom) {
     return read_all_text(Path::from_utf8_lossy(path), strip_bom);
 }
 
-Result<std::string, FsError> FileUtil::read_all_text(const Path& path, bool strip_bom)
-{
+Result<std::string, FsError> FileUtil::read_all_text(const Path& path, bool strip_bom) {
     try {
         auto content = read_file_checked(path.native());
         if (content.is_err())
@@ -291,8 +273,7 @@ Result<std::string, FsError> FileUtil::read_all_text(const Path& path, bool stri
         // BOM 剥离：复用 str 模块的字节级检测（fs→str 依赖方向合法）。
         // 只在显式要求且确实检测到 BOM 时擦除前缀，默认行为与旧版完全一致。
         if (strip_bom && !buffer.empty()) {
-            const auto type = ca::str::detect_bom(
-                std::string_view(buffer.data(), buffer.size()));
+            const auto type = ca::str::detect_bom(std::string_view(buffer.data(), buffer.size()));
             if (type != ca::str::BomType::None) {
                 buffer.erase(0, static_cast<std::size_t>(ca::str::bom_byte_length(type)));
             }
@@ -306,15 +287,12 @@ Result<std::string, FsError> FileUtil::read_all_text(const Path& path, bool stri
     }
 }
 
-Result<void, FsError> FileUtil::write_bytes(const std::string& path,
-                                            const ca::core::ByteSlice& content, unsigned int mode)
-{
+Result<void, FsError> FileUtil::write_bytes(const std::string& path, const ca::core::ByteSlice& content,
+                                            unsigned int mode) {
     return write_bytes(Path::from_utf8_lossy(path), content, mode);
 }
 
-Result<void, FsError> FileUtil::write_bytes(const Path& path,
-                                            const ca::core::ByteSlice& content, unsigned int mode)
-{
+Result<void, FsError> FileUtil::write_bytes(const Path& path, const ca::core::ByteSlice& content, unsigned int mode) {
     try {
         const auto& p = path.native();
 
@@ -336,12 +314,13 @@ Result<void, FsError> FileUtil::write_bytes(const Path& path,
         }
 
         std::ofstream file(p, openMode);
-        if (!file.is_open()) return Err(FsError::OpenFailed);
+        if (!file.is_open())
+            return Err(FsError::OpenFailed);
 
-        file.write(reinterpret_cast<const char*>(content.data()),
-                   static_cast<std::streamsize>(content.size()));
+        file.write(reinterpret_cast<const char*>(content.data()), static_cast<std::streamsize>(content.size()));
         file.close();
-        if (file.fail()) return Err(FsError::WriteFailed);
+        if (file.fail())
+            return Err(FsError::WriteFailed);
         return Ok();
     } catch (const std::filesystem::filesystem_error& e) {
         return Err(classify_error(e.code()));
@@ -350,31 +329,23 @@ Result<void, FsError> FileUtil::write_bytes(const Path& path,
     }
 }
 
-Result<void, FsError> FileUtil::write_text(const std::string& path, const std::string& content,
-                                           unsigned int mode)
-{
+Result<void, FsError> FileUtil::write_text(const std::string& path, const std::string& content, unsigned int mode) {
     ca::core::ByteSlice bytes(reinterpret_cast<const ca::u8*>(content.data()), content.size());
     return write_bytes(path, bytes, mode);
 }
 
-Result<void, FsError> FileUtil::write_text(const Path& path, const std::string& content,
-                                           unsigned int mode)
-{
+Result<void, FsError> FileUtil::write_text(const Path& path, const std::string& content, unsigned int mode) {
     ca::core::ByteSlice bytes(reinterpret_cast<const ca::u8*>(content.data()), content.size());
     return write_bytes(path, bytes, mode);
 }
 
-Result<void, FsError> FileUtil::atomic_write_bytes(const std::string& path,
-                                                   const ca::core::ByteSlice& content)
-{
+Result<void, FsError> FileUtil::atomic_write_bytes(const std::string& path, const ca::core::ByteSlice& content) {
     return atomic_write_bytes(Path::from_utf8_lossy(path), content);
 }
 
-Result<void, FsError> FileUtil::atomic_write_bytes(const Path& path,
-                                                   const ca::core::ByteSlice& content)
-{
+Result<void, FsError> FileUtil::atomic_write_bytes(const Path& path, const ca::core::ByteSlice& content) {
     const auto& dst = path.native();
-    auto tmp = make_atomic_temp_path(dst);
+    auto        tmp = make_atomic_temp_path(dst);
 
     auto write_result = write_bytes(Path(tmp), content, FileMode::CREATE_NEW);
     if (write_result.is_err()) {
@@ -400,27 +371,21 @@ Result<void, FsError> FileUtil::atomic_write_bytes(const Path& path,
     }
 }
 
-Result<void, FsError> FileUtil::atomic_write_text(const std::string& path,
-                                                  const std::string& content)
-{
+Result<void, FsError> FileUtil::atomic_write_text(const std::string& path, const std::string& content) {
     ca::core::ByteSlice bytes(reinterpret_cast<const ca::u8*>(content.data()), content.size());
     return atomic_write_bytes(path, bytes);
 }
 
-Result<void, FsError> FileUtil::atomic_write_text(const Path& path,
-                                                  const std::string& content)
-{
+Result<void, FsError> FileUtil::atomic_write_text(const Path& path, const std::string& content) {
     ca::core::ByteSlice bytes(reinterpret_cast<const ca::u8*>(content.data()), content.size());
     return atomic_write_bytes(path, bytes);
 }
 
-Result<std::vector<std::string>, FsError> FileUtil::read_lines(const std::string& path)
-{
+Result<std::vector<std::string>, FsError> FileUtil::read_lines(const std::string& path) {
     return read_lines(Path::from_utf8_lossy(path));
 }
 
-Result<std::vector<std::string>, FsError> FileUtil::read_lines(const Path& path)
-{
+Result<std::vector<std::string>, FsError> FileUtil::read_lines(const Path& path) {
     try {
         auto content = read_file_checked(path.native());
         if (content.is_err())
@@ -437,77 +402,68 @@ Result<std::vector<std::string>, FsError> FileUtil::read_lines(const Path& path)
 
 // ==================== 查询 ====================
 
-ca::i64 FileUtil::size(const std::string& path)
-{
+ca::i64 FileUtil::size(const std::string& path) {
     return size(Path::from_utf8_lossy(path));
 }
 
-ca::i64 FileUtil::size(const Path& path)
-{
+ca::i64 FileUtil::size(const Path& path) {
     try {
         const auto& p = path.native();
-        if (!std::filesystem::exists(p) || !std::filesystem::is_regular_file(p)) return -1;
+        if (!std::filesystem::exists(p) || !std::filesystem::is_regular_file(p))
+            return -1;
         return static_cast<ca::i64>(std::filesystem::file_size(p));
     } catch (const std::exception&) {
         return -1;
     }
 }
 
-bool FileUtil::exists(const std::string& path)
-{
+bool FileUtil::exists(const std::string& path) {
     return exists(Path::from_utf8_lossy(path));
 }
 
-bool FileUtil::exists(const Path& path)
-{
+bool FileUtil::exists(const Path& path) {
     std::error_code ec;
     return std::filesystem::exists(path.native(), ec);
 }
 
-bool FileUtil::is_file(const std::string& path)
-{
+bool FileUtil::is_file(const std::string& path) {
     return is_file(Path::from_utf8_lossy(path));
 }
 
-bool FileUtil::is_file(const Path& path)
-{
+bool FileUtil::is_file(const Path& path) {
     std::error_code ec;
     return std::filesystem::is_regular_file(path.native(), ec);
 }
 
-bool FileUtil::is_directory(const std::string& path)
-{
+bool FileUtil::is_directory(const std::string& path) {
     return is_directory(Path::from_utf8_lossy(path));
 }
 
-bool FileUtil::is_directory(const Path& path)
-{
+bool FileUtil::is_directory(const Path& path) {
     std::error_code ec;
     return std::filesystem::is_directory(path.native(), ec);
 }
 
-Result<FileMetadata, FsError> FileUtil::metadata(const std::string& path)
-{
+Result<FileMetadata, FsError> FileUtil::metadata(const std::string& path) {
     return metadata(Path::from_utf8_lossy(path));
 }
 
-Result<FileMetadata, FsError> FileUtil::metadata(const Path& path)
-{
+Result<FileMetadata, FsError> FileUtil::metadata(const Path& path) {
     std::error_code ec;
-    const auto& p = path.native();
-    auto st = std::filesystem::symlink_status(p, ec);
+    const auto&     p  = path.native();
+    auto            st = std::filesystem::symlink_status(p, ec);
     if (ec)
         return Err(classify_error(ec));
     if (!std::filesystem::exists(st))
         return Err(FsError::FileNotFound);
 
     FileMetadata meta;
-    meta.exists = true;
-    meta.is_file = std::filesystem::is_regular_file(st);
+    meta.exists       = true;
+    meta.is_file      = std::filesystem::is_regular_file(st);
     meta.is_directory = std::filesystem::is_directory(st);
-    meta.is_symlink = std::filesystem::is_symlink(st);
-    meta.permissions = st.permissions();
-    meta.modified_at = std::filesystem::last_write_time(p, ec);
+    meta.is_symlink   = std::filesystem::is_symlink(st);
+    meta.permissions  = st.permissions();
+    meta.modified_at  = std::filesystem::last_write_time(p, ec);
     if (ec)
         return Err(classify_error(ec));
     if (meta.is_file) {
@@ -520,15 +476,13 @@ Result<FileMetadata, FsError> FileUtil::metadata(const Path& path)
     return Ok(meta);
 }
 
-Result<std::filesystem::perms, FsError> FileUtil::permissions(const std::string& path)
-{
+Result<std::filesystem::perms, FsError> FileUtil::permissions(const std::string& path) {
     return permissions(Path::from_utf8_lossy(path));
 }
 
-Result<std::filesystem::perms, FsError> FileUtil::permissions(const Path& path)
-{
+Result<std::filesystem::perms, FsError> FileUtil::permissions(const Path& path) {
     std::error_code ec;
-    auto st = std::filesystem::symlink_status(path.native(), ec);
+    auto            st = std::filesystem::symlink_status(path.native(), ec);
     if (ec)
         return Err(classify_error(ec));
     if (!std::filesystem::exists(st))
@@ -538,12 +492,11 @@ Result<std::filesystem::perms, FsError> FileUtil::permissions(const Path& path)
 
 // ==================== 遍历 ====================
 
-Result<std::vector<std::string>, FsError> FileUtil::list_files(const std::string& dir, bool recursive)
-{
+Result<std::vector<std::string>, FsError> FileUtil::list_files(const std::string& dir, bool recursive) {
     auto files = list_files(Path::from_utf8_lossy(dir), recursive);
     if (files.is_err())
         return Err(std::move(files).unwrap_err());
-    auto value = std::move(files).unwrap();
+    auto                     value = std::move(files).unwrap();
     std::vector<std::string> names;
     names.reserve(value.size());
     for (const auto& f : value)
@@ -551,22 +504,25 @@ Result<std::vector<std::string>, FsError> FileUtil::list_files(const std::string
     return Ok(std::move(names));
 }
 
-Result<std::vector<Path>, FsError> FileUtil::list_files(const Path& dir, bool recursive)
-{
+Result<std::vector<Path>, FsError> FileUtil::list_files(const Path& dir, bool recursive) {
     try {
         const auto& p = dir.native();
-        if (!std::filesystem::exists(p))  return Err(FsError::FileNotFound);
-        if (!std::filesystem::is_directory(p)) return Err(FsError::NotADirectory);
+        if (!std::filesystem::exists(p))
+            return Err(FsError::FileNotFound);
+        if (!std::filesystem::is_directory(p))
+            return Err(FsError::NotADirectory);
 
         std::vector<Path> files;
         if (recursive) {
             // skip_permission_denied：树上无权限子目录跳过而非整体失败，与 glob/copy_dir 口径一致。
             const auto options = std::filesystem::directory_options::skip_permission_denied;
             for (const auto& entry : std::filesystem::recursive_directory_iterator(p, options))
-                if (entry.is_regular_file()) files.push_back(Path(entry.path()));
+                if (entry.is_regular_file())
+                    files.push_back(Path(entry.path()));
         } else {
             for (const auto& entry : std::filesystem::directory_iterator(p))
-                if (entry.is_regular_file()) files.push_back(Path(entry.path()));
+                if (entry.is_regular_file())
+                    files.push_back(Path(entry.path()));
         }
         return Ok(std::move(files));
     } catch (const std::filesystem::filesystem_error& e) {
@@ -576,12 +532,11 @@ Result<std::vector<Path>, FsError> FileUtil::list_files(const Path& dir, bool re
     }
 }
 
-Result<std::vector<std::string>, FsError> FileUtil::list_entries(const std::string& dir)
-{
+Result<std::vector<std::string>, FsError> FileUtil::list_entries(const std::string& dir) {
     auto entries = list_entries(Path::from_utf8_lossy(dir));
     if (entries.is_err())
         return Err(std::move(entries).unwrap_err());
-    auto value = std::move(entries).unwrap();
+    auto                     value = std::move(entries).unwrap();
     std::vector<std::string> names;
     names.reserve(value.size());
     for (const auto& e : value)
@@ -589,12 +544,13 @@ Result<std::vector<std::string>, FsError> FileUtil::list_entries(const std::stri
     return Ok(std::move(names));
 }
 
-Result<std::vector<Path>, FsError> FileUtil::list_entries(const Path& dir)
-{
+Result<std::vector<Path>, FsError> FileUtil::list_entries(const Path& dir) {
     try {
         const auto& p = dir.native();
-        if (!std::filesystem::exists(p))  return Err(FsError::FileNotFound);
-        if (!std::filesystem::is_directory(p)) return Err(FsError::NotADirectory);
+        if (!std::filesystem::exists(p))
+            return Err(FsError::FileNotFound);
+        if (!std::filesystem::is_directory(p))
+            return Err(FsError::NotADirectory);
 
         std::vector<Path> entries;
         for (const auto& entry : std::filesystem::directory_iterator(p))
@@ -609,34 +565,31 @@ Result<std::vector<Path>, FsError> FileUtil::list_entries(const Path& dir)
 
 // ==================== 拷贝 / 移动 ====================
 
-bool FileUtil::copy(const std::string& src, const std::string& dst, bool overwrite)
-{
+bool FileUtil::copy(const std::string& src, const std::string& dst, bool overwrite) {
     return copy_ex(src, dst, overwrite).is_ok();
 }
 
-bool FileUtil::copy(const Path& src, const Path& dst, bool overwrite)
-{
+bool FileUtil::copy(const Path& src, const Path& dst, bool overwrite) {
     return copy_ex(src, dst, overwrite).is_ok();
 }
 
-Result<void, FsError> FileUtil::copy_ex(const std::string& src, const std::string& dst,
-                                        bool overwrite)
-{
+Result<void, FsError> FileUtil::copy_ex(const std::string& src, const std::string& dst, bool overwrite) {
     return copy_ex(Path::from_utf8_lossy(src), Path::from_utf8_lossy(dst), overwrite);
 }
 
-Result<void, FsError> FileUtil::copy_ex(const Path& src, const Path& dst, bool overwrite)
-{
+Result<void, FsError> FileUtil::copy_ex(const Path& src, const Path& dst, bool overwrite) {
     try {
         const auto& srcPath = src.native();
         const auto& dstPath = dst.native();
-        if (!std::filesystem::exists(srcPath)) return Err(FsError::FileNotFound);
+        if (!std::filesystem::exists(srcPath))
+            return Err(FsError::FileNotFound);
 
         auto opts = overwrite
-            ? std::filesystem::copy_options::overwrite_existing | std::filesystem::copy_options::recursive
-            : std::filesystem::copy_options::recursive;
+                        ? std::filesystem::copy_options::overwrite_existing | std::filesystem::copy_options::recursive
+                        : std::filesystem::copy_options::recursive;
 
-        if (dstPath.has_parent_path()) std::filesystem::create_directories(dstPath.parent_path());
+        if (dstPath.has_parent_path())
+            std::filesystem::create_directories(dstPath.parent_path());
         std::filesystem::copy(srcPath, dstPath, opts);
         return Ok();
     } catch (const std::filesystem::filesystem_error& e) {
@@ -646,45 +599,42 @@ Result<void, FsError> FileUtil::copy_ex(const Path& src, const Path& dst, bool o
     }
 }
 
-bool FileUtil::move(const std::string& src, const std::string& dst, bool overwrite)
-{
+bool FileUtil::move(const std::string& src, const std::string& dst, bool overwrite) {
     return move_ex(src, dst, overwrite).is_ok();
 }
 
-bool FileUtil::move(const Path& src, const Path& dst, bool overwrite)
-{
+bool FileUtil::move(const Path& src, const Path& dst, bool overwrite) {
     return move_ex(src, dst, overwrite).is_ok();
 }
 
-Result<void, FsError> FileUtil::move_ex(const std::string& src, const std::string& dst,
-                                        bool overwrite)
-{
+Result<void, FsError> FileUtil::move_ex(const std::string& src, const std::string& dst, bool overwrite) {
     return move_ex(Path::from_utf8_lossy(src), Path::from_utf8_lossy(dst), overwrite);
 }
 
-Result<void, FsError> FileUtil::move_ex(const Path& src, const Path& dst, bool overwrite)
-{
+Result<void, FsError> FileUtil::move_ex(const Path& src, const Path& dst, bool overwrite) {
     try {
         const auto& srcPath = src.native();
         const auto& dstPath = dst.native();
-        if (!std::filesystem::exists(srcPath)) return Err(FsError::FileNotFound);
+        if (!std::filesystem::exists(srcPath))
+            return Err(FsError::FileNotFound);
 
         // 防止 src == dst 时先删除源文件导致数据丢失
-        if (std::filesystem::exists(dstPath) &&
-            std::filesystem::equivalent(srcPath, dstPath)) {
+        if (std::filesystem::exists(dstPath) && std::filesystem::equivalent(srcPath, dstPath)) {
             return Ok();
         }
 
-        if (dstPath.has_parent_path()) std::filesystem::create_directories(dstPath.parent_path());
+        if (dstPath.has_parent_path())
+            std::filesystem::create_directories(dstPath.parent_path());
         // 不预删目标：rename 在两平台都会原子替换已存在的普通文件目标
-        //（POSIX rename(2)；MSVC 经 MoveFileExW+MOVEFILE_REPLACE_EXISTING）。
+        // （POSIX rename(2)；MSVC 经 MoveFileExW+MOVEFILE_REPLACE_EXISTING）。
         // 此前的 remove_all-then-rename 在 rename 失败时目标已被整棵删光。
         // 目标是已存在目录时 rename 拒绝（返回错误），不再删除目录换移动成功。
         if (!overwrite && std::filesystem::exists(dstPath))
-            return Err(FsError::AlreadyExists);  // 不覆盖模式：目标存在即失败，不再静默替换
+            return Err(FsError::AlreadyExists);   // 不覆盖模式：目标存在即失败，不再静默替换
         std::error_code ec;
         std::filesystem::rename(srcPath, dstPath, ec);
-        if (ec) return Err(classify_error(ec));
+        if (ec)
+            return Err(classify_error(ec));
         return Ok();
     } catch (const std::filesystem::filesystem_error& e) {
         return Err(classify_error(e.code()));
@@ -693,14 +643,11 @@ Result<void, FsError> FileUtil::move_ex(const Path& src, const Path& dst, bool o
     }
 }
 
-Result<void, FsError> FileUtil::copy_dir(const std::string& src, const std::string& dst,
-                                         bool overwrite)
-{
+Result<void, FsError> FileUtil::copy_dir(const std::string& src, const std::string& dst, bool overwrite) {
     return copy_dir(Path::from_utf8_lossy(src), Path::from_utf8_lossy(dst), overwrite);
 }
 
-Result<void, FsError> FileUtil::copy_dir(const Path& src, const Path& dst, bool overwrite)
-{
+Result<void, FsError> FileUtil::copy_dir(const Path& src, const Path& dst, bool overwrite) {
     try {
         const auto& srcPath = src.native();
         const auto& dstPath = dst.native();
@@ -717,12 +664,9 @@ Result<void, FsError> FileUtil::copy_dir(const Path& src, const Path& dst, bool 
         std::filesystem::create_directories(dstPath);
         // skip_permission_denied：源树上无权限子目录跳过而非整体失败，与 glob 口径一致。
         auto it_opts = std::filesystem::directory_options::skip_permission_denied;
-        auto opts = overwrite
-            ? std::filesystem::copy_options::overwrite_existing
-            : std::filesystem::copy_options::none;
-        for (const auto& entry :
-             std::filesystem::recursive_directory_iterator(srcPath, it_opts)) {
-            auto rel = std::filesystem::relative(entry.path(), srcPath);
+        auto opts = overwrite ? std::filesystem::copy_options::overwrite_existing : std::filesystem::copy_options::none;
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(srcPath, it_opts)) {
+            auto rel    = std::filesystem::relative(entry.path(), srcPath);
             auto target = dstPath / rel;
             if (entry.is_directory()) {
                 std::filesystem::create_directories(target);
@@ -747,8 +691,7 @@ Result<void, FsError> FileUtil::copy_dir(const Path& src, const Path& dst, bool 
     }
 }
 
-Result<std::vector<std::string>, FsError> FileUtil::glob(const std::string& pattern)
-{
+Result<std::vector<std::string>, FsError> FileUtil::glob(const std::string& pattern) {
     try {
         auto normalized = PathUtil::to_unix_separators(pattern);
         if (!has_glob_wildcard(normalized)) {
@@ -765,7 +708,7 @@ Result<std::vector<std::string>, FsError> FileUtil::glob(const std::string& patt
             return Err(FsError::NotADirectory);
 
         std::vector<std::string> matches;
-        auto options = std::filesystem::directory_options::skip_permission_denied;
+        auto                     options = std::filesystem::directory_options::skip_permission_denied;
         if (glob_needs_recursive_walk(normalized)) {
             for (const auto& entry : std::filesystem::recursive_directory_iterator(root, options)) {
                 auto candidate = to_utf8_path(entry.path());
@@ -777,10 +720,9 @@ Result<std::vector<std::string>, FsError> FileUtil::glob(const std::string& patt
             // 候选 = 模式的目录前缀 + 条目文件名：与模式文本形状严格一致。裸相对
             // 模式（"*.txt" 前缀为空）此前用 directory_iterator(".") 产出的
             // "./a.txt" 候选，多出的 "./" 使匹配永不命中、恒返回空结果。
-            const auto  last_slash = normalized.find_last_of('/');
+            const auto        last_slash = normalized.find_last_of('/');
             const std::string prefix =
-                (last_slash == std::string::npos) ? std::string()
-                                                  : normalized.substr(0, last_slash + 1);
+                (last_slash == std::string::npos) ? std::string() : normalized.substr(0, last_slash + 1);
             for (const auto& entry : std::filesystem::directory_iterator(root, options)) {
                 auto candidate = prefix + to_utf8_path(entry.path().filename());
                 if (glob_match(normalized, candidate))
@@ -798,104 +740,102 @@ Result<std::vector<std::string>, FsError> FileUtil::glob(const std::string& patt
 
 // ==================== 删除 ====================
 
-bool FileUtil::remove(const std::string& path)
-{
+bool FileUtil::remove(const std::string& path) {
     return remove_ex(path).unwrap_or(false);
 }
 
-bool FileUtil::remove(const Path& path)
-{
+bool FileUtil::remove(const Path& path) {
     return remove_ex(path).unwrap_or(false);
 }
 
-Result<bool, FsError> FileUtil::remove_ex(const std::string& path)
-{
+Result<bool, FsError> FileUtil::remove_ex(const std::string& path) {
     return remove_ex(Path::from_utf8_lossy(path));
 }
 
-Result<bool, FsError> FileUtil::remove_ex(const Path& path)
-{
+Result<bool, FsError> FileUtil::remove_ex(const Path& path) {
     std::error_code ec;
-    const bool removed = std::filesystem::remove(path.native(), ec);
-    if (ec) return Err(classify_error(ec));
+    const bool      removed = std::filesystem::remove(path.native(), ec);
+    if (ec)
+        return Err(classify_error(ec));
     return Ok(removed);
 }
 
-bool FileUtil::remove_all(const std::string& path)
-{
+bool FileUtil::remove_all(const std::string& path) {
     // 历史语义：不存在视为成功（true），只有出错才 false。
     return remove_all_ex(path).is_ok();
 }
 
-bool FileUtil::remove_all(const Path& path)
-{
+bool FileUtil::remove_all(const Path& path) {
     return remove_all_ex(path).is_ok();
 }
 
-Result<bool, FsError> FileUtil::remove_all_ex(const std::string& path)
-{
+Result<bool, FsError> FileUtil::remove_all_ex(const std::string& path) {
     return remove_all_ex(Path::from_utf8_lossy(path));
 }
 
-Result<bool, FsError> FileUtil::remove_all_ex(const Path& path)
-{
+Result<bool, FsError> FileUtil::remove_all_ex(const Path& path) {
     std::error_code ec;
-    const auto& p = path.native();
+    const auto&     p = path.native();
     if (!std::filesystem::exists(p, ec)) {
-        if (ec) return Err(classify_error(ec));
-        return Ok(false);  // 本来就不存在：无内容被删，Ok(false) 区分于出错
+        if (ec)
+            return Err(classify_error(ec));
+        return Ok(false);   // 本来就不存在：无内容被删，Ok(false) 区分于出错
     }
     const auto count = std::filesystem::remove_all(p, ec);
-    if (ec) return Err(classify_error(ec));
+    if (ec)
+        return Err(classify_error(ec));
     return Ok(count > 0);
 }
 
 // ==================== 创建 ====================
 
-bool FileUtil::create_file(const std::string& path)
-{
+bool FileUtil::create_file(const std::string& path) {
     return create_file(Path::from_utf8_lossy(path));
 }
 
-bool FileUtil::create_file(const Path& path)
-{
+bool FileUtil::create_file(const Path& path) {
     try {
         const auto& p = path.native();
-        if (std::filesystem::exists(p)) return false;  // 已有文件不截断
-        if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path());
+        if (std::filesystem::exists(p))
+            return false;   // 已有文件不截断
+        if (p.has_parent_path())
+            std::filesystem::create_directories(p.parent_path());
         std::ofstream file(p, std::ios::binary | std::ios::out);
-        if (!file.is_open()) return false;
+        if (!file.is_open())
+            return false;
         file.close();
         return std::filesystem::exists(p);
-    } catch (const std::exception&) { return false; }
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
-bool FileUtil::create_directories(const std::string& path)
-{
+bool FileUtil::create_directories(const std::string& path) {
     return create_directories(Path::from_utf8_lossy(path));
 }
 
-bool FileUtil::create_directories(const Path& path)
-{
+bool FileUtil::create_directories(const Path& path) {
     std::error_code ec;
-    const auto& p = path.native();
-    if (std::filesystem::exists(p, ec)) return true;  // 已存在视为成功
+    const auto&     p = path.native();
+    if (std::filesystem::exists(p, ec))
+        return true;   // 已存在视为成功
     return std::filesystem::create_directories(p, ec);
 }
 
-Result<std::string, FsError> FileUtil::create_temp_file(const std::string& prefix,
-                                                        const std::string& suffix)
-{
+Result<std::string, FsError> FileUtil::create_temp_file(const std::string& prefix, const std::string& suffix) {
     try {
-        auto basePath = std::filesystem::absolute(std::filesystem::temp_directory_path());
+        auto               basePath = std::filesystem::absolute(std::filesystem::temp_directory_path());
         std::random_device rd;
-        std::mt19937_64 rng(rd());
+        std::mt19937_64    rng(rd());
         for (int i = 0; i < 1024; ++i) {
             auto id = std::to_string(rng());
-            auto p = basePath / to_native_path(prefix + id + suffix);
+            auto p  = basePath / to_native_path(prefix + id + suffix);
             if (!std::filesystem::exists(p)) {
                 std::ofstream f(p, std::ios::binary);
-                if (f.is_open()) { f.close(); return Ok(to_utf8_path(p)); }
+                if (f.is_open()) {
+                    f.close();
+                    return Ok(to_utf8_path(p));
+                }
             }
         }
         return Err(FsError::OpenFailed);
@@ -906,16 +846,16 @@ Result<std::string, FsError> FileUtil::create_temp_file(const std::string& prefi
     }
 }
 
-Result<std::string, FsError> FileUtil::create_temp_directory(const std::string& prefix)
-{
+Result<std::string, FsError> FileUtil::create_temp_directory(const std::string& prefix) {
     try {
-        auto basePath = std::filesystem::absolute(std::filesystem::temp_directory_path());
+        auto               basePath = std::filesystem::absolute(std::filesystem::temp_directory_path());
         std::random_device rd;
-        std::mt19937_64 rng(rd());
+        std::mt19937_64    rng(rd());
         for (int i = 0; i < 1024; ++i) {
             auto id = std::to_string(rng());
-            auto p = basePath / to_native_path(prefix + id);
-            if (std::filesystem::create_directory(p)) return Ok(to_utf8_path(p));
+            auto p  = basePath / to_native_path(prefix + id);
+            if (std::filesystem::create_directory(p))
+                return Ok(to_utf8_path(p));
         }
         return Err(FsError::OpenFailed);
     } catch (const std::filesystem::filesystem_error& e) {
@@ -927,30 +867,30 @@ Result<std::string, FsError> FileUtil::create_temp_directory(const std::string& 
 
 // ==================== 备份 ====================
 
-Result<std::string, FsError> FileUtil::backup(const std::string& path)
-{
+Result<std::string, FsError> FileUtil::backup(const std::string& path) {
     auto result = backup(Path::from_utf8_lossy(path));
     if (result.is_err())
         return Err(std::move(result).unwrap_err());
     return Ok(std::move(result).unwrap().to_utf8_lossy());
 }
 
-Result<Path, FsError> FileUtil::backup(const Path& path)
-{
+Result<Path, FsError> FileUtil::backup(const Path& path) {
     try {
         const auto& srcPath = path.native();
-        if (!std::filesystem::exists(srcPath)) return Err(FsError::FileNotFound);
+        if (!std::filesystem::exists(srcPath))
+            return Err(FsError::FileNotFound);
 
         auto backupPath = srcPath;
-        auto newName = to_utf8_path(srcPath.filename()) + ".backup";
-        backupPath = srcPath.has_parent_path()
-            ? srcPath.parent_path() / to_native_path(newName)
-            : to_native_path(newName);
+        auto newName    = to_utf8_path(srcPath.filename()) + ".backup";
+        backupPath =
+            srcPath.has_parent_path() ? srcPath.parent_path() / to_native_path(newName) : to_native_path(newName);
 
         if (std::filesystem::is_regular_file(srcPath)) {
             std::filesystem::copy(srcPath, backupPath, std::filesystem::copy_options::overwrite_existing);
         } else if (std::filesystem::is_directory(srcPath)) {
-            std::filesystem::copy(srcPath, backupPath,
+            std::filesystem::copy(
+                srcPath,
+                backupPath,
                 std::filesystem::copy_options::overwrite_existing | std::filesystem::copy_options::recursive);
         } else {
             return Err(FsError::NotARegularFile);
@@ -965,52 +905,49 @@ Result<Path, FsError> FileUtil::backup(const Path& path)
 
 // ==================== 权限 ====================
 
-bool FileUtil::is_readable(const std::string& path)
-{
+bool FileUtil::is_readable(const std::string& path) {
     return is_readable(Path::from_utf8_lossy(path));
 }
 
-bool FileUtil::is_readable(const Path& path)
-{
+bool FileUtil::is_readable(const Path& path) {
     std::error_code ec;
-    const auto& p = path.native();
-    if (!std::filesystem::exists(p, ec)) return false;
+    const auto&     p = path.native();
+    if (!std::filesystem::exists(p, ec))
+        return false;
 
 #ifdef _WIN32
     return ::_waccess(p.wstring().c_str(), 4) == 0;
 #else
     auto s = std::filesystem::status(p, ec);
-    if (ec) return false;
+    if (ec)
+        return false;
     using P = std::filesystem::perms;
     auto pm = s.permissions();
-    return (pm & P::owner_read) != P::none ||
-           (pm & P::group_read) != P::none ||
-           (pm & P::others_read) != P::none;
+    return (pm & P::owner_read) != P::none || (pm & P::group_read) != P::none || (pm & P::others_read) != P::none;
 #endif
 }
 
-bool FileUtil::is_writable(const std::string& path)
-{
+bool FileUtil::is_writable(const std::string& path) {
     return is_writable(Path::from_utf8_lossy(path));
 }
 
-bool FileUtil::is_writable(const Path& path)
-{
+bool FileUtil::is_writable(const Path& path) {
     std::error_code ec;
-    const auto& p = path.native();
-    if (!std::filesystem::exists(p, ec)) return false;
+    const auto&     p = path.native();
+    if (!std::filesystem::exists(p, ec))
+        return false;
 
 #ifdef _WIN32
     return ::_waccess(p.wstring().c_str(), 2) == 0;
 #else
     auto s = std::filesystem::status(p, ec);
-    if (ec) return false;
+    if (ec)
+        return false;
     using P = std::filesystem::perms;
     auto pm = s.permissions();
-    return (pm & P::owner_write) != P::none ||
-           (pm & P::group_write) != P::none ||
-           (pm & P::others_write) != P::none;
+    return (pm & P::owner_write) != P::none || (pm & P::group_write) != P::none || (pm & P::others_write) != P::none;
 #endif
 }
 
-}} // namespace ca::fs
+}   // namespace fs
+}   // namespace ca

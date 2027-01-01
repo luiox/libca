@@ -23,13 +23,11 @@ public:
     /// @note seed == 0 合法但产出恒 0 序列（见类注释），不做隐式替换，
     ///       与正典一致，回退策略归调用方。
     explicit Xorshift32(u32 seed)
-        : state_(seed)
-    {}
+        : state_(seed) {}
 
     /// @brief 推进一步并返回 32 位伪随机数（推进后的完整状态，与正典
     ///        step 函数同值：返回值即新状态本身）。
-    u32 next()
-    {
+    u32 next() {
         // 以下三步与收敛基准逐位一致（含移位方向与顺序），勿改动。
         u32 x = state_;
         x ^= x << 13;
@@ -44,8 +42,7 @@ public:
     ///         剥离，异常兜底）。
     /// @note 直接取模，bound 非 2 的幂时有轻微模偏差（只影响分布形状，
     ///       不影响可复现性）。
-    u32 next_bounded(u32 bound)
-    {
+    u32 next_bounded(u32 bound) {
         assert(bound > 0 && "ca::random::Xorshift32::next_bounded: bound must be > 0");
         if (bound == 0)
             throw std::invalid_argument("ca::random::Xorshift32::next_bounded: bound must be > 0");
@@ -56,4 +53,4 @@ private:
     u32 state_;
 };
 
-}  // namespace ca::random
+}   // namespace ca::random

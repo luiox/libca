@@ -41,7 +41,7 @@ TEST(SHA1Test, resetReuse) {
 }
 
 TEST(SHA1Test, rawBytes) {
-    SHA1 sha1;
+    SHA1          sha1;
     unsigned char hash[20];
     sha1.add("abc", 3);
     sha1.get_hash(hash);
@@ -52,7 +52,7 @@ TEST(SHA1Test, rawBytes) {
 }
 
 TEST(SHA1Test, operatorOverload) {
-    SHA1 sha1;
+    SHA1        sha1;
     std::string result = sha1("abc");
     EXPECT_EQ(result, "a9993e364706816aba3e25717850c26c9cd0d89d");
 }

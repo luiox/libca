@@ -232,7 +232,7 @@ public:
 private:
     wchar_t* data_;
     usize    length_;
-    void init(const wchar_t* src, usize len);
+    void     init(const wchar_t* src, usize len);
 };
 
 /// @brief 构建 WString 的可变构建器（追加写入，build() 产出）。
@@ -253,7 +253,7 @@ public:
     WStringBuilder& operator=(WStringBuilder&& other) noexcept;
 
     // 拷贝 = delete
-    WStringBuilder(const WStringBuilder&) = delete;
+    WStringBuilder(const WStringBuilder&)            = delete;
     WStringBuilder& operator=(const WStringBuilder&) = delete;
 
     /// 追加视图内容；返回 *this 支持链式调用。
@@ -292,11 +292,11 @@ public:
     WString build() const;
 
 private:
-    wchar_t* buffer_;
-    usize    length_;
-    usize    capacity_;
+    wchar_t*               buffer_;
+    usize                  length_;
+    usize                  capacity_;
     static constexpr usize kDefaultCapacity = 64;
-    void grow(usize minCapacity);
+    void                   grow(usize minCapacity);
 };
 
 /// 提供 `WStringRef == WString` 的对称相等比较。
@@ -311,22 +311,22 @@ std::vector<WStringRef> split(const WStringRef& str, const WStringRef& delimiter
 /// 用分隔符连接多个视图，返回新串（空列表返回空串）。
 WString join(const std::vector<WStringRef>& parts, const WStringRef& separator);
 
-}  // namespace ca::str
+}   // namespace ca::str
 
 namespace std {
 
 /// 支持 WString 作为 unordered 容器 key 的 std::hash 特化。
-template <>
+template<>
 struct hash<ca::str::WString> {
     /// 按内容计算 FNV-1a 64 位哈希（逐 wchar_t）。
     size_t operator()(const ca::str::WString& s) const noexcept;
 };
 
 /// 支持 WStringRef 作为 unordered 容器 key 的 std::hash 特化。
-template <>
+template<>
 struct hash<ca::str::WStringRef> {
     /// 按内容计算 FNV-1a 64 位哈希（逐 wchar_t）。
     size_t operator()(const ca::str::WStringRef& s) const noexcept;
 };
 
-}  // namespace std
+}   // namespace std

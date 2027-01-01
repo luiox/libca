@@ -5,16 +5,10 @@
 namespace ca::io {
 
 /// @brief SeekFrom 使用的定位基准。
-enum class SeekOrigin
-{
-    Start,
-    Current,
-    End
-};
+enum class SeekOrigin { Start, Current, End };
 
 /// @brief 表示从流起点、当前位置或末尾计算的 seek 位置。
-class SeekFrom
-{
+class SeekFrom {
 public:
     /// @brief 从流起点开始的无符号绝对位置。
     static SeekFrom start(u64 position) noexcept;
@@ -43,8 +37,7 @@ private:
 };
 
 /// @brief 可随机定位字节流的能力接口。
-class Seek
-{
+class Seek {
 public:
     virtual ~Seek() = default;
 

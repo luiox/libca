@@ -16,25 +16,22 @@ using namespace std::chrono_literals;
 
 // 简单等待 future 到位，超时返回 false，避免测试因调度抖动而挂死。
 template<typename Future>
-bool wait_ready(const Future& future, std::chrono::milliseconds timeout)
-{
+bool wait_ready(const Future& future, std::chrono::milliseconds timeout) {
     return future.wait_for(timeout) == std::future_status::ready;
 }
 
 // promise 是 move-only 的，跨入可复制的定时器回调需要 shared_ptr 包裹。
 using VoidPromise = std::shared_ptr<std::promise<void>>;
 
-VoidPromise make_promise()
-{
+VoidPromise make_promise() {
     return std::make_shared<std::promise<void>>();
 }
 
-TEST(TimerManagerTest, FiresOnceAfterDelay)
-{
-    TimerManager      manager;
-    std::atomic<int>  count{0};
-    VoidPromise       fired = make_promise();
-    auto              signal = fired->get_future();
+TEST(TimerManagerTest, FiresOnceAfterDelay) {
+    TimerManager     manager;
+    std::atomic<int> count{0};
+    VoidPromise      fired  = make_promise();
+    auto             signal = fired->get_future();
 
     auto handle = manager.schedule_once(30ms, [&count, fired] {
         if (count.fetch_add(1) == 0)
@@ -47,12 +44,11 @@ TEST(TimerManagerTest, FiresOnceAfterDelay)
     EXPECT_EQ(count.load(), 1);
 }
 
-TEST(TimerManagerTest, CancelPreventsCallback)
-{
-    TimerManager      manager;
-    std::atomic<int>  count{0};
-    VoidPromise       sentinel = make_promise();
-    auto              signal   = sentinel->get_future();
+TEST(TimerManagerTest, CancelPreventsCallback) {
+    TimerManager     manager;
+    std::atomic<int> count{0};
+    VoidPromise      sentinel = make_promise();
+    auto             signal   = sentinel->get_future();
 
     auto target = manager.schedule_once(50ms, [&count] { ++count; });
     ASSERT_TRUE(static_cast<bool>(target));
@@ -67,8 +63,7 @@ TEST(TimerManagerTest, CancelPreventsCallback)
     EXPECT_FALSE(manager.next_expiry().has_value());   // 已取消任务被及时移出队列
 }
 
-TEST(TimerManagerTest, RepeatingReschedulesUntilCallbackReturnsFalse)
-{
+TEST(TimerManagerTest, RepeatingReschedulesUntilCallbackReturnsFalse) {
     TimerManager     manager;
     std::atomic<int> count{0};
 
@@ -86,14 +81,13 @@ TEST(TimerManagerTest, RepeatingReschedulesUntilCallbackReturnsFalse)
     EXPECT_EQ(count.load(), 3);
 }
 
-TEST(TimerManagerTest, CallbackMayCancelItself)
-{
+TEST(TimerManagerTest, CallbackMayCancelItself) {
     TimerManager     manager;
     std::atomic<int> count{0};
 
     // armed_future 保证首次回调执行时主线程已完成句柄捕获，消除测试自身的初始化竞争。
-    std::promise<void> armed;
-    auto               armed_future = armed.get_future().share();
+    std::promise<void>         armed;
+    auto                       armed_future = armed.get_future().share();
     std::optional<TimerHandle> slot;
 
     auto handle = manager.schedule_repeating(20ms, [&, armed_future]() -> bool {
@@ -116,11 +110,10 @@ TEST(TimerManagerTest, CallbackMayCancelItself)
     EXPECT_EQ(count.load(), 1);   // 自取消后不再触发
 }
 
-TEST(TimerManagerTest, CallbackMayScheduleNewTimer)
-{
-    TimerManager manager;
-    VoidPromise  inner_fired = make_promise();
-    auto         signal      = inner_fired->get_future();
+TEST(TimerManagerTest, CallbackMayScheduleNewTimer) {
+    TimerManager      manager;
+    VoidPromise       inner_fired = make_promise();
+    auto              signal      = inner_fired->get_future();
     std::atomic<bool> inner_valid{false};
 
     auto outer = manager.schedule_once(20ms, [&manager, &inner_valid, inner_fired] {
@@ -134,26 +127,23 @@ TEST(TimerManagerTest, CallbackMayScheduleNewTimer)
     EXPECT_TRUE(inner_valid.load());
 }
 
-TEST(TimerManagerTest, CancelDoesNotInterruptRunningCallback)
-{
+TEST(TimerManagerTest, CancelDoesNotInterruptRunningCallback) {
     TimerManager      manager;
     std::atomic<bool> finished{false};
 
-    auto started = make_promise();
-    auto release = make_promise();
-    auto done    = make_promise();
+    auto started        = make_promise();
+    auto release        = make_promise();
+    auto done           = make_promise();
     auto started_future = started->get_future();
     auto done_future    = done->get_future();
 
-    auto handle = manager.schedule_repeating(
-        30ms,
-        [&, started, release, done]() -> bool {
-            started->set_value();
-            release->get_future().wait();   // 阻塞期间被 cancel，也不应被中断
-            finished.store(true);
-            done->set_value();
-            return false;
-        });
+    auto handle = manager.schedule_repeating(30ms, [&, started, release, done]() -> bool {
+        started->set_value();
+        release->get_future().wait();   // 阻塞期间被 cancel，也不应被中断
+        finished.store(true);
+        done->set_value();
+        return false;
+    });
     ASSERT_TRUE(static_cast<bool>(handle));
 
     ASSERT_EQ(started_future.wait_for(2s), std::future_status::ready);
@@ -165,8 +155,7 @@ TEST(TimerManagerTest, CancelDoesNotInterruptRunningCallback)
     EXPECT_FALSE(manager.next_expiry().has_value());
 }
 
-TEST(TimerManagerTest, DestructorStopsSchedulingAndJoins)
-{
+TEST(TimerManagerTest, DestructorStopsSchedulingAndJoins) {
     std::atomic<int> count{0};
     {
         TimerManager manager;
@@ -187,8 +176,7 @@ TEST(TimerManagerTest, DestructorStopsSchedulingAndJoins)
     EXPECT_EQ(count.load(), after_destroy);   // 析构后不再触发
 }
 
-TEST(TimerManagerTest, NextExpiryReflectsEarliestTimer)
-{
+TEST(TimerManagerTest, NextExpiryReflectsEarliestTimer) {
     TimerManager manager;
     EXPECT_FALSE(manager.next_expiry().has_value());
 
@@ -212,8 +200,7 @@ TEST(TimerManagerTest, NextExpiryReflectsEarliestTimer)
     EXPECT_FALSE(manager.next_expiry().has_value());
 }
 
-TEST(TimerManagerTest, RejectsInvalidArguments)
-{
+TEST(TimerManagerTest, RejectsInvalidArguments) {
     TimerManager manager;
 
     EXPECT_FALSE(static_cast<bool>(manager.schedule_once(50ms, nullptr)));
@@ -229,5 +216,5 @@ TEST(TimerManagerTest, RejectsInvalidArguments)
     EXPECT_TRUE(wait_ready(signal, 2s));
 }
 
-}  // namespace
-}  // namespace ca::thread::test
+}   // namespace
+}   // namespace ca::thread::test

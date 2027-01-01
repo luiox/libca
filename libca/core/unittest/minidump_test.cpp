@@ -4,12 +4,12 @@
 #include "libca/core/platform.hpp"
 
 #if CA_PLATFORM_WINDOWS
-    #ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-    #endif
-    #include <windows.h>
-    #include <filesystem>
-    #include <string>
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    include <windows.h>
+#    include <filesystem>
+#    include <string>
 #endif
 
 namespace ca::core::test {
@@ -19,8 +19,9 @@ namespace ca::core::test {
 TEST(MinidumpTest, WriteMinidumpCreatesFile) {
     // 不真崩溃：直接调用 write_minidump 把当前进程 dump 到系统临时目录。
     namespace fs = std::filesystem;
-    const std::string dump_path = (fs::temp_directory_path() /
-        ("libca_minidump_test-" + std::to_string(GetCurrentProcessId()) + ".dmp")).string();
+    const std::string dump_path =
+        (fs::temp_directory_path() / ("libca_minidump_test-" + std::to_string(GetCurrentProcessId()) + ".dmp"))
+            .string();
 
     std::error_code ec;
     fs::remove(dump_path, ec);
@@ -40,8 +41,7 @@ TEST(MinidumpTest, WriteMinidumpRejectsEmptyPath) {
 }
 
 TEST(MinidumpTest, InstallUninstallIdempotent) {
-    const std::string prefix = (std::filesystem::temp_directory_path() /
-        "libca_minidump_crash").string();
+    const std::string prefix = (std::filesystem::temp_directory_path() / "libca_minidump_crash").string();
 
     EXPECT_TRUE(install_crash_dump(prefix).is_ok());
     EXPECT_TRUE(is_crash_dump_installed());
@@ -75,4 +75,4 @@ TEST(MinidumpTest, UnsupportedOnNonWindows) {
 
 #endif
 
-} // namespace ca::core::test
+}   // namespace ca::core::test

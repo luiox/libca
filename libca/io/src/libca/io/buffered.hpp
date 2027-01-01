@@ -12,8 +12,7 @@ namespace ca::io {
 ///
 /// BufReader 优先返回已经预读的数据。缓冲为空且请求不小于缓冲容量时直接读取到底层，
 /// 避免一次额外复制。fill_buf() 返回的视图在下一次可变操作前有效。
-class BufReader final : public Reader
-{
+class BufReader final : public Reader {
 public:
     BufReader(const BufReader&)            = delete;
     BufReader& operator=(const BufReader&) = delete;
@@ -62,8 +61,7 @@ private:
 ///
 /// flush() 是可观察错误的正常关闭路径。析构函数仅 best-effort 写出本地缓冲，不调用底层
 /// flush()，业务代码不能依赖析构确认写入成功。
-class BufWriter final : public Writer
-{
+class BufWriter final : public Writer {
 public:
     BufWriter(const BufWriter&)            = delete;
     BufWriter& operator=(const BufWriter&) = delete;

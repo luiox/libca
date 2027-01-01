@@ -16,25 +16,21 @@ namespace ca::io {
 namespace {
 
 #if defined(_WIN32)
-HANDLE to_handle(RawHandle handle) noexcept
-{
+HANDLE to_handle(RawHandle handle) noexcept {
     return reinterpret_cast<HANDLE>(handle);
 }
 
-RawHandle from_handle(HANDLE handle) noexcept
-{
+RawHandle from_handle(HANDLE handle) noexcept {
     return reinterpret_cast<RawHandle>(handle);
 }
 
-bool is_valid_handle(RawHandle handle) noexcept
-{
+bool is_valid_handle(RawHandle handle) noexcept {
     // Windows 上无效句柄有两个哨兵：NULL(0) 和 INVALID_HANDLE_VALUE(-1)，
     // 不同 Win32 API 返回不同，需同时排除。
     return handle != 0 && handle != -1;
 }
 #else
-bool is_valid_handle(RawHandle handle) noexcept
-{
+bool is_valid_handle(RawHandle handle) noexcept {
     return handle >= 0;
 }
 #endif
@@ -42,15 +38,12 @@ bool is_valid_handle(RawHandle handle) noexcept
 }   // namespace
 
 OwnedHandle::OwnedHandle(RawHandle handle) noexcept
-    : handle_(handle)
-{}
+    : handle_(handle) {}
 
 OwnedHandle::OwnedHandle(OwnedHandle&& other) noexcept
-    : handle_(other.release())
-{}
+    : handle_(other.release()) {}
 
-OwnedHandle& OwnedHandle::operator=(OwnedHandle&& other) noexcept
-{
+OwnedHandle& OwnedHandle::operator=(OwnedHandle&& other) noexcept {
     if (this != &other) {
         close_noexcept();
         handle_ = other.release();
@@ -58,24 +51,19 @@ OwnedHandle& OwnedHandle::operator=(OwnedHandle&& other) noexcept
     return *this;
 }
 
-OwnedHandle::~OwnedHandle()
-{
+OwnedHandle::~OwnedHandle() {
     close_noexcept();
 }
 
-IoResult<OwnedHandle> OwnedHandle::adopt(RawHandle handle)
-{
+IoResult<OwnedHandle> OwnedHandle::adopt(RawHandle handle) {
     if (!is_valid_handle(handle))
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::InvalidInput, "cannot adopt an invalid native handle"));
+        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput, "cannot adopt an invalid native handle"));
     return ca::core::Ok(OwnedHandle(handle));
 }
 
-IoResult<OwnedHandle> OwnedHandle::duplicate() const
-{
+IoResult<OwnedHandle> OwnedHandle::duplicate() const {
     if (!is_valid())
-        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput,
-                                                "cannot duplicate an empty native handle"));
+        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput, "cannot duplicate an empty native handle"));
 #if defined(_WIN32)
     HANDLE duplicate_handle = nullptr;
     if (!DuplicateHandle(GetCurrentProcess(),
@@ -105,18 +93,15 @@ IoResult<OwnedHandle> OwnedHandle::duplicate() const
 #endif
 }
 
-bool OwnedHandle::is_valid() const noexcept
-{
+bool OwnedHandle::is_valid() const noexcept {
     return is_valid_handle(handle_);
 }
 
-RawHandle OwnedHandle::get() const noexcept
-{
+RawHandle OwnedHandle::get() const noexcept {
     return handle_;
 }
 
-IoResult<void> OwnedHandle::close()
-{
+IoResult<void> OwnedHandle::close() {
     if (!is_valid())
         return ca::core::Ok();
     const RawHandle closing = release();
@@ -130,15 +115,13 @@ IoResult<void> OwnedHandle::close()
     return ca::core::Ok();
 }
 
-RawHandle OwnedHandle::release() noexcept
-{
+RawHandle OwnedHandle::release() noexcept {
     const RawHandle released = handle_;
     handle_                  = -1;
     return released;
 }
 
-void OwnedHandle::close_noexcept() noexcept
-{
+void OwnedHandle::close_noexcept() noexcept {
     if (!is_valid())
         return;
     const RawHandle closing = release();

@@ -10,8 +10,7 @@ namespace {
 
 using namespace std::chrono_literals;
 
-TEST(StopTokenTest, DefaultTokenHasNoStopState)
-{
+TEST(StopTokenTest, DefaultTokenHasNoStopState) {
     StopToken token;
 
     EXPECT_FALSE(token.stop_possible());
@@ -19,8 +18,7 @@ TEST(StopTokenTest, DefaultTokenHasNoStopState)
     EXPECT_FALSE(token.wait_for(1ms));
 }
 
-TEST(StopTokenTest, CopiesObserveOneIdempotentStopRequest)
-{
+TEST(StopTokenTest, CopiesObserveOneIdempotentStopRequest) {
     StopSource source;
     StopSource copy  = source;
     StopToken  token = source.token();
@@ -33,11 +31,10 @@ TEST(StopTokenTest, CopiesObserveOneIdempotentStopRequest)
     EXPECT_FALSE(source.request_stop());
 }
 
-TEST(StopTokenTest, WaitWakesWhenStopIsRequested)
-{
+TEST(StopTokenTest, WaitWakesWhenStopIsRequested) {
     StopSource source;
-    StopToken  token = source.token();
-    auto waiter = std::async(std::launch::async, [token]() {
+    StopToken  token  = source.token();
+    auto       waiter = std::async(std::launch::async, [token]() {
         token.wait();
         return token.stop_requested();
     });
@@ -48,8 +45,7 @@ TEST(StopTokenTest, WaitWakesWhenStopIsRequested)
     EXPECT_TRUE(waiter.get());
 }
 
-TEST(StopTokenTest, WaitForReportsTimeoutAndLaterStop)
-{
+TEST(StopTokenTest, WaitForReportsTimeoutAndLaterStop) {
     StopSource source;
     StopToken  token = source.token();
 

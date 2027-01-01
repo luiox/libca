@@ -44,42 +44,32 @@ template<typename T>
 using StatusResult = ca::core::StatusResult<T>;
 
 #if defined(_WIN32)
-HANDLE to_handle(std::intptr_t value)
-{
+HANDLE to_handle(std::intptr_t value) {
     return reinterpret_cast<HANDLE>(value);
 }
-std::intptr_t to_native(HANDLE value)
-{
+std::intptr_t to_native(HANDLE value) {
     return reinterpret_cast<std::intptr_t>(value);
 }
 
-Status windows_error(const char* operation)
-{
-    return ErrStatus(StatusCode::INTERNAL,
-                     ca::str::format_std("{} failed with Windows error {}",
-                                         operation,
-                                         static_cast<unsigned long>(GetLastError())));
+Status windows_error(const char* operation) {
+    return ErrStatus(
+        StatusCode::INTERNAL,
+        ca::str::format_std("{} failed with Windows error {}", operation, static_cast<unsigned long>(GetLastError())));
 }
 
-StatusResult<std::wstring> utf8_to_utf16(const std::string& value)
-{
-    const int length = MultiByteToWideChar(
-        CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()), nullptr, 0);
+StatusResult<std::wstring> utf8_to_utf16(const std::string& value) {
+    const int length =
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()), nullptr, 0);
     if (length <= 0)
         return Err(ErrStatus(StatusCode::INVALID_ARGUMENT, "name is not valid UTF-8"));
     std::wstring converted(static_cast<usize>(length), L'\0');
-    if (MultiByteToWideChar(CP_UTF8,
-                            MB_ERR_INVALID_CHARS,
-                            value.data(),
-                            static_cast<int>(value.size()),
-                            &converted[0],
-                            length) == 0)
+    if (MultiByteToWideChar(
+            CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()), &converted[0], length) == 0)
         return Err(windows_error("MultiByteToWideChar"));
     return Ok(std::move(converted));
 }
 
-StatusResult<std::wstring> pipe_name(const std::string& name)
-{
+StatusResult<std::wstring> pipe_name(const std::string& name) {
     auto converted = utf8_to_utf16(name);
     if (converted.is_err())
         return Err(converted.unwrap_err());
@@ -92,8 +82,7 @@ StatusResult<std::wstring> pipe_name(const std::string& name)
     return Ok(std::move(value));
 }
 
-StatusResult<std::wstring> mailslot_name(const std::string& name)
-{
+StatusResult<std::wstring> mailslot_name(const std::string& name) {
     auto converted = utf8_to_utf16(name);
     if (converted.is_err())
         return Err(converted.unwrap_err());
@@ -102,25 +91,20 @@ StatusResult<std::wstring> mailslot_name(const std::string& name)
 #endif
 
 #if !defined(_WIN32)
-int to_fd(std::intptr_t value)
-{
+int to_fd(std::intptr_t value) {
     return static_cast<int>(value);
 }
 
-Status posix_error(const char* operation)
-{
-    return ErrStatus(StatusCode::INTERNAL,
-                     ca::str::format_std("{} failed: {}", operation, std::strerror(errno)));
+Status posix_error(const char* operation) {
+    return ErrStatus(StatusCode::INTERNAL, ca::str::format_std("{} failed: {}", operation, std::strerror(errno)));
 }
 
 // POSIX 命名管道在 Linux 上回退为 AF_UNIX socket：把简单名字映射到 /tmp 下
 // 固定前缀的套接字文件，禁止含 '/' 防止越权写任意路径。长度上限由 sockaddr_un
 // 的 sun_path 决定，超长直接报错（截断会产生不可连接的路径）。
-StatusResult<std::string> unix_socket_path(const std::string& name)
-{
+StatusResult<std::string> unix_socket_path(const std::string& name) {
     if (name.empty() || name.find('/') != std::string::npos)
-        return Err(
-            ErrStatus(StatusCode::INVALID_ARGUMENT, "named pipe name must be a simple token"));
+        return Err(ErrStatus(StatusCode::INVALID_ARGUMENT, "named pipe name must be a simple token"));
     const std::string path = ca::str::format_std("/tmp/libca_process_{}.sock", name);
     if (path.size() >= sizeof(sockaddr_un{}.sun_path))
         return Err(ErrStatus(StatusCode::INVALID_ARGUMENT, "named pipe name is too long"));
@@ -129,19 +113,16 @@ StatusResult<std::string> unix_socket_path(const std::string& name)
 
 // POSIX 共享内存 / 命名信号量 / 消息队列的名字必须以 '/' 开头且不含其它 '/'，
 // 否则 shm_open / sem_open / mq_open 会失败。统一加前缀保证合法。
-StatusResult<std::string> posix_shared_memory_name(const std::string& name)
-{
+StatusResult<std::string> posix_shared_memory_name(const std::string& name) {
     if (name.empty() || name.find('/') != std::string::npos)
-        return Err(
-            ErrStatus(StatusCode::INVALID_ARGUMENT, "shared memory name must be a simple token"));
+        return Err(ErrStatus(StatusCode::INVALID_ARGUMENT, "shared memory name must be a simple token"));
     return Ok(ca::str::format_std("/libca_process_{}", name));
 }
 #endif
 
 // 名字合法性双平台同口径：remove_* 在 Windows 上虽是空操作，仍拒绝路径型名字，
 // 避免Windows 通过、Linux 拒绝的平台行为分叉。
-Status validate_simple_token(const std::string& name)
-{
+Status validate_simple_token(const std::string& name) {
     if (name.empty() || name.find('/') != std::string::npos)
         return ErrStatus(StatusCode::INVALID_ARGUMENT, "name must be a simple token");
     return OkStatus();
@@ -150,19 +131,15 @@ Status validate_simple_token(const std::string& name)
 }   // namespace
 
 NamedPipeConnection::NamedPipeConnection(std::intptr_t native_handle) noexcept
-    : native_handle_(native_handle)
-{}
-NamedPipeConnection::~NamedPipeConnection()
-{
+    : native_handle_(native_handle) {}
+NamedPipeConnection::~NamedPipeConnection() {
     close();
 }
 NamedPipeConnection::NamedPipeConnection(NamedPipeConnection&& other) noexcept
-    : native_handle_(other.native_handle_)
-{
+    : native_handle_(other.native_handle_) {
     other.native_handle_ = -1;
 }
-NamedPipeConnection& NamedPipeConnection::operator=(NamedPipeConnection&& other) noexcept
-{
+NamedPipeConnection& NamedPipeConnection::operator=(NamedPipeConnection&& other) noexcept {
     if (this != &other) {
         close();
         native_handle_       = other.native_handle_;
@@ -170,12 +147,10 @@ NamedPipeConnection& NamedPipeConnection::operator=(NamedPipeConnection&& other)
     }
     return *this;
 }
-bool NamedPipeConnection::is_open() const noexcept
-{
+bool NamedPipeConnection::is_open() const noexcept {
     return native_handle_ != -1;
 }
-void NamedPipeConnection::close() noexcept
-{
+void NamedPipeConnection::close() noexcept {
     if (!is_open())
         return;
 #if defined(_WIN32)
@@ -186,8 +161,7 @@ void NamedPipeConnection::close() noexcept
     native_handle_ = -1;
 }
 
-StatusResult<usize> NamedPipeConnection::read(void* buffer, usize capacity)
-{
+StatusResult<usize> NamedPipeConnection::read(void* buffer, usize capacity) {
     if (!is_open())
         return Err(ErrStatus(StatusCode::FAILED_PRECONDITION, "read on a closed named pipe"));
 #if defined(_WIN32)
@@ -195,8 +169,7 @@ StatusResult<usize> NamedPipeConnection::read(void* buffer, usize capacity)
     if (capacity > static_cast<usize>(std::numeric_limits<DWORD>::max()))
         return Err(ErrStatus(StatusCode::OUT_OF_RANGE, "read capacity exceeds DWORD limit"));
     DWORD count = 0;
-    if (!ReadFile(
-            to_handle(native_handle_), buffer, static_cast<DWORD>(capacity), &count, nullptr)) {
+    if (!ReadFile(to_handle(native_handle_), buffer, static_cast<DWORD>(capacity), &count, nullptr)) {
         if (GetLastError() == ERROR_BROKEN_PIPE)
             return Ok(static_cast<usize>(0));
         return Err(windows_error("ReadFile"));
@@ -204,30 +177,23 @@ StatusResult<usize> NamedPipeConnection::read(void* buffer, usize capacity)
     return Ok(static_cast<usize>(count));
 #else
     // POSIX read 长度超过 SSIZE_MAX 是 UB（POSIX 规定），单次封顶。
-    const usize capped =
-        std::min<usize>(capacity, static_cast<usize>(std::numeric_limits<ssize_t>::max()));
-    const ssize_t count = ::read(to_fd(native_handle_), buffer, capped);
+    const usize   capped = std::min<usize>(capacity, static_cast<usize>(std::numeric_limits<ssize_t>::max()));
+    const ssize_t count  = ::read(to_fd(native_handle_), buffer, capped);
     if (count < 0)
         return Err(posix_error("read"));
     return Ok(static_cast<usize>(count));
 #endif
 }
 
-Status NamedPipeConnection::write_all(const void* data, usize length)
-{
+Status NamedPipeConnection::write_all(const void* data, usize length) {
     if (!is_open())
         return ErrStatus(StatusCode::FAILED_PRECONDITION, "write on a closed named pipe");
 #if defined(_WIN32)
     usize offset = 0;
     while (offset < length) {
         DWORD       count = 0;
-        const DWORD chunk =
-            static_cast<DWORD>(std::min<usize>(length - offset, std::numeric_limits<DWORD>::max()));
-        if (!WriteFile(to_handle(native_handle_),
-                       static_cast<const char*>(data) + offset,
-                       chunk,
-                       &count,
-                       nullptr) ||
+        const DWORD chunk = static_cast<DWORD>(std::min<usize>(length - offset, std::numeric_limits<DWORD>::max()));
+        if (!WriteFile(to_handle(native_handle_), static_cast<const char*>(data) + offset, chunk, &count, nullptr) ||
             count == 0)
             return windows_error("WriteFile");
         offset += count;
@@ -237,10 +203,8 @@ Status NamedPipeConnection::write_all(const void* data, usize length)
     usize offset = 0;
     while (offset < length) {
         // POSIX write 长度超过 SSIZE_MAX 是 UB，单次封顶（循环继续写剩余部分）。
-        const usize   capped = std::min<usize>(
-            length - offset, static_cast<usize>(std::numeric_limits<ssize_t>::max()));
-        const ssize_t count =
-            ::write(to_fd(native_handle_), static_cast<const char*>(data) + offset, capped);
+        const usize capped  = std::min<usize>(length - offset, static_cast<usize>(std::numeric_limits<ssize_t>::max()));
+        const ssize_t count = ::write(to_fd(native_handle_), static_cast<const char*>(data) + offset, capped);
         if (count < 0) {
             if (errno == EINTR)
                 continue;
@@ -251,25 +215,20 @@ Status NamedPipeConnection::write_all(const void* data, usize length)
     return OkStatus();
 #endif
 }
-Status NamedPipeConnection::write_all(const std::string& data)
-{
+Status NamedPipeConnection::write_all(const std::string& data) {
     return write_all(data.data(), data.size());
 }
 
 NamedPipeServer::NamedPipeServer(std::intptr_t native_handle) noexcept
-    : native_handle_(native_handle)
-{}
-NamedPipeServer::~NamedPipeServer()
-{
+    : native_handle_(native_handle) {}
+NamedPipeServer::~NamedPipeServer() {
     close();
 }
 NamedPipeServer::NamedPipeServer(NamedPipeServer&& other) noexcept
-    : native_handle_(other.native_handle_)
-{
+    : native_handle_(other.native_handle_) {
     other.native_handle_ = -1;
 }
-NamedPipeServer& NamedPipeServer::operator=(NamedPipeServer&& other) noexcept
-{
+NamedPipeServer& NamedPipeServer::operator=(NamedPipeServer&& other) noexcept {
     if (this != &other) {
         close();
         native_handle_       = other.native_handle_;
@@ -277,8 +236,7 @@ NamedPipeServer& NamedPipeServer::operator=(NamedPipeServer&& other) noexcept
     }
     return *this;
 }
-void NamedPipeServer::close() noexcept
-{
+void NamedPipeServer::close() noexcept {
     if (native_handle_ == -1)
         return;
 #if defined(_WIN32)
@@ -286,16 +244,14 @@ void NamedPipeServer::close() noexcept
 #else
     sockaddr_un address{};
     socklen_t   address_length = sizeof(address);
-    if (getsockname(
-            to_fd(native_handle_), reinterpret_cast<sockaddr*>(&address), &address_length) == 0)
+    if (getsockname(to_fd(native_handle_), reinterpret_cast<sockaddr*>(&address), &address_length) == 0)
         unlink(address.sun_path);
     ::close(to_fd(native_handle_));
 #endif
     native_handle_ = -1;
 }
 
-StatusResult<NamedPipeServer> NamedPipeServer::create(const std::string& name)
-{
+StatusResult<NamedPipeServer> NamedPipeServer::create(const std::string& name) {
 #if defined(_WIN32)
     auto path = pipe_name(name);
     if (path.is_err())
@@ -332,9 +288,8 @@ StatusResult<NamedPipeServer> NamedPipeServer::create(const std::string& name)
     address.sun_family = AF_UNIX;
     std::strncpy(address.sun_path, std::move(path).unwrap().c_str(), sizeof(address.sun_path) - 1);
     if (bind(handle, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0) {
-        const auto error = errno == EADDRINUSE
-                               ? ErrStatus(StatusCode::ALREADY_EXISTS, "named pipe already exists")
-                               : posix_error("bind");
+        const auto error = errno == EADDRINUSE ? ErrStatus(StatusCode::ALREADY_EXISTS, "named pipe already exists")
+                                               : posix_error("bind");
         ::close(handle);
         return Err(error);
     }
@@ -348,11 +303,9 @@ StatusResult<NamedPipeServer> NamedPipeServer::create(const std::string& name)
 #endif
 }
 
-StatusResult<NamedPipeConnection> NamedPipeServer::accept()
-{
+StatusResult<NamedPipeConnection> NamedPipeServer::accept() {
     if (native_handle_ == -1)
-        return Err(
-            ErrStatus(StatusCode::FAILED_PRECONDITION, "accept on a closed named pipe server"));
+        return Err(ErrStatus(StatusCode::FAILED_PRECONDITION, "accept on a closed named pipe server"));
 #if defined(_WIN32)
     // ConnectNamedPipe 在客户端已先连上时会返回 FALSE 且 GetLastError == ERROR_PIPE_CONNECTED，
     // 这是合法的"已连接"状态而非错误，必须显式放行，否则会在客户端先于服务端 connect 的
@@ -375,19 +328,13 @@ StatusResult<NamedPipeConnection> NamedPipeServer::accept()
 #endif
 }
 
-StatusResult<NamedPipeConnection> NamedPipeClient::connect(const std::string& name)
-{
+StatusResult<NamedPipeConnection> NamedPipeClient::connect(const std::string& name) {
 #if defined(_WIN32)
     auto path = pipe_name(name);
     if (path.is_err())
         return Err(path.unwrap_err());
-    HANDLE handle = CreateFileW(std::move(path).unwrap().c_str(),
-                                GENERIC_READ | GENERIC_WRITE,
-                                0,
-                                nullptr,
-                                OPEN_EXISTING,
-                                0,
-                                nullptr);
+    HANDLE handle = CreateFileW(
+        std::move(path).unwrap().c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         if (GetLastError() == ERROR_FILE_NOT_FOUND)
             return Err(ErrStatus(StatusCode::NOT_FOUND, "named pipe not found"));
@@ -405,9 +352,8 @@ StatusResult<NamedPipeConnection> NamedPipeClient::connect(const std::string& na
     address.sun_family = AF_UNIX;
     std::strncpy(address.sun_path, std::move(path).unwrap().c_str(), sizeof(address.sun_path) - 1);
     if (::connect(handle, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0) {
-        const auto error = errno == ENOENT
-                               ? ErrStatus(StatusCode::NOT_FOUND, "named pipe not found")
-                               : posix_error("connect");
+        const auto error =
+            errno == ENOENT ? ErrStatus(StatusCode::NOT_FOUND, "named pipe not found") : posix_error("connect");
         ::close(handle);
         return Err(error);
     }
@@ -418,23 +364,19 @@ StatusResult<NamedPipeConnection> NamedPipeClient::connect(const std::string& na
 SharedMemory::SharedMemory(std::intptr_t native_handle, void* data, usize size) noexcept
     : native_handle_(native_handle)
     , data_(data)
-    , size_(size)
-{}
-SharedMemory::~SharedMemory()
-{
+    , size_(size) {}
+SharedMemory::~SharedMemory() {
     close();
 }
 SharedMemory::SharedMemory(SharedMemory&& other) noexcept
     : native_handle_(other.native_handle_)
     , data_(other.data_)
-    , size_(other.size_)
-{
+    , size_(other.size_) {
     other.native_handle_ = -1;
     other.data_          = nullptr;
     other.size_          = 0;
 }
-SharedMemory& SharedMemory::operator=(SharedMemory&& other) noexcept
-{
+SharedMemory& SharedMemory::operator=(SharedMemory&& other) noexcept {
     if (this != &other) {
         close();
         native_handle_       = other.native_handle_;
@@ -446,24 +388,19 @@ SharedMemory& SharedMemory::operator=(SharedMemory&& other) noexcept
     }
     return *this;
 }
-bool SharedMemory::is_open() const noexcept
-{
+bool SharedMemory::is_open() const noexcept {
     return native_handle_ != -1 && data_ != nullptr;
 }
-void* SharedMemory::data() noexcept
-{
+void* SharedMemory::data() noexcept {
     return data_;
 }
-const void* SharedMemory::data() const noexcept
-{
+const void* SharedMemory::data() const noexcept {
     return data_;
 }
-usize SharedMemory::size() const noexcept
-{
+usize SharedMemory::size() const noexcept {
     return size_;
 }
-void SharedMemory::close() noexcept
-{
+void SharedMemory::close() noexcept {
     if (!is_open())
         return;
 #if defined(_WIN32)
@@ -481,8 +418,7 @@ void SharedMemory::close() noexcept
     size_          = 0;
 }
 
-StatusResult<SharedMemory> SharedMemory::create(const std::string& name, usize size)
-{
+StatusResult<SharedMemory> SharedMemory::create(const std::string& name, usize size) {
     if (size == 0)
         return Err(ErrStatus(StatusCode::INVALID_ARGUMENT, "shared memory size must be nonzero"));
 #if defined(_WIN32)
@@ -492,7 +428,7 @@ StatusResult<SharedMemory> SharedMemory::create(const std::string& name, usize s
     const u64 length = static_cast<u64>(size);
     // CreateFileMappingW 即使返回成功句柄，若同名对象已存在也会设 GetLastError = ERROR_ALREADY_EXISTS，
     // 必须用这个标志区分"新建者"与"复用者"，只有新建者才被视为 create 成功。
-    HANDLE    handle = CreateFileMappingW(INVALID_HANDLE_VALUE,
+    HANDLE handle = CreateFileMappingW(INVALID_HANDLE_VALUE,
                                        nullptr,
                                        PAGE_READWRITE,
                                        static_cast<DWORD>(length >> 32),
@@ -540,14 +476,12 @@ StatusResult<SharedMemory> SharedMemory::create(const std::string& name, usize s
 #endif
 }
 
-StatusResult<SharedMemory> SharedMemory::open(const std::string& name)
-{
+StatusResult<SharedMemory> SharedMemory::open(const std::string& name) {
 #if defined(_WIN32)
     auto wide_name = utf8_to_utf16(name);
     if (wide_name.is_err())
         return Err(wide_name.unwrap_err());
-    HANDLE handle =
-        OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, std::move(wide_name).unwrap().c_str());
+    HANDLE handle = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, std::move(wide_name).unwrap().c_str());
     if (!handle) {
         if (GetLastError() == ERROR_FILE_NOT_FOUND)
             return Err(ErrStatus(StatusCode::NOT_FOUND, "shared memory not found"));
@@ -579,8 +513,7 @@ StatusResult<SharedMemory> SharedMemory::open(const std::string& name)
         return Err(posix_error("shm_open"));
     }
     // POSIX 共享内存打开后大小由 fstat 推断；创建者已经 ftruncate 设过，这里只读。
-    struct stat info
-    {};
+    struct stat info{};
     if (fstat(handle, &info) != 0 || info.st_size <= 0) {
         const auto error = posix_error("fstat");
         ::close(handle);
@@ -598,19 +531,15 @@ StatusResult<SharedMemory> SharedMemory::open(const std::string& name)
 }
 
 NamedSemaphore::NamedSemaphore(std::intptr_t native_handle) noexcept
-    : native_handle_(native_handle)
-{}
-NamedSemaphore::~NamedSemaphore()
-{
+    : native_handle_(native_handle) {}
+NamedSemaphore::~NamedSemaphore() {
     close();
 }
 NamedSemaphore::NamedSemaphore(NamedSemaphore&& other) noexcept
-    : native_handle_(other.native_handle_)
-{
+    : native_handle_(other.native_handle_) {
     other.native_handle_ = -1;
 }
-NamedSemaphore& NamedSemaphore::operator=(NamedSemaphore&& other) noexcept
-{
+NamedSemaphore& NamedSemaphore::operator=(NamedSemaphore&& other) noexcept {
     if (this != &other) {
         close();
         native_handle_       = other.native_handle_;
@@ -618,8 +547,7 @@ NamedSemaphore& NamedSemaphore::operator=(NamedSemaphore&& other) noexcept
     }
     return *this;
 }
-void NamedSemaphore::close() noexcept
-{
+void NamedSemaphore::close() noexcept {
     if (native_handle_ == -1)
         return;
 #if defined(_WIN32)
@@ -635,14 +563,13 @@ void NamedSemaphore::close() noexcept
     native_handle_ = -1;
 }
 
-StatusResult<NamedSemaphore> NamedSemaphore::create(const std::string& name, u32 initial_count)
-{
+StatusResult<NamedSemaphore> NamedSemaphore::create(const std::string& name, u32 initial_count) {
 #if defined(_WIN32)
     auto wide_name = utf8_to_utf16(name);
     if (wide_name.is_err())
         return Err(wide_name.unwrap_err());
-    HANDLE handle = CreateSemaphoreW(
-        nullptr, static_cast<LONG>(initial_count), LONG_MAX, std::move(wide_name).unwrap().c_str());
+    HANDLE handle =
+        CreateSemaphoreW(nullptr, static_cast<LONG>(initial_count), LONG_MAX, std::move(wide_name).unwrap().c_str());
     if (!handle)
         return Err(windows_error("CreateSemaphoreW"));
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
@@ -654,24 +581,20 @@ StatusResult<NamedSemaphore> NamedSemaphore::create(const std::string& name, u32
     auto path = posix_shared_memory_name(name);
     if (path.is_err())
         return Err(path.unwrap_err());
-    sem_t* handle =
-        sem_open(std::move(path).unwrap().c_str(), O_CREAT | O_EXCL, 0600, initial_count);
+    sem_t* handle = sem_open(std::move(path).unwrap().c_str(), O_CREAT | O_EXCL, 0600, initial_count);
     if (handle == SEM_FAILED)
-        return Err(errno == EEXIST
-                       ? ErrStatus(StatusCode::ALREADY_EXISTS, "semaphore already exists")
-                       : posix_error("sem_open"));
+        return Err(errno == EEXIST ? ErrStatus(StatusCode::ALREADY_EXISTS, "semaphore already exists")
+                                   : posix_error("sem_open"));
     return Ok(NamedSemaphore(reinterpret_cast<std::intptr_t>(handle)));
 #endif
 }
 
-StatusResult<NamedSemaphore> NamedSemaphore::open(const std::string& name)
-{
+StatusResult<NamedSemaphore> NamedSemaphore::open(const std::string& name) {
 #if defined(_WIN32)
     auto wide_name = utf8_to_utf16(name);
     if (wide_name.is_err())
         return Err(wide_name.unwrap_err());
-    HANDLE handle =
-        OpenSemaphoreW(SEMAPHORE_ALL_ACCESS, FALSE, std::move(wide_name).unwrap().c_str());
+    HANDLE handle = OpenSemaphoreW(SEMAPHORE_ALL_ACCESS, FALSE, std::move(wide_name).unwrap().c_str());
     if (!handle) {
         if (GetLastError() == ERROR_FILE_NOT_FOUND)
             return Err(ErrStatus(StatusCode::NOT_FOUND, "semaphore not found"));
@@ -684,14 +607,12 @@ StatusResult<NamedSemaphore> NamedSemaphore::open(const std::string& name)
         return Err(path.unwrap_err());
     sem_t* handle = sem_open(std::move(path).unwrap().c_str(), 0);
     if (handle == SEM_FAILED)
-        return Err(errno == ENOENT ? ErrStatus(StatusCode::NOT_FOUND, "semaphore not found")
-                                   : posix_error("sem_open"));
+        return Err(errno == ENOENT ? ErrStatus(StatusCode::NOT_FOUND, "semaphore not found") : posix_error("sem_open"));
     return Ok(NamedSemaphore(reinterpret_cast<std::intptr_t>(handle)));
 #endif
 }
 
-Status NamedSemaphore::acquire()
-{
+Status NamedSemaphore::acquire() {
     if (native_handle_ == -1)
         return ErrStatus(StatusCode::FAILED_PRECONDITION, "acquire on a closed semaphore");
 #if defined(_WIN32)
@@ -707,17 +628,16 @@ Status NamedSemaphore::acquire()
 #endif
 }
 
-StatusResult<bool> NamedSemaphore::try_acquire_for(std::chrono::milliseconds timeout)
-{
+StatusResult<bool> NamedSemaphore::try_acquire_for(std::chrono::milliseconds timeout) {
     if (native_handle_ == -1)
         return Err(ErrStatus(StatusCode::FAILED_PRECONDITION, "wait on a closed semaphore"));
 #if defined(_WIN32)
     // Windows WaitForSingleObject 相对超时即可，超时返回 WAIT_TIMEOUT。
     // DWORD-1 作为上限避开溢出（与 MessageQueue::receive_for 同口径）。
     const auto  milliseconds = std::max<i64>(0, timeout.count());
-    const DWORD wait        = static_cast<DWORD>(std::min<i64>(
-        milliseconds, static_cast<i64>(std::numeric_limits<DWORD>::max() - 1)));
-    const DWORD result      = WaitForSingleObject(to_handle(native_handle_), wait);
+    const DWORD wait =
+        static_cast<DWORD>(std::min<i64>(milliseconds, static_cast<i64>(std::numeric_limits<DWORD>::max() - 1)));
+    const DWORD result = WaitForSingleObject(to_handle(native_handle_), wait);
     if (result == WAIT_OBJECT_0)
         return Ok(true);
     if (result == WAIT_TIMEOUT)
@@ -742,8 +662,7 @@ StatusResult<bool> NamedSemaphore::try_acquire_for(std::chrono::milliseconds tim
 #endif
 }
 
-Status NamedSemaphore::release(u32 count)
-{
+Status NamedSemaphore::release(u32 count) {
     if (native_handle_ == -1 || count == 0)
         return ErrStatus(StatusCode::INVALID_ARGUMENT, "invalid semaphore release");
 #if defined(_WIN32)
@@ -761,27 +680,22 @@ Status NamedSemaphore::release(u32 count)
 #endif
 }
 
-MessageQueue::MessageQueue(std::intptr_t native_handle, usize max_message_size,
-                           bool receiver) noexcept
+MessageQueue::MessageQueue(std::intptr_t native_handle, usize max_message_size, bool receiver) noexcept
     : native_handle_(native_handle)
     , max_message_size_(max_message_size)
-    , receiver_(receiver)
-{}
-MessageQueue::~MessageQueue()
-{
+    , receiver_(receiver) {}
+MessageQueue::~MessageQueue() {
     close();
 }
 MessageQueue::MessageQueue(MessageQueue&& other) noexcept
     : native_handle_(other.native_handle_)
     , max_message_size_(other.max_message_size_)
-    , receiver_(other.receiver_)
-{
+    , receiver_(other.receiver_) {
     other.native_handle_    = -1;
     other.max_message_size_ = 0;
     other.receiver_         = false;
 }
-MessageQueue& MessageQueue::operator=(MessageQueue&& other) noexcept
-{
+MessageQueue& MessageQueue::operator=(MessageQueue&& other) noexcept {
     if (this != &other) {
         close();
         native_handle_          = other.native_handle_;
@@ -793,8 +707,7 @@ MessageQueue& MessageQueue::operator=(MessageQueue&& other) noexcept
     }
     return *this;
 }
-void MessageQueue::close() noexcept
-{
+void MessageQueue::close() noexcept {
     if (native_handle_ == -1)
         return;
 #if defined(_WIN32)
@@ -807,8 +720,7 @@ void MessageQueue::close() noexcept
     receiver_         = false;
 }
 
-StatusResult<MessageQueue> MessageQueue::create(const std::string& name, usize max_message_size)
-{
+StatusResult<MessageQueue> MessageQueue::create(const std::string& name, usize max_message_size) {
     if (max_message_size == 0)
         return Err(ErrStatus(StatusCode::INVALID_ARGUMENT, "message size must be nonzero"));
 #if defined(_WIN32)
@@ -819,8 +731,7 @@ StatusResult<MessageQueue> MessageQueue::create(const std::string& name, usize m
         return Err(path.unwrap_err());
     // Windows mailslot 是单向的：CreateMailslotW 返回的句柄只能读（服务端角色），
     // 客户端必须用 CreateFileW 以 GENERIC_WRITE 打开同名 slot 写入。故 receiver_=true。
-    HANDLE handle = CreateMailslotW(
-        std::move(path).unwrap().c_str(), static_cast<DWORD>(max_message_size), 0, nullptr);
+    HANDLE handle = CreateMailslotW(std::move(path).unwrap().c_str(), static_cast<DWORD>(max_message_size), 0, nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         // 同名 mailslot 已存在时报 ERROR_ALREADY_EXISTS，映射为文档承诺的 ALREADY_EXISTS。
         if (GetLastError() == ERROR_ALREADY_EXISTS)
@@ -837,31 +748,23 @@ StatusResult<MessageQueue> MessageQueue::create(const std::string& name, usize m
     mq_attr attributes{};
     attributes.mq_maxmsg  = 10;
     attributes.mq_msgsize = static_cast<long>(max_message_size);
-    const mqd_t handle =
-        mq_open(std::move(path).unwrap().c_str(), O_CREAT | O_EXCL | O_RDWR, 0600, &attributes);
+    const mqd_t handle    = mq_open(std::move(path).unwrap().c_str(), O_CREAT | O_EXCL | O_RDWR, 0600, &attributes);
     if (handle == static_cast<mqd_t>(-1))
-        return Err(errno == EEXIST
-                       ? ErrStatus(StatusCode::ALREADY_EXISTS, "message queue already exists")
-                       : posix_error("mq_open"));
+        return Err(errno == EEXIST ? ErrStatus(StatusCode::ALREADY_EXISTS, "message queue already exists")
+                                   : posix_error("mq_open"));
     return Ok(MessageQueue(static_cast<std::intptr_t>(handle), max_message_size, true));
 #endif
 }
 
-StatusResult<MessageQueue> MessageQueue::open(const std::string& name)
-{
+StatusResult<MessageQueue> MessageQueue::open(const std::string& name) {
 #if defined(_WIN32)
     auto path = mailslot_name(name);
     if (path.is_err())
         return Err(path.unwrap_err());
     // mailslot 客户端：GENERIC_WRITE 打开，FILE_SHARE_READ 允许其它客户端并发写。
     // receiver_=false 与 max_message_size_=0 标记只写状态（receive 会拒绝）。
-    HANDLE handle = CreateFileW(std::move(path).unwrap().c_str(),
-                                GENERIC_WRITE,
-                                FILE_SHARE_READ,
-                                nullptr,
-                                OPEN_EXISTING,
-                                0,
-                                nullptr);
+    HANDLE handle = CreateFileW(
+        std::move(path).unwrap().c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         if (GetLastError() == ERROR_FILE_NOT_FOUND)
             return Err(ErrStatus(StatusCode::NOT_FOUND, "message queue not found"));
@@ -884,13 +787,11 @@ StatusResult<MessageQueue> MessageQueue::open(const std::string& name)
         mq_close(handle);
         return Err(error);
     }
-    return Ok(MessageQueue(
-        static_cast<std::intptr_t>(handle), static_cast<usize>(attributes.mq_msgsize), true));
+    return Ok(MessageQueue(static_cast<std::intptr_t>(handle), static_cast<usize>(attributes.mq_msgsize), true));
 #endif
 }
 
-Status MessageQueue::send(const void* data, usize length)
-{
+Status MessageQueue::send(const void* data, usize length) {
     if (native_handle_ == -1)
         return ErrStatus(StatusCode::FAILED_PRECONDITION, "send on a closed message queue");
     if (data == nullptr && length != 0)
@@ -899,29 +800,24 @@ Status MessageQueue::send(const void* data, usize length)
     if (length > static_cast<usize>(std::numeric_limits<DWORD>::max()))
         return ErrStatus(StatusCode::OUT_OF_RANGE, "message exceeds DWORD capacity");
     DWORD count = 0;
-    if (!WriteFile(to_handle(native_handle_), data, static_cast<DWORD>(length), &count, nullptr) ||
-        count != length)
+    if (!WriteFile(to_handle(native_handle_), data, static_cast<DWORD>(length), &count, nullptr) || count != length)
         return windows_error("WriteFile");
     return OkStatus();
 #else
     if (length > max_message_size_)
         return ErrStatus(StatusCode::OUT_OF_RANGE, "message exceeds queue capacity");
-    return mq_send(static_cast<mqd_t>(native_handle_), static_cast<const char*>(data), length, 0) ==
-                   0
+    return mq_send(static_cast<mqd_t>(native_handle_), static_cast<const char*>(data), length, 0) == 0
                ? OkStatus()
                : posix_error("mq_send");
 #endif
 }
-Status MessageQueue::send(const std::string& data)
-{
+Status MessageQueue::send(const std::string& data) {
     return send(data.data(), data.size());
 }
 
-StatusResult<std::string> MessageQueue::receive()
-{
+StatusResult<std::string> MessageQueue::receive() {
     if (native_handle_ == -1 || !receiver_)
-        return Err(
-            ErrStatus(StatusCode::FAILED_PRECONDITION, "receive on a sender-only message queue"));
+        return Err(ErrStatus(StatusCode::FAILED_PRECONDITION, "receive on a sender-only message queue"));
 #if defined(_WIN32)
     // mailslot 服务端默认无限等待：MAIRSLOT_WAIT_FOREVER 显式设定（防止之前
     // receive_for 改过超时值残留）。接收缓冲按 max_message_size_ 预分配，ReadFile
@@ -930,19 +826,15 @@ StatusResult<std::string> MessageQueue::receive()
         return Err(windows_error("SetMailslotInfo"));
     std::string result(max_message_size_, '\0');
     DWORD       count = 0;
-    if (!ReadFile(to_handle(native_handle_),
-                  &result[0],
-                  static_cast<DWORD>(max_message_size_),
-                  &count,
-                  nullptr))
+    if (!ReadFile(to_handle(native_handle_), &result[0], static_cast<DWORD>(max_message_size_), &count, nullptr))
         return Err(windows_error("ReadFile"));
     result.resize(count);
     return Ok(std::move(result));
 #else
     // mq_receive 可能被信号中断（EINTR），需循环重试；缓冲大小必须 >= mq_msgsize，
     // 这里直接用 max_message_size_（由 mq_getattr 获取）。
-    std::string   result(max_message_size_, '\0');
-    ssize_t count = -1;
+    std::string result(max_message_size_, '\0');
+    ssize_t     count = -1;
     do {
         count = mq_receive(static_cast<mqd_t>(native_handle_), &result[0], result.size(), nullptr);
     } while (count < 0 && errno == EINTR);
@@ -953,28 +845,21 @@ StatusResult<std::string> MessageQueue::receive()
 #endif
 }
 
-StatusResult<std::optional<std::string>> MessageQueue::receive_for(
-    std::chrono::milliseconds timeout)
-{
+StatusResult<std::optional<std::string>> MessageQueue::receive_for(std::chrono::milliseconds timeout) {
     if (native_handle_ == -1 || !receiver_)
-        return Err(
-            ErrStatus(StatusCode::FAILED_PRECONDITION, "receive on a sender-only message queue"));
+        return Err(ErrStatus(StatusCode::FAILED_PRECONDITION, "receive on a sender-only message queue"));
 #if defined(_WIN32)
     // mailslot 超时通过 SetMailslotInfo 设置整个句柄的读超时（毫秒级，影响后续所有
     // ReadFile）。DWORD-1 作为上限避开溢出，ERROR_SEM_TIMEOUT 是 mailslot 专有的
     // 超时码（不是 WAIT_TIMEOUT，因为这里是同步 ReadFile 而非 wait 函数）。
-    const auto milliseconds = std::max<i64>(0, timeout.count());
-    const DWORD wait = static_cast<DWORD>(std::min<i64>(
-        milliseconds, static_cast<i64>(std::numeric_limits<DWORD>::max() - 1)));
+    const auto  milliseconds = std::max<i64>(0, timeout.count());
+    const DWORD wait =
+        static_cast<DWORD>(std::min<i64>(milliseconds, static_cast<i64>(std::numeric_limits<DWORD>::max() - 1)));
     if (!SetMailslotInfo(to_handle(native_handle_), wait))
         return Err(windows_error("SetMailslotInfo"));
     std::string result(max_message_size_, '\0');
     DWORD       count = 0;
-    if (!ReadFile(to_handle(native_handle_),
-                  &result[0],
-                  static_cast<DWORD>(max_message_size_),
-                  &count,
-                  nullptr)) {
+    if (!ReadFile(to_handle(native_handle_), &result[0], static_cast<DWORD>(max_message_size_), &count, nullptr)) {
         if (GetLastError() == ERROR_SEM_TIMEOUT)
             return Ok(std::optional<std::string>{});
         return Err(windows_error("ReadFile"));
@@ -988,14 +873,13 @@ StatusResult<std::optional<std::string>> MessageQueue::receive_for(
     if (clock_gettime(CLOCK_REALTIME, &deadline) != 0)
         return Err(posix_error("clock_gettime"));
     const i64 milliseconds = std::max<i64>(0, timeout.count());
-    const i64 ns = static_cast<i64>(deadline.tv_nsec) + milliseconds * 1000000;
+    const i64 ns           = static_cast<i64>(deadline.tv_nsec) + milliseconds * 1000000;
     deadline.tv_sec += ns / 1000000000;
     deadline.tv_nsec = ns % 1000000000;
-    std::string   result(max_message_size_, '\0');
-    ssize_t count = -1;
+    std::string result(max_message_size_, '\0');
+    ssize_t     count = -1;
     for (;;) {
-        count = mq_timedreceive(
-            static_cast<mqd_t>(native_handle_), &result[0], result.size(), nullptr, &deadline);
+        count = mq_timedreceive(static_cast<mqd_t>(native_handle_), &result[0], result.size(), nullptr, &deadline);
         if (count >= 0)
             break;
         if (errno == ETIMEDOUT)
@@ -1026,15 +910,13 @@ static_assert(alignof(detail::RingSlotHeader) == 8, "RingSlotHeader must be 8-by
 static_assert(detail::kRingHeaderSize % 64 == 0, "header block must be cache-line aligned");
 
 // 进程身份：pid + 出生戳。出生戳用于抵御 pid 复用造成的存活误判。
-struct ProcessIdentity
-{
+struct ProcessIdentity {
     u64 pid;
     u64 birth;
 };
 
 // 机器单调时钟毫秒（同机跨进程可比），作心跳与本地接收时限的统一时间源。
-u64 monotonic_millis()
-{
+u64 monotonic_millis() {
 #if defined(_WIN32)
     return static_cast<u64>(GetTickCount64());
 #else
@@ -1046,8 +928,7 @@ u64 monotonic_millis()
 
 // 心跳是否已落后超过 timeout_ms。
 // 心跳为 0 视为从未刷新（超时）；时钟出现回拨/未来值时保守视为未超时。
-bool heartbeat_stale(u64 heartbeat, i64 timeout_ms)
-{
+bool heartbeat_stale(u64 heartbeat, i64 timeout_ms) {
     if (heartbeat == 0)
         return true;
     const u64 now = monotonic_millis();
@@ -1057,13 +938,11 @@ bool heartbeat_stale(u64 heartbeat, i64 timeout_ms)
 }
 
 #if defined(_WIN32)
-u64 filetime_to_u64(const FILETIME& value)
-{
+u64 filetime_to_u64(const FILETIME& value) {
     return (static_cast<u64>(value.dwHighDateTime) << 32) | static_cast<u64>(value.dwLowDateTime);
 }
 
-u64 current_process_birth()
-{
+u64 current_process_birth() {
     FILETIME create_time{};
     FILETIME exit_time{};
     FILETIME kernel_time{};
@@ -1077,8 +956,7 @@ u64 current_process_birth()
 // POSIX 的 read_process_birth 定义在文件尾的 detail 命名空间（声明见 ipc.hpp，
 // 测试可直接调用验证 /proc 解析）。
 
-ProcessIdentity current_process_identity()
-{
+ProcessIdentity current_process_identity() {
 #if defined(_WIN32)
     return ProcessIdentity{static_cast<u64>(GetCurrentProcessId()), current_process_birth()};
 #else
@@ -1098,13 +976,11 @@ ProcessIdentity current_process_identity()
 #if !defined(_WIN32)
 using detail::read_process_birth;
 #endif
-bool process_identity_alive(u64 pid, u64 birth)
-{
+bool process_identity_alive(u64 pid, u64 birth) {
     if (pid < 2)   // 0/1 不是合法写者 pid（1 与接管哨兵冲突，见 kRingWriterElecting）
         return false;
 #if defined(_WIN32)
-    HANDLE handle =
-        OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
+    HANDLE handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
     if (handle == nullptr)
         return GetLastError() == ERROR_ACCESS_DENIED;
     FILETIME create_time{};
@@ -1112,13 +988,13 @@ bool process_identity_alive(u64 pid, u64 birth)
     FILETIME kernel_time{};
     FILETIME user_time{};
     bool     alive = true;
-    if (GetProcessTimes(handle, &create_time, &exit_time, &kernel_time, &user_time) &&
-        birth != 0 && filetime_to_u64(create_time) != birth) {
+    if (GetProcessTimes(handle, &create_time, &exit_time, &kernel_time, &user_time) && birth != 0 &&
+        filetime_to_u64(create_time) != birth) {
         CloseHandle(handle);
         return false;   // 出生戳不符：pid 已被复用，原进程必然已退出
     }
     DWORD exit_code = 0;
-    alive = GetExitCodeProcess(handle, &exit_code) && exit_code == STILL_ACTIVE;
+    alive           = GetExitCodeProcess(handle, &exit_code) && exit_code == STILL_ACTIVE;
     CloseHandle(handle);
     return alive;
 #else
@@ -1133,8 +1009,7 @@ bool process_identity_alive(u64 pid, u64 birth)
 #endif
 }
 
-Status validate_ring_options(const ShmRingQueue::Options& options)
-{
+Status validate_ring_options(const ShmRingQueue::Options& options) {
     if (options.max_message_size == 0 || options.max_message_size > (usize{64} << 20))
         return ErrStatus(StatusCode::INVALID_ARGUMENT, "max_message_size must be in [1, 64 MiB]");
     if (options.slot_count == 0 || options.slot_count > 65536)
@@ -1144,8 +1019,7 @@ Status validate_ring_options(const ShmRingQueue::Options& options)
     if (options.heartbeat_timeout.count() <= 0)
         return ErrStatus(StatusCode::INVALID_ARGUMENT, "heartbeat_timeout must be positive");
     // 组合上限防溢出：段大小（头部 + 槽区）不得超过 1 GiB。
-    if (static_cast<u64>(options.slot_count) *
-            static_cast<u64>(detail::ring_slot_stride(options.max_message_size)) >
+    if (static_cast<u64>(options.slot_count) * static_cast<u64>(detail::ring_slot_stride(options.max_message_size)) >
         (u64{1} << 30))
         return ErrStatus(StatusCode::INVALID_ARGUMENT, "ring queue segment size exceeds 1 GiB");
     return OkStatus();
@@ -1155,10 +1029,8 @@ Status validate_ring_options(const ShmRingQueue::Options& options)
 
 ShmRingQueue::ShmRingQueue(SharedMemory segment, const Options& options) noexcept
     : segment_(std::move(segment))
-    , options_(options)
-{}
-ShmRingQueue::~ShmRingQueue()
-{
+    , options_(options) {}
+ShmRingQueue::~ShmRingQueue() {
     close();
 }
 ShmRingQueue::ShmRingQueue(ShmRingQueue&& other) noexcept
@@ -1170,18 +1042,16 @@ ShmRingQueue::ShmRingQueue(ShmRingQueue&& other) noexcept
     , writer_claimed_(other.writer_claimed_)
     , writer_pid_(other.writer_pid_)
     , writer_birth_(other.writer_birth_)
-    , last_heartbeat_ms_(other.last_heartbeat_ms_)
-{
-    other.reader_attached_  = false;
+    , last_heartbeat_ms_(other.last_heartbeat_ms_) {
+    other.reader_attached_   = false;
     other.reader_generation_ = 0;
-    other.reader_next_seq_  = 0;
-    other.writer_claimed_   = false;
-    other.writer_pid_       = 0;
-    other.writer_birth_     = 0;
+    other.reader_next_seq_   = 0;
+    other.writer_claimed_    = false;
+    other.writer_pid_        = 0;
+    other.writer_birth_      = 0;
     other.last_heartbeat_ms_ = 0;
 }
-ShmRingQueue& ShmRingQueue::operator=(ShmRingQueue&& other) noexcept
-{
+ShmRingQueue& ShmRingQueue::operator=(ShmRingQueue&& other) noexcept {
     if (this != &other) {
         close();
         segment_                 = std::move(other.segment_);
@@ -1203,12 +1073,10 @@ ShmRingQueue& ShmRingQueue::operator=(ShmRingQueue&& other) noexcept
     }
     return *this;
 }
-bool ShmRingQueue::is_open() const noexcept
-{
+bool ShmRingQueue::is_open() const noexcept {
     return segment_.is_open();
 }
-void ShmRingQueue::close() noexcept
-{
+void ShmRingQueue::close() noexcept {
     // 优雅释放写者身份：下个写者可立即走快路径认领，无需经历接管判定。
     // 注意这只清空闲标识，真正的互斥由 pid + 出生戳 + 进程存活判定兜底。
     if (segment_.is_open() && writer_claimed_) {
@@ -1227,32 +1095,27 @@ void ShmRingQueue::close() noexcept
     segment_.close();
 }
 
-ipc::detail::RingHeader* ShmRingQueue::header() noexcept
-{
+ipc::detail::RingHeader* ShmRingQueue::header() noexcept {
     return static_cast<detail::RingHeader*>(segment_.data());
 }
-ipc::detail::RingSlotHeader* ShmRingQueue::slot_at(u64 sequence) noexcept
-{
+ipc::detail::RingSlotHeader* ShmRingQueue::slot_at(u64 sequence) noexcept {
     // 槽区紧跟头部块，槽内偏移用头部记录的步长（open 时已校验其一致性）。
     char* base = static_cast<char*>(segment_.data());
-    return reinterpret_cast<detail::RingSlotHeader*>(
-        base + detail::kRingHeaderSize + (sequence % header()->slot_count) * header()->slot_stride);
+    return reinterpret_cast<detail::RingSlotHeader*>(base + detail::kRingHeaderSize +
+                                                     (sequence % header()->slot_count) * header()->slot_stride);
 }
-char* ShmRingQueue::slot_payload(detail::RingSlotHeader* slot) noexcept
-{
+char* ShmRingQueue::slot_payload(detail::RingSlotHeader* slot) noexcept {
     return reinterpret_cast<char*>(slot) + sizeof(detail::RingSlotHeader);
 }
 
-StatusResult<ShmRingQueue> ShmRingQueue::create(const std::string& name)
-{
+StatusResult<ShmRingQueue> ShmRingQueue::create(const std::string& name) {
     return create(name, Options{});
 }
 
-StatusResult<ShmRingQueue> ShmRingQueue::create(const std::string& name, const Options& options)
-{
+StatusResult<ShmRingQueue> ShmRingQueue::create(const std::string& name, const Options& options) {
     if (const Status valid = validate_ring_options(options); valid.is_err())
         return Err(valid);
-    const usize size = detail::ring_segment_size(options.slot_count, options.max_message_size);
+    const usize size    = detail::ring_segment_size(options.slot_count, options.max_message_size);
     auto        segment = SharedMemory::create(name, size);
     if (segment.is_err())
         return Err(segment.unwrap_err());
@@ -1281,13 +1144,11 @@ StatusResult<ShmRingQueue> ShmRingQueue::create(const std::string& name, const O
     return Ok(std::move(queue));
 }
 
-StatusResult<ShmRingQueue> ShmRingQueue::open(const std::string& name)
-{
+StatusResult<ShmRingQueue> ShmRingQueue::open(const std::string& name) {
     return open(name, Options{});
 }
 
-StatusResult<ShmRingQueue> ShmRingQueue::open(const std::string& name, const Options& options)
-{
+StatusResult<ShmRingQueue> ShmRingQueue::open(const std::string& name, const Options& options) {
     if (const Status valid = validate_ring_options(options); valid.is_err())
         return Err(valid);
     auto segment = SharedMemory::open(name);
@@ -1308,8 +1169,7 @@ StatusResult<ShmRingQueue> ShmRingQueue::open(const std::string& name, const Opt
     return Ok(std::move(queue));
 }
 
-Status ShmRingQueue::ensure_writer_claimed()
-{
+Status ShmRingQueue::ensure_writer_claimed() {
     const ProcessIdentity self    = current_process_identity();
     const i64             timeout = options_.heartbeat_timeout.count();
     writer_pid_                   = self.pid;
@@ -1340,13 +1200,11 @@ Status ShmRingQueue::ensure_writer_claimed()
             continue;   // 与其它进程竞争认领，重读状态
         }
         if (held == detail::kRingWriterElecting)
-            return ErrStatus(StatusCode::UNAVAILABLE,
-                             "another process is taking over the ring queue");
+            return ErrStatus(StatusCode::UNAVAILABLE, "another process is taking over the ring queue");
         // 其它 pid 持有：仅当心跳超时且进程已退出才允许接管。进程活着（哪怕心跳
         // 停更，如写者卡死）绝不接管，双写者会破坏环形槽协议。
         if (!heartbeat_stale(head->writer_heartbeat.load(std::memory_order_relaxed), timeout))
-            return ErrStatus(StatusCode::UNAVAILABLE,
-                             "another writer is active and its heartbeat is fresh");
+            return ErrStatus(StatusCode::UNAVAILABLE, "another writer is active and its heartbeat is fresh");
         if (process_identity_alive(held, head->writer_birth.load(std::memory_order_relaxed)))
             return ErrStatus(StatusCode::UNAVAILABLE, "another writer is active");
         // 选举：CAS 抢占 ELECTING，同一时刻只允许一个接管者进重置流程。
@@ -1360,8 +1218,7 @@ Status ShmRingQueue::ensure_writer_claimed()
     }
 }
 
-void ShmRingQueue::reset_ring(u64 pid, u64 birth, bool claim) noexcept
-{
+void ShmRingQueue::reset_ring(u64 pid, u64 birth, bool claim) noexcept {
     detail::RingHeader* head = header();
     // 先抬世代：并发的旧读者在下一次世代校验时立即感知并报错退出（保证见设计文档）。
     head->generation.fetch_add(1);
@@ -1386,8 +1243,7 @@ void ShmRingQueue::reset_ring(u64 pid, u64 birth, bool claim) noexcept
     }
 }
 
-Status ShmRingQueue::send(const void* data, usize length)
-{
+Status ShmRingQueue::send(const void* data, usize length) {
     if (!segment_.is_open())
         return ErrStatus(StatusCode::FAILED_PRECONDITION, "send on a closed ring queue");
     if (data == nullptr && length != 0)
@@ -1396,9 +1252,9 @@ Status ShmRingQueue::send(const void* data, usize length)
         return ErrStatus(StatusCode::OUT_OF_RANGE, "message exceeds slot payload capacity");
     if (const Status claimed = ensure_writer_claimed(); claimed.is_err())
         return claimed;
-    detail::RingHeader* head     = header();
-    const u64           sequence = head->write_seq.load();
-    detail::RingSlotHeader* slot = slot_at(sequence);
+    detail::RingHeader*     head     = header();
+    const u64               sequence = head->write_seq.load();
+    detail::RingSlotHeader* slot     = slot_at(sequence);
     // 发布协议：先置 Writing 占槽（此后任一时刻崩溃，读者看到的都是可识别的撕裂槽），
     // 再写 payload/length/sequence，最后以 Committed 发布。读者 acquire 到 Committed 后，
     // 其余字段必然完整可见，撕裂只可能停留在 Writing 态，可检测、可跳过。
@@ -1412,39 +1268,35 @@ Status ShmRingQueue::send(const void* data, usize length)
     refresh_heartbeat();   // 写操作顺带心跳（按 interval 节流）
     return OkStatus();
 }
-Status ShmRingQueue::send(const std::string& data)
-{
+Status ShmRingQueue::send(const std::string& data) {
     return send(data.data(), data.size());
 }
 
-void ShmRingQueue::attach_reader() noexcept
-{
-    detail::RingHeader* head   = header();
-    reader_generation_         = head->generation.load();
+void ShmRingQueue::attach_reader() noexcept {
+    detail::RingHeader* head = header();
+    reader_generation_       = head->generation.load();
     // 从最旧的保留消息接入：保留窗为 [write_seq - slot_count, write_seq)，读者落在
     // 窗口起点即接到最旧的未覆盖消息；若写者继续套圈把窗口起点覆盖，receive_for 以
     // DATA_LOSS 显式暴露而不是静默丢消息。
-    const u64 written   = head->write_seq.load();
-    const u64 retained  = head->slot_count;
-    reader_next_seq_    = written > retained ? written - retained : 0;
-    reader_attached_    = true;
+    const u64 written  = head->write_seq.load();
+    const u64 retained = head->slot_count;
+    reader_next_seq_   = written > retained ? written - retained : 0;
+    reader_attached_   = true;
 }
 
-StatusResult<std::optional<std::string>> ShmRingQueue::receive_for(
-    std::chrono::milliseconds timeout)
-{
+StatusResult<std::optional<std::string>> ShmRingQueue::receive_for(std::chrono::milliseconds timeout) {
     if (!segment_.is_open())
         return Err(ErrStatus(StatusCode::FAILED_PRECONDITION, "receive on a closed ring queue"));
     if (!reader_attached_)
         attach_reader();
-    detail::RingHeader* head          = header();
-    const i64 deadline = static_cast<i64>(monotonic_millis()) + std::max<i64>(0, timeout.count());
-    u64         spin_count = 0;
+    detail::RingHeader* head       = header();
+    const i64           deadline   = static_cast<i64>(monotonic_millis()) + std::max<i64>(0, timeout.count());
+    u64                 spin_count = 0;
     for (;;) {
         // 世代校验：接管/重置使世代 +1，旧读者显式报错（文档化选择：报错不重同步）。
         if (head->generation.load() != reader_generation_)
-            return Err(ErrStatus(StatusCode::FAILED_PRECONDITION,
-                                 "ring queue was reset by a takeover; reopen the queue"));
+            return Err(
+                ErrStatus(StatusCode::FAILED_PRECONDITION, "ring queue was reset by a takeover; reopen the queue"));
         detail::RingSlotHeader* slot  = slot_at(reader_next_seq_);
         const u32               state = slot->state.load();
         if (state == static_cast<u32>(detail::RingSlotState::Committed)) {
@@ -1462,9 +1314,8 @@ StatusResult<std::optional<std::string>> ShmRingQueue::receive_for(
             // 槽内序号与期望不符：写者套圈覆盖了未读消息，明确报数据丢失而非静默跳读。
             return Err(ErrStatus(
                 StatusCode::DATA_LOSS,
-                ca::str::format_std("ring reader fell behind: slot sequence {} but expected {}",
-                                    sequence,
-                                    reader_next_seq_)));
+                ca::str::format_std(
+                    "ring reader fell behind: slot sequence {} but expected {}", sequence, reader_next_seq_)));
         }
         // Writing / Empty：写者正在写（或死于写中），或尚无新消息。
         const u64 held = head->writer_slot.load();
@@ -1476,8 +1327,7 @@ StatusResult<std::optional<std::string>> ShmRingQueue::receive_for(
                 continue;
             }
             // Empty + 写者已退出：消息已排空，给读者一个明确终止条件。
-            return Err(
-                ErrStatus(StatusCode::UNAVAILABLE, "writer process is dead and the queue is drained"));
+            return Err(ErrStatus(StatusCode::UNAVAILABLE, "writer process is dead and the queue is drained"));
         }
         if (static_cast<i64>(monotonic_millis()) >= deadline)
             return Ok(std::optional<std::string>{});
@@ -1491,8 +1341,7 @@ StatusResult<std::optional<std::string>> ShmRingQueue::receive_for(
     }
 }
 
-StatusResult<std::string> ShmRingQueue::receive()
-{
+StatusResult<std::string> ShmRingQueue::receive() {
     for (;;) {
         auto pending = receive_for(std::chrono::milliseconds(20));
         if (pending.is_err())
@@ -1503,16 +1352,14 @@ StatusResult<std::string> ShmRingQueue::receive()
     }
 }
 
-StatusResult<bool> ShmRingQueue::reset_if_writer_dead()
-{
+StatusResult<bool> ShmRingQueue::reset_if_writer_dead() {
     if (!segment_.is_open())
         return Err(ErrStatus(StatusCode::FAILED_PRECONDITION, "reset on a closed ring queue"));
     const ProcessIdentity self = current_process_identity();
     for (;;) {
         detail::RingHeader* head = header();
         const u64           held = head->writer_slot.load();
-        if (held == detail::kRingWriterFree || held == detail::kRingWriterElecting ||
-            held == self.pid)
+        if (held == detail::kRingWriterFree || held == detail::kRingWriterElecting || held == self.pid)
             return Ok(false);
         // 接管门槛与写者认领同口径：心跳超时 且 进程确认退出。
         if (!heartbeat_stale(head->writer_heartbeat.load(std::memory_order_relaxed),
@@ -1523,15 +1370,14 @@ StatusResult<bool> ShmRingQueue::reset_if_writer_dead()
         u64 expected = held;
         if (head->writer_slot.compare_exchange_strong(expected, detail::kRingWriterElecting)) {
             reset_ring(self.pid, self.birth, false);   // 只重置，不占写者身份
-            reader_attached_ = false;   // 重置后本对象重新接入新流
+            reader_attached_ = false;                  // 重置后本对象重新接入新流
             return Ok(true);
         }
         // CAS 失败：占用状态并发变化（释放/其它进程接管），重读。
     }
 }
 
-bool ShmRingQueue::is_writer_alive()
-{
+bool ShmRingQueue::is_writer_alive() {
     if (!segment_.is_open())
         return false;
     detail::RingHeader* head = header();
@@ -1541,8 +1387,7 @@ bool ShmRingQueue::is_writer_alive()
     return process_identity_alive(held, head->writer_birth.load(std::memory_order_relaxed));
 }
 
-void ShmRingQueue::refresh_heartbeat()
-{
+void ShmRingQueue::refresh_heartbeat() {
     if (!writer_claimed_ || !segment_.is_open())
         return;
     const u64 now = monotonic_millis();
@@ -1562,16 +1407,13 @@ void ShmRingQueue::refresh_heartbeat()
 
 // Windows 命名对象随最后一个句柄关闭自动回收，无对应 unlink 概念；
 // 但名字合法性校验与 POSIX 同口径（拒绝路径型名字）。
-Status remove_shared_memory(const std::string& name)
-{
+Status remove_shared_memory(const std::string& name) {
     return validate_simple_token(name);
 }
-Status remove_semaphore(const std::string& name)
-{
+Status remove_semaphore(const std::string& name) {
     return validate_simple_token(name);
 }
-Status remove_message_queue(const std::string& name)
-{
+Status remove_message_queue(const std::string& name) {
     return validate_simple_token(name);
 }
 
@@ -1579,8 +1421,7 @@ Status remove_message_queue(const std::string& name)
 
 // 共用骨架：名字规范化 → unlink → ENOENT 视为幂等成功。
 Status posix_unlink(const std::string& name, const char* operation,
-                    const std::function<int(const std::string&)>& unlink_fn)
-{
+                    const std::function<int(const std::string&)>& unlink_fn) {
     auto path_result = posix_shared_memory_name(name);
     if (path_result.is_err())
         return path_result.unwrap_err();
@@ -1589,22 +1430,16 @@ Status posix_unlink(const std::string& name, const char* operation,
     return OkStatus();
 }
 
-Status remove_shared_memory(const std::string& name)
-{
-    return posix_unlink(name, "shm_unlink",
-                        [](const std::string& path) { return shm_unlink(path.c_str()); });
+Status remove_shared_memory(const std::string& name) {
+    return posix_unlink(name, "shm_unlink", [](const std::string& path) { return shm_unlink(path.c_str()); });
 }
 
-Status remove_semaphore(const std::string& name)
-{
-    return posix_unlink(name, "sem_unlink",
-                        [](const std::string& path) { return sem_unlink(path.c_str()); });
+Status remove_semaphore(const std::string& name) {
+    return posix_unlink(name, "sem_unlink", [](const std::string& path) { return sem_unlink(path.c_str()); });
 }
 
-Status remove_message_queue(const std::string& name)
-{
-    return posix_unlink(name, "mq_unlink",
-                        [](const std::string& path) { return mq_unlink(path.c_str()); });
+Status remove_message_queue(const std::string& name) {
+    return posix_unlink(name, "mq_unlink", [](const std::string& path) { return mq_unlink(path.c_str()); });
 }
 
 namespace detail {
@@ -1614,15 +1449,14 @@ namespace detail {
 // 段），第 20 个 token 即整体第 22 字段 starttime。此前 cursor 停在 ')' 上未跳过，
 // token 整体后移一位，第 20 个 token 取到恒为 0 的 itrealvalue（整体第 21 字段），
 // 出生戳永远为 0，pid 复用防御静默失效。
-u64 read_process_birth(u64 pid)
-{
+u64 read_process_birth(u64 pid) {
     char path[64]{};
     std::snprintf(path, sizeof(path), "/proc/%llu/stat", static_cast<unsigned long long>(pid));
-    std::FILE*  file = std::fopen(path, "r");
+    std::FILE* file = std::fopen(path, "r");
     if (file == nullptr)
         return 0;
-    char        buffer[1024]{};
-    const bool  read_ok = std::fgets(buffer, sizeof(buffer), file) != nullptr;
+    char       buffer[1024]{};
+    const bool read_ok = std::fgets(buffer, sizeof(buffer), file) != nullptr;
     std::fclose(file);
     if (!read_ok)
         return 0;

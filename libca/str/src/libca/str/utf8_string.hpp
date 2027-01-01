@@ -82,7 +82,8 @@ public:
     operator std::string_view() const noexcept;
 
     // 不提供c_str的根本原因是 拿到原始的c风格字符串，如果UTF8字符串内部有\0，那么不能保证可用性，
-    // 其次如果只为了方便提供一个const char*版本的原始字符串，而且因为是ref，所以如果是别人字符串的中间切片的ref，也不能随意修改加\0
+    // 其次如果只为了方便提供一个const
+    // char*版本的原始字符串，而且因为是ref，所以如果是别人字符串的中间切片的ref，也不能随意修改加\0
     // 所以c_str这种导出一个const char*的接口不能在0拷贝情况下存在
     // const char* c_str();
 
@@ -164,6 +165,7 @@ public:
 
     // 创建标准库的字符串
     std::string to_std_string() const;
+
 private:
     const u8* data_;
     usize     byte_length_;
@@ -222,8 +224,7 @@ public:
     ///         非法 UTF-8 返回 Err(Status{INVALID_ARGUMENT})。
     /// @note 与抛异常的 from_data 并存：前者适合异常不友好的边界（解析器入口、
     ///       FFI），后者适合异常风格调用点。二者校验口径一致。
-    static ca::core::StatusResult<Utf8String> try_from_data(const u8* data,
-                                                            usize byte_len) noexcept;
+    static ca::core::StatusResult<Utf8String> try_from_data(const u8* data, usize byte_len) noexcept;
     /// @brief 从字节数据复制构造，**不校验 UTF-8**，按原始字节保留。
     /// @details 码点数 length 取保守值 byte_length（上界），与
     ///          `Utf8StringArena::intern_raw` 语义一致。用于字节流载体（CSV 等不规定编码
@@ -315,13 +316,13 @@ public:
     usize index_of(const Utf8StringRef& needle, usize start_cp) const noexcept;
     usize index_of(u32 code_point) const noexcept;
     usize index_of(u32 code_point, usize start_cp) const noexcept;
-    bool contains(const Utf8StringRef& needle) const noexcept;
+    bool  contains(const Utf8StringRef& needle) const noexcept;
 
     // ---- 比较 ----
 
-    int compare(const Utf8StringRef& other) const noexcept;
-    int compare(const Utf8String& other) const noexcept;
-    int compare(const char* cstr) const noexcept;
+    int  compare(const Utf8StringRef& other) const noexcept;
+    int  compare(const Utf8String& other) const noexcept;
+    int  compare(const char* cstr) const noexcept;
     bool equals(const Utf8StringRef& other) const noexcept;
     bool equals(const char* cstr) const noexcept;
     bool operator==(const Utf8String& other) const noexcept;
@@ -347,7 +348,9 @@ private:
     static Utf8String from_validated(const u8* data, usize byte_len, usize cp_count);
 
     // 延迟初始化构造标记：仅限内部直配路径（clone 等），跳过默认构造的缓冲分配。
-    struct uninitialized_t { explicit uninitialized_t() = default; };
+    struct uninitialized_t {
+        explicit uninitialized_t() = default;
+    };
 
     // 内部：不分配缓冲的构造（data_ 置空）。调用方随后直配目标容量并填齐三个字段；
     // 中途抛异常（如 bad_alloc）时 data_ 保持 nullptr，析构 delete[] 空指针安全。
@@ -372,7 +375,7 @@ public:
 
     Utf8StringBuilder& operator=(Utf8StringBuilder&& other) noexcept;
 
-    Utf8StringBuilder(const Utf8StringBuilder&) = delete;
+    Utf8StringBuilder(const Utf8StringBuilder&)            = delete;
     Utf8StringBuilder& operator=(const Utf8StringBuilder&) = delete;
 
     Utf8StringBuilder& append(const Utf8StringRef& str);
@@ -381,23 +384,23 @@ public:
     /// @brief 追加指定长度的 char 字节序列，不要求以 NUL 结尾。
     Utf8StringBuilder& append(const char* data, usize byte_length);
     Utf8StringBuilder& append(const u8* data, usize byte_length);
-    bool append_code_point(u32 cp);
+    bool               append_code_point(u32 cp);
 
-    void reserve(usize byte_capacity);
+    void  reserve(usize byte_capacity);
     usize capacity() const noexcept;
     usize byte_length() const noexcept;
-    bool is_empty() const noexcept;
-    void clear() noexcept;
+    bool  is_empty() const noexcept;
+    void  clear() noexcept;
 
     Utf8String build() const;
     Utf8String build_or_empty() const noexcept;
 
 private:
-    u8*   buffer_;
-    usize byte_length_;
-    usize capacity_;
+    u8*                    buffer_;
+    usize                  byte_length_;
+    usize                  capacity_;
     static constexpr usize DEFAULT_CAPACITY = 64;
-    void grow(usize min_capacity);
+    void                   grow(usize min_capacity);
 };
 
 
@@ -410,36 +413,36 @@ public:
     using pointer           = const u32*;
     using reference         = u32;
 
-    Utf8Iterator() noexcept : pos_(nullptr), end_(nullptr) {}
-    Utf8Iterator(const u8* pos, const u8* end) noexcept : pos_(pos), end_(end) {}
+    Utf8Iterator() noexcept
+        : pos_(nullptr)
+        , end_(nullptr) {}
+    Utf8Iterator(const u8* pos, const u8* end) noexcept
+        : pos_(pos)
+        , end_(end) {}
 
-    u32 operator*() const noexcept {
-        return utf8_decode_code_point(pos_);
-    }
+    u32 operator*() const noexcept { return utf8_decode_code_point(pos_); }
 
     Utf8Iterator& operator++() noexcept {
         // 步进后钳制到 end_：截断/非规范输入（如尾字节声称多字节但已到末尾）
         // 会让 pos_ 越过 end_，导致 range-for 不终止与越界解码。安全版本按
         // 单字节回退步进，配合钳制保证有界收敛。
         pos_ += utf8_code_point_bytes_safe(*pos_);
-        if (pos_ > end_) pos_ = end_;
+        if (pos_ > end_)
+            pos_ = end_;
         return *this;
     }
 
     Utf8Iterator operator++(int) noexcept {
         Utf8Iterator tmp = *this;
         pos_ += utf8_code_point_bytes_safe(*pos_);
-        if (pos_ > end_) pos_ = end_;
+        if (pos_ > end_)
+            pos_ = end_;
         return tmp;
     }
 
-    bool operator==(const Utf8Iterator& other) const noexcept {
-        return pos_ == other.pos_;
-    }
+    bool operator==(const Utf8Iterator& other) const noexcept { return pos_ == other.pos_; }
 
-    bool operator!=(const Utf8Iterator& other) const noexcept {
-        return pos_ != other.pos_;
-    }
+    bool operator!=(const Utf8Iterator& other) const noexcept { return pos_ != other.pos_; }
 
     const u8* byte_ptr() const noexcept { return pos_; }
 
@@ -501,12 +504,10 @@ bool operator==(const char* lhs, const ZUtf8StringRef& rhs) noexcept;
 bool operator!=(const char* lhs, const ZUtf8StringRef& rhs) noexcept;
 
 /// 按分隔符拆分为视图列表
-std::vector<Utf8StringRef> split(const Utf8StringRef& str,
-                                 const Utf8StringRef& delimiter);
+std::vector<Utf8StringRef> split(const Utf8StringRef& str, const Utf8StringRef& delimiter);
 
 /// 用分隔符连接多个字符串
-Utf8String join(const std::vector<Utf8StringRef>& parts,
-                const Utf8StringRef& separator);
+Utf8String join(const std::vector<Utf8StringRef>& parts, const Utf8StringRef& separator);
 
 /// 流输出
 std::ostream& operator<<(std::ostream& os, const Utf8StringRef& s);
@@ -537,12 +538,12 @@ public:
     // 不提供从普通 Utf8StringRef 的隐式转换，防止传入不保证 \0 的视图
 
     const u8* data() const { return data_; }
-    usize byte_length() const { return byte_length_; }
-    usize length() const { return cp_length_; }
+    usize     byte_length() const { return byte_length_; }
+    usize     length() const { return cp_length_; }
     // 安全，保证 \0；空句柄（from_static(nullptr)）返回 nullptr
-    const char* c_str() const { return reinterpret_cast<const char*>(data_); }
+    const char*   c_str() const { return reinterpret_cast<const char*>(data_); }
     Utf8StringRef ref() const noexcept;
-    operator Utf8StringRef() const noexcept;
+                  operator Utf8StringRef() const noexcept;
     /// @brief 显式转换为 std::string_view，避免与 Utf8StringRef 的隐式转换产生二义。
     explicit operator std::string_view() const noexcept {
         // nullptr 传给 string_view(const CharT*, n) 是 UB（即便 n==0），空句柄须回落默认构造。
@@ -551,8 +552,8 @@ public:
                      : std::string_view{};
     }
 
-    int compare(const Utf8StringRef& other) const noexcept;
-    int compare(const char* cstr) const noexcept;
+    int  compare(const Utf8StringRef& other) const noexcept;
+    int  compare(const char* cstr) const noexcept;
     bool equals(const Utf8StringRef& other) const noexcept;
     bool equals(const char* cstr) const noexcept;
     bool operator==(const Utf8StringRef& other) const noexcept;
@@ -562,10 +563,13 @@ public:
 
 private:
     const u8* data_;
-    usize byte_length_;
-    usize cp_length_;
+    usize     byte_length_;
+    usize     cp_length_;
 
-    ZUtf8StringRef(const u8* d, usize bl, usize cl) : data_(d), byte_length_(bl), cp_length_(cl) {}
+    ZUtf8StringRef(const u8* d, usize bl, usize cl)
+        : data_(d)
+        , byte_length_(bl)
+        , cp_length_(cl) {}
 };
 
 /// @brief `Utf8StringRef == ZUtf8StringRef` 的直接重载。
@@ -601,7 +605,7 @@ bool operator==(const ZUtf8StringRef& lhs, const ZUtf8StringRef& rhs) noexcept;
 bool operator!=(const ZUtf8StringRef& lhs, const ZUtf8StringRef& rhs) noexcept;
 
 
-}  // namespace ca::str
+}   // namespace ca::str
 
 
 // ============================================================================
@@ -610,14 +614,14 @@ bool operator!=(const ZUtf8StringRef& lhs, const ZUtf8StringRef& rhs) noexcept;
 
 namespace std {
 
-template <>
+template<>
 struct hash<ca::str::Utf8String> {
     size_t operator()(const ca::str::Utf8String& s) const noexcept;
 };
 
-template <>
+template<>
 struct hash<ca::str::Utf8StringRef> {
     size_t operator()(const ca::str::Utf8StringRef& s) const noexcept;
 };
 
-}  // namespace std
+}   // namespace std

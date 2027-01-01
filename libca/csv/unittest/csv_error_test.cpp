@@ -16,7 +16,7 @@ Utf8StringRef ref(const char* text) {
     return Utf8StringRef::from_cstr(text);
 }
 
-}  // namespace
+}   // namespace
 
 TEST(CsvReaderTest, ReportsUnterminatedQuotedField) {
     auto result = CsvReader::read(ref("id,name\n1,\"Alice"));
@@ -50,7 +50,7 @@ TEST(CsvReaderTest, ParseErrorOnUnexpectedCharAfterQuote) {
 TEST(CsvWriterTest, ValidateUtf8DefaultReturnsErrOnInvalidBytes) {
     // validate_utf8 默认 true：字段含非法 UTF-8 时 write 返回 Err（不抛异常）。
     const ca::u8 bytes[] = {0xFF, 0xFE, 0xFD};
-    CsvDocument document;
+    CsvDocument  document;
     document.add_row(CsvRow({document.intern_field(bytes, 3)}));
     EXPECT_TRUE(CsvWriter::write(document).is_err());
 }
@@ -61,36 +61,34 @@ TEST(CsvReaderTest, RejectsReservedDelimiterAndQuoteChars) {
     for (char c : reserved) {
         CsvReaderOptions delim_options;
         delim_options.delimiter = c;
-        auto delim_result = CsvReader::read(ref("a b"), delim_options);
+        auto delim_result       = CsvReader::read(ref("a b"), delim_options);
         ASSERT_TRUE(delim_result.is_err());
-        auto delim_err = std::move(delim_result).unwrap_err();
+        auto        delim_err = std::move(delim_result).unwrap_err();
         std::string delim_msg(
             reinterpret_cast<const char*>(delim_err.message.data()),
-            reinterpret_cast<const char*>(delim_err.message.data()) +
-                delim_err.message.byte_length());
+            reinterpret_cast<const char*>(delim_err.message.data()) + delim_err.message.byte_length());
         EXPECT_NE(delim_msg.find("delimiter"), std::string::npos);
 
         CsvReaderOptions quote_options;
         quote_options.quote = c;
-        auto quote_result = CsvReader::read(ref("a,b"), quote_options);
+        auto quote_result   = CsvReader::read(ref("a,b"), quote_options);
         ASSERT_TRUE(quote_result.is_err());
-        auto quote_err = std::move(quote_result).unwrap_err();
+        auto        quote_err = std::move(quote_result).unwrap_err();
         std::string quote_msg(
             reinterpret_cast<const char*>(quote_err.message.data()),
-            reinterpret_cast<const char*>(quote_err.message.data()) +
-                quote_err.message.byte_length());
+            reinterpret_cast<const char*>(quote_err.message.data()) + quote_err.message.byte_length());
         EXPECT_NE(quote_msg.find("quote"), std::string::npos);
     }
 
     // 合法自定义分隔符不受影响。
     CsvReaderOptions pipe_options;
     pipe_options.delimiter = '|';
-    auto ok_result = CsvReader::read(ref("a|b"), pipe_options);
+    auto ok_result         = CsvReader::read(ref("a|b"), pipe_options);
     ASSERT_TRUE(ok_result.is_ok());
 }
 
 TEST(CsvErrorTest, RejectsMatchingDelimiterAndQuote) {
-    auto options = CsvReaderOptions::delimited('|');
+    auto options  = CsvReaderOptions::delimited('|');
     options.quote = '|';
 
     auto result = CsvReader::read(ref("a|b"), options);
@@ -117,11 +115,9 @@ TEST(CsvErrorTest, ReportsFileOpenFailures) {
 
     auto read = CsvReader::read_file(path);
     ASSERT_TRUE(read.is_err());
-    EXPECT_NE(std::move(read).unwrap_err().message.to_std_string().find("failed to read CSV file"),
-              std::string::npos);
+    EXPECT_NE(std::move(read).unwrap_err().message.to_std_string().find("failed to read CSV file"), std::string::npos);
 
     auto write = CsvWriter::write_file(path, CsvDocument());
     ASSERT_TRUE(write.is_err());
-    EXPECT_NE(std::move(write).unwrap_err().to_std_string().find("failed to open CSV file"),
-              std::string::npos);
+    EXPECT_NE(std::move(write).unwrap_err().to_std_string().find("failed to open CSV file"), std::string::npos);
 }

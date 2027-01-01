@@ -15,8 +15,7 @@
 namespace ca::http {
 namespace {
 
-bool ascii_equals(std::string_view lhs, std::string_view rhs) noexcept
-{
+bool ascii_equals(std::string_view lhs, std::string_view rhs) noexcept {
     if (lhs.size() != rhs.size())
         return false;
     for (usize index = 0; index < lhs.size(); ++index) {
@@ -32,70 +31,54 @@ bool ascii_equals(std::string_view lhs, std::string_view rhs) noexcept
     return true;
 }
 
-HttpResult<void> validate_options(const HttpClientOptions& options)
-{
+HttpResult<void> validate_options(const HttpClientOptions& options) {
     if (options.connect_timeout.count() <= 0 || options.tls_handshake_timeout.count() <= 0 ||
-        options.request_write_timeout.count() <= 0 ||
-        options.response_header_timeout.count() <= 0 ||
+        options.request_write_timeout.count() <= 0 || options.response_header_timeout.count() <= 0 ||
         options.response_body_timeout.count() <= 0 || options.max_informational_responses == 0)
-        return ca::core::Err(HttpError::from_kind(
-            HttpErrorKind::InvalidState, "all HTTP client timeouts and limits must be positive"));
+        return ca::core::Err(
+            HttpError::from_kind(HttpErrorKind::InvalidState, "all HTTP client timeouts and limits must be positive"));
     if (options.limits.max_start_line_bytes == 0 || options.limits.max_header_bytes == 0 ||
         options.limits.max_header_count == 0 || options.limits.max_body_bytes == 0)
-        return ca::core::Err(HttpError::from_kind(
-            HttpErrorKind::InvalidState, "all HTTP response parsing limits must be positive"));
-    if (options.tls.ca_file.find('\0') != std::string::npos ||
-        options.tls.ca_directory.find('\0') != std::string::npos)
-        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState,
-                                                  "TLS CA paths must not contain NUL bytes"));
+        return ca::core::Err(
+            HttpError::from_kind(HttpErrorKind::InvalidState, "all HTTP response parsing limits must be positive"));
+    if (options.tls.ca_file.find('\0') != std::string::npos || options.tls.ca_directory.find('\0') != std::string::npos)
+        return ca::core::Err(
+            HttpError::from_kind(HttpErrorKind::InvalidState, "TLS CA paths must not contain NUL bytes"));
     return ca::core::Ok();
 }
 
-bool is_informational(u16 status) noexcept
-{
+bool is_informational(u16 status) noexcept {
     return status >= 100 && status < 200;
 }
 
-bool is_idempotent_method(std::string_view method) noexcept
-{
-    return method == "GET" || method == "HEAD" || method == "PUT" ||
-           method == "DELETE" || method == "OPTIONS" || method == "TRACE";
+bool is_idempotent_method(std::string_view method) noexcept {
+    return method == "GET" || method == "HEAD" || method == "PUT" || method == "DELETE" || method == "OPTIONS" ||
+           method == "TRACE";
 }
 
-bool is_reset_error(const HttpError& error) noexcept
-{
+bool is_reset_error(const HttpError& error) noexcept {
     if (error.kind() != HttpErrorKind::Io || error.io_error() == nullptr)
         return false;
     const auto kind = error.io_error()->kind();
     // 向已被服务器整体关闭的 stale 连接写入：Linux 表现为 EPIPE（BrokenPipe），
     // Windows 常见为 WSAECONNRESET（ConnectionReset）；两者都意味着连接已死，
     // 而非请求本身的问题。
-    return kind == io::IoErrorKind::ConnectionReset ||
-           kind == io::IoErrorKind::ConnectionAborted ||
+    return kind == io::IoErrorKind::ConnectionReset || kind == io::IoErrorKind::ConnectionAborted ||
            kind == io::IoErrorKind::BrokenPipe;
 }
 
-bool is_connect_tunnel(std::string_view method, u16 status) noexcept
-{
+bool is_connect_tunnel(std::string_view method, u16 status) noexcept {
     return method == "CONNECT" && status >= 200 && status < 300;
 }
 
-class PlainClientTransport final : public detail::ClientTransport
-{
+class PlainClientTransport final : public detail::ClientTransport {
 public:
     explicit PlainClientTransport(net::TcpStream stream) noexcept
-        : stream_(std::move(stream))
-    {}
+        : stream_(std::move(stream)) {}
 
-    io::IoResult<usize> read(u8* buffer, usize capacity) override
-    {
-        return stream_.read(buffer, capacity);
-    }
+    io::IoResult<usize> read(u8* buffer, usize capacity) override { return stream_.read(buffer, capacity); }
 
-    io::IoResult<usize> write(const u8* data, usize length) override
-    {
-        return stream_.write(data, length);
-    }
+    io::IoResult<usize> write(const u8* data, usize length) override { return stream_.write(data, length); }
 
     io::IoResult<void> flush() override { return stream_.flush(); }
 
@@ -106,21 +89,19 @@ private:
 };
 
 // 流式路径共用的响应头读取：处理 1xx（跳过、上限、拒绝 101），返回最终 head。
-HttpResult<HttpResponseHead> read_streaming_head(detail::ClientConnection& connection,
-                                                 const HttpClientOptions& options,
-                                                 const std::string& method)
-{
+HttpResult<HttpResponseHead> read_streaming_head(detail::ClientConnection& connection, const HttpClientOptions& options,
+                                                 const std::string& method) {
     connection.deadline_reader.start(options.response_header_timeout);
     HttpResponseHead head;
-    usize informational_count = 0;
+    usize            informational_count = 0;
     for (;;) {
         auto received = connection.codec_reader.read_response_head(method);
         if (received.is_err())
             return ca::core::Err(std::move(received).unwrap_err());
         auto optional_head = std::move(received).unwrap();
         if (!optional_head.has_value())
-            return ca::core::Err(HttpError::from_kind(
-                HttpErrorKind::InvalidMessage, "HTTP connection closed before response head"));
+            return ca::core::Err(
+                HttpError::from_kind(HttpErrorKind::InvalidMessage, "HTTP connection closed before response head"));
         head = std::move(*optional_head);
         if (!is_informational(head.status))
             return ca::core::Ok(std::move(head));
@@ -129,12 +110,11 @@ HttpResult<HttpResponseHead> read_streaming_head(detail::ClientConnection& conne
             return ca::core::Err(std::move(finished).unwrap_err());
         ++informational_count;
         if (head.status == 101)
-            return ca::core::Err(HttpError::from_kind(HttpErrorKind::Unsupported,
-                                                      "HTTP protocol upgrades are not supported"));
+            return ca::core::Err(
+                HttpError::from_kind(HttpErrorKind::Unsupported, "HTTP protocol upgrades are not supported"));
         if (informational_count > options.max_informational_responses)
-            return ca::core::Err(HttpError::from_kind(
-                HttpErrorKind::InvalidMessage,
-                "HTTP response contains too many informational responses"));
+            return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidMessage,
+                                                      "HTTP response contains too many informational responses"));
     }
 }
 
@@ -142,8 +122,7 @@ HttpResult<HttpResponseHead> read_streaming_head(detail::ClientConnection& conne
 
 // ---- 流式公开类型的实现（pImpl；依赖本 TU 可见的 detail::ClientConnection）----
 
-class HttpStreamingResponse::Impl
-{
+class HttpStreamingResponse::Impl {
 public:
     std::unique_ptr<detail::ClientConnection> connection;
     HttpClientOptions                         options;
@@ -152,8 +131,7 @@ public:
     bool                                      released  = false;
 };
 
-class HttpChunkedRequest::Impl
-{
+class HttpChunkedRequest::Impl {
 public:
     // 成员析构顺序（逆序）：chunked_writer 先于 connection 析构，writer 持有
     // connection 内 codec_writer 的指针，不得在连接销毁后再触碰。
@@ -164,26 +142,22 @@ public:
     bool                                      finished = false;
 };
 
-class HttpClient::Impl
-{
+class HttpClient::Impl {
 public:
     using Connection = detail::ClientConnection;
 
     explicit Impl(HttpClientOptions value)
-        : options(std::move(value))
-    {}
+        : options(std::move(value)) {}
 
-    bool same_origin(const HttpUrl& url) const noexcept
-    {
-        return connection != nullptr && connection->scheme == url.scheme() &&
-               connection->port == url.port() && ascii_equals(connection->host, url.host());
+    bool same_origin(const HttpUrl& url) const noexcept {
+        return connection != nullptr && connection->scheme == url.scheme() && connection->port == url.port() &&
+               ascii_equals(connection->host, url.host());
     }
 
-    HttpResult<void> connect(const HttpUrl& url)
-    {
+    HttpResult<void> connect(const HttpUrl& url) {
         if (url.scheme() == HttpScheme::Https && !detail::tls_client_available())
-            return ca::core::Err(HttpError::from_kind(HttpErrorKind::Unsupported,
-                                                      "https requires the optional TLS transport"));
+            return ca::core::Err(
+                HttpError::from_kind(HttpErrorKind::Unsupported, "https requires the optional TLS transport"));
         if (same_origin(url))
             return ca::core::Ok();
 
@@ -200,22 +174,21 @@ public:
         const net::DnsResolveFn* injected = nullptr;
         net::DnsResolveFn        cached_resolve;
         if (options.dns_cache != nullptr) {
-            cached_resolve = [cache = options.dns_cache](const std::string& resolve_host, u16 resolve_port,
+            cached_resolve = [cache = options.dns_cache](const std::string& resolve_host,
+                                                         u16                resolve_port,
                                                          net::AddressFamily family,
                                                          net::SocketKind    kind) {
                 return cache->resolve(resolve_host, resolve_port, family, kind);
             };
             injected = &cached_resolve;
         }
-        auto connected = net::TcpStream::connect_timeout(url.host(), url.port(),
-                                                         options.connect_timeout, injected);
+        auto connected = net::TcpStream::connect_timeout(url.host(), url.port(), options.connect_timeout, injected);
         if (connected.is_err())
             return ca::core::Err(HttpError::from_io(connected.unwrap_err(), "connect HTTP origin"));
         auto stream  = std::move(connected).unwrap();
         auto nodelay = stream.set_nodelay(options.tcp_nodelay);
         if (nodelay.is_err())
-            return ca::core::Err(
-                HttpError::from_io(nodelay.unwrap_err(), "configure HTTP connection"));
+            return ca::core::Err(HttpError::from_io(nodelay.unwrap_err(), "configure HTTP connection"));
 
         std::unique_ptr<detail::ClientTransport> transport;
         if (url.scheme() == HttpScheme::Https) {
@@ -224,19 +197,17 @@ public:
             if (secured.is_err())
                 return ca::core::Err(std::move(secured).unwrap_err());
             transport = std::move(secured).unwrap();
-        }
-        else {
+        } else {
             transport = std::make_unique<PlainClientTransport>(std::move(stream));
         }
-        connection = std::make_unique<Connection>(
-            std::move(transport), url.scheme(), url.host(), url.port(), options.limits);
+        connection =
+            std::make_unique<Connection>(std::move(transport), url.scheme(), url.host(), url.port(), options.limits);
         return ca::core::Ok();
     }
 
-    HttpResult<HttpResponse> request(const HttpUrl& url, HttpRequest request)
-    {
-        const bool reused = same_origin(url);
-        auto connected = connect(url);
+    HttpResult<HttpResponse> request(const HttpUrl& url, HttpRequest request) {
+        const bool reused    = same_origin(url);
+        auto       connected = connect(url);
         if (connected.is_err())
             return ca::core::Err(connected.unwrap_err());
 
@@ -264,7 +235,7 @@ public:
                 if (!is_reset_error(written.unwrap_err()))
                     return fail(std::move(written).unwrap_err());
                 stale_reset_error = std::move(written).unwrap_err();
-                stale_close = true;
+                stale_close       = true;
             }
 
             if (!stale_close) {
@@ -277,7 +248,7 @@ public:
                         if (!is_reset_error(received.unwrap_err()))
                             return fail(std::move(received).unwrap_err());
                         stale_reset_error = std::move(received).unwrap_err();
-                        stale_close = true;
+                        stale_close       = true;
                         break;
                     }
                     auto optional_head = std::move(received).unwrap();
@@ -296,16 +267,15 @@ public:
                         return fail(HttpError::from_kind(HttpErrorKind::Unsupported,
                                                          "HTTP protocol upgrades are not supported"));
                     if (informational_count > options.max_informational_responses)
-                        return fail(HttpError::from_kind(
-                            HttpErrorKind::InvalidMessage,
-                            "HTTP response contains too many informational responses"));
+                        return fail(HttpError::from_kind(HttpErrorKind::InvalidMessage,
+                                                         "HTTP response contains too many informational responses"));
                 }
             }
 
             // 复用的 keep-alive 连接在响应任何字节前被服务器关闭（idle 超时回收是
             // 常态）：幂等方法按 RFC 9110 §9.2.2 可在新连接上安全重试一次。
-            const bool retryable = stale_close && informational_count == 0 && reused &&
-                                   attempt == 0 && is_idempotent_method(request.method);
+            const bool retryable = stale_close && informational_count == 0 && reused && attempt == 0 &&
+                                   is_idempotent_method(request.method);
             if (!retryable)
                 break;
             connection.reset();
@@ -316,20 +286,18 @@ public:
         if (stale_close) {
             if (stale_reset_error.has_value()) {
                 auto original = std::move(*stale_reset_error);
-                return fail(HttpError::from_kind(
-                    HttpErrorKind::InvalidMessage,
-                    "HTTP connection closed before response head: " + original.message()));
+                return fail(HttpError::from_kind(HttpErrorKind::InvalidMessage,
+                                                 "HTTP connection closed before response head: " + original.message()));
             }
-            return fail(HttpError::from_kind(HttpErrorKind::InvalidMessage,
-                                             "HTTP connection closed before response head"));
+            return fail(
+                HttpError::from_kind(HttpErrorKind::InvalidMessage, "HTTP connection closed before response head"));
         }
 
-        const HttpBodyInfo   body_info          = connection->codec_reader.body_info();
-        const usize          expected_body_size = body_info.kind == HttpBodyKind::ContentLength
-                                                      ? body_info.content_length
-                                                      : options.limits.max_body_bytes;
-        const usize          initial_capacity   = std::min<usize>(expected_body_size, 8192);
-        auto                 output = ca::core::BytesMut::with_capacity(initial_capacity);
+        const HttpBodyInfo body_info = connection->codec_reader.body_info();
+        const usize        expected_body_size =
+            body_info.kind == HttpBodyKind::ContentLength ? body_info.content_length : options.limits.max_body_bytes;
+        const usize          initial_capacity = std::min<usize>(expected_body_size, 8192);
+        auto                 output           = ca::core::BytesMut::with_capacity(initial_capacity);
         std::array<u8, 8192> buffer{};
         connection->deadline_reader.start(options.response_body_timeout);
         while (!connection->codec_reader.body_finished()) {
@@ -366,8 +334,7 @@ public:
 
     // 流式请求：head 就绪即返回，body 留给 HttpStreamingResponse 消费。
     // 不做 stale 重试（连接被流式对象接管前生命周期复杂化，收益低，文档化取舍）。
-    HttpResult<HttpStreamingResponse> request_streaming(const HttpUrl& url, HttpRequest request)
-    {
+    HttpResult<HttpStreamingResponse> request_streaming(const HttpUrl& url, HttpRequest request) {
         auto connected = connect(url);
         if (connected.is_err())
             return ca::core::Err(connected.unwrap_err());
@@ -391,16 +358,15 @@ public:
             return ca::core::Err(std::move(head).unwrap_err());
         }
 
-        auto response_impl          = std::make_unique<HttpStreamingResponse::Impl>();
-        response_impl->connection   = std::move(connection);
-        response_impl->options      = options;
-        response_impl->head         = std::move(head).unwrap();
+        auto response_impl        = std::make_unique<HttpStreamingResponse::Impl>();
+        response_impl->connection = std::move(connection);
+        response_impl->options    = options;
+        response_impl->head       = std::move(head).unwrap();
         return ca::core::Ok(HttpStreamingResponse(std::move(response_impl)));
     }
 
     // chunked 请求：发出 head 后交出 Http1ChunkedBodyWriter，body 由调用方写。
-    HttpResult<HttpChunkedRequest> begin_chunked(const HttpUrl& url, HttpRequestHead head)
-    {
+    HttpResult<HttpChunkedRequest> begin_chunked(const HttpUrl& url, HttpRequestHead head) {
         auto connected = connect(url);
         if (connected.is_err())
             return ca::core::Err(connected.unwrap_err());
@@ -418,16 +384,15 @@ public:
             return ca::core::Err(std::move(chunked).unwrap_err());
         }
 
-        auto impl          = std::make_unique<HttpChunkedRequest::Impl>();
-        impl->connection   = std::move(connection);
-        impl->options      = options;
-        impl->method       = head.method;
+        auto impl        = std::make_unique<HttpChunkedRequest::Impl>();
+        impl->connection = std::move(connection);
+        impl->options    = options;
+        impl->method     = head.method;
         impl->chunked_writer.emplace(std::move(chunked).unwrap());
         return ca::core::Ok(HttpChunkedRequest(std::move(impl)));
     }
 
-    HttpResult<HttpResponse> fail(HttpError error)
-    {
+    HttpResult<HttpResponse> fail(HttpError error) {
         connection.reset();
         return ca::core::Err(std::move(error));
     }
@@ -436,22 +401,19 @@ public:
     std::unique_ptr<Connection> connection;
 };
 
-HttpResult<HttpClient> HttpClient::create(const HttpClientOptions& options)
-{
+HttpResult<HttpClient> HttpClient::create(const HttpClientOptions& options) {
     auto valid = validate_options(options);
     if (valid.is_err())
         return ca::core::Err(valid.unwrap_err());
     return ca::core::Ok(HttpClient(std::make_unique<Impl>(options)));
 }
 
-bool HttpClient::supports_https() noexcept
-{
+bool HttpClient::supports_https() noexcept {
     return detail::tls_client_available();
 }
 
 HttpClient::HttpClient(std::unique_ptr<Impl> impl) noexcept
-    : impl_(std::move(impl))
-{}
+    : impl_(std::move(impl)) {}
 
 HttpClient::HttpClient(HttpClient&& other) noexcept = default;
 
@@ -459,28 +421,23 @@ HttpClient& HttpClient::operator=(HttpClient&& other) noexcept = default;
 
 HttpClient::~HttpClient() = default;
 
-HttpResult<HttpResponse> HttpClient::request(const HttpUrl& url, HttpRequest request)
-{
+HttpResult<HttpResponse> HttpClient::request(const HttpUrl& url, HttpRequest request) {
     if (impl_ == nullptr)
-        return ca::core::Err(
-            HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP client has been moved from"));
+        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP client has been moved from"));
     return impl_->request(url, std::move(request));
 }
 
-HttpResult<HttpResponse> HttpClient::get(const HttpUrl& url)
-{
+HttpResult<HttpResponse> HttpClient::get(const HttpUrl& url) {
     HttpRequest request;
     return this->request(url, std::move(request));
 }
 
-void HttpClient::close() noexcept
-{
+void HttpClient::close() noexcept {
     if (impl_ != nullptr)
         impl_->connection.reset();
 }
 
-bool HttpClient::has_open_connection() const noexcept
-{
+bool HttpClient::has_open_connection() const noexcept {
     return impl_ != nullptr && impl_->connection != nullptr;
 }
 
@@ -489,8 +446,7 @@ bool HttpClient::has_open_connection() const noexcept
 HttpStreamingResponse::HttpStreamingResponse() noexcept = default;
 
 HttpStreamingResponse::HttpStreamingResponse(std::unique_ptr<Impl> impl) noexcept
-    : impl_(std::move(impl))
-{}
+    : impl_(std::move(impl)) {}
 
 HttpStreamingResponse::HttpStreamingResponse(HttpStreamingResponse&& other) noexcept = default;
 
@@ -498,32 +454,26 @@ HttpStreamingResponse& HttpStreamingResponse::operator=(HttpStreamingResponse&& 
 
 HttpStreamingResponse::~HttpStreamingResponse() = default;
 
-u16 HttpStreamingResponse::status() const noexcept
-{
+u16 HttpStreamingResponse::status() const noexcept {
     return impl_ != nullptr ? impl_->head.status : u16{0};
 }
 
-HttpVersion HttpStreamingResponse::version() const noexcept
-{
+HttpVersion HttpStreamingResponse::version() const noexcept {
     return impl_ != nullptr ? impl_->head.version : HttpVersion::Http11;
 }
 
-const HttpHeaders& HttpStreamingResponse::headers() const noexcept
-{
+const HttpHeaders& HttpStreamingResponse::headers() const noexcept {
     static const HttpHeaders empty{};
     return impl_ != nullptr ? impl_->head.headers : empty;
 }
 
-bool HttpStreamingResponse::body_finished() const noexcept
-{
+bool HttpStreamingResponse::body_finished() const noexcept {
     return impl_ != nullptr && impl_->body_done;
 }
 
-HttpResult<usize> HttpStreamingResponse::read_body(u8* buffer, usize capacity)
-{
+HttpResult<usize> HttpStreamingResponse::read_body(u8* buffer, usize capacity) {
     if (impl_ == nullptr || impl_->connection == nullptr || impl_->released)
-        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState,
-                                                  "HTTP streaming response is empty"));
+        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP streaming response is empty"));
     if (impl_->body_done)
         return ca::core::Ok(usize{0});
     impl_->connection->deadline_reader.start(impl_->options.response_body_timeout);
@@ -537,11 +487,9 @@ HttpResult<usize> HttpStreamingResponse::read_body(u8* buffer, usize capacity)
     return read;
 }
 
-HttpResult<void> HttpStreamingResponse::finish()
-{
+HttpResult<void> HttpStreamingResponse::finish() {
     if (impl_ == nullptr || impl_->connection == nullptr || impl_->released)
-        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState,
-                                                  "HTTP streaming response is empty"));
+        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP streaming response is empty"));
     auto& connection = *impl_->connection;
     if (!impl_->body_done) {
         // 未读完由本方法在期限内排空（大文件场景调用方一般读到 0 再 finish，
@@ -572,8 +520,7 @@ HttpResult<void> HttpStreamingResponse::finish()
     return ca::core::Ok();
 }
 
-void HttpStreamingResponse::abort() noexcept
-{
+void HttpStreamingResponse::abort() noexcept {
     if (impl_ == nullptr)
         return;
     impl_->connection.reset();
@@ -585,8 +532,7 @@ void HttpStreamingResponse::abort() noexcept
 HttpChunkedRequest::HttpChunkedRequest() noexcept = default;
 
 HttpChunkedRequest::HttpChunkedRequest(std::unique_ptr<Impl> impl) noexcept
-    : impl_(std::move(impl))
-{}
+    : impl_(std::move(impl)) {}
 
 HttpChunkedRequest::HttpChunkedRequest(HttpChunkedRequest&& other) noexcept = default;
 
@@ -594,11 +540,9 @@ HttpChunkedRequest& HttpChunkedRequest::operator=(HttpChunkedRequest&& other) no
 
 HttpChunkedRequest::~HttpChunkedRequest() = default;
 
-HttpResult<void> HttpChunkedRequest::write_chunk(const u8* data, usize length)
-{
+HttpResult<void> HttpChunkedRequest::write_chunk(const u8* data, usize length) {
     if (impl_ == nullptr || impl_->connection == nullptr || impl_->finished)
-        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState,
-                                                  "HTTP chunked request is empty"));
+        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP chunked request is empty"));
     impl_->connection->deadline_writer.start(impl_->options.request_write_timeout);
     auto written = impl_->chunked_writer->write_chunk(data, length);
     if (written.is_err()) {
@@ -610,11 +554,9 @@ HttpResult<void> HttpChunkedRequest::write_chunk(const u8* data, usize length)
     return ca::core::Ok();
 }
 
-HttpResult<void> HttpChunkedRequest::flush()
-{
+HttpResult<void> HttpChunkedRequest::flush() {
     if (impl_ == nullptr || impl_->connection == nullptr || impl_->finished)
-        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState,
-                                                  "HTTP chunked request is empty"));
+        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP chunked request is empty"));
     impl_->connection->deadline_writer.start(impl_->options.request_write_timeout);
     auto flushed = impl_->chunked_writer->flush();
     if (flushed.is_err()) {
@@ -625,11 +567,9 @@ HttpResult<void> HttpChunkedRequest::flush()
     return ca::core::Ok();
 }
 
-HttpResult<HttpStreamingResponse> HttpChunkedRequest::finish(const HttpHeaders& trailers)
-{
+HttpResult<HttpStreamingResponse> HttpChunkedRequest::finish(const HttpHeaders& trailers) {
     if (impl_ == nullptr || impl_->connection == nullptr || impl_->finished)
-        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState,
-                                                  "HTTP chunked request is empty"));
+        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP chunked request is empty"));
     impl_->connection->deadline_writer.start(impl_->options.request_write_timeout);
     auto done = impl_->chunked_writer->finish(trailers);
     if (done.is_err()) {
@@ -654,8 +594,7 @@ HttpResult<HttpStreamingResponse> HttpChunkedRequest::finish(const HttpHeaders& 
     return ca::core::Ok(HttpStreamingResponse(std::move(response_impl)));
 }
 
-void HttpChunkedRequest::abort() noexcept
-{
+void HttpChunkedRequest::abort() noexcept {
     if (impl_ == nullptr)
         return;
     impl_->chunked_writer.reset();
@@ -665,15 +604,11 @@ void HttpChunkedRequest::abort() noexcept
 
 // ==================== HttpClient 流式入口 ====================
 
-HttpResult<HttpStreamingResponse> HttpClient::request_streaming(const HttpUrl& url,
-                                                                HttpRequest    request)
-{
+HttpResult<HttpStreamingResponse> HttpClient::request_streaming(const HttpUrl& url, HttpRequest request) {
     return impl_->request_streaming(url, std::move(request));
 }
 
-HttpResult<HttpChunkedRequest> HttpClient::begin_chunked(const HttpUrl&   url,
-                                                         HttpRequestHead  head)
-{
+HttpResult<HttpChunkedRequest> HttpClient::begin_chunked(const HttpUrl& url, HttpRequestHead head) {
     return impl_->begin_chunked(url, std::move(head));
 }
 

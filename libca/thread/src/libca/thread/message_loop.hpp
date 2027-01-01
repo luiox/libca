@@ -34,8 +34,7 @@ namespace ca::thread {
 /// @note 析构函数作为兜底执行 stop_and_drain() 和 join()。若任务可能长时间阻塞，
 ///       调用方应显式选择 stop()/stop_and_drain() 并 join，不要依赖析构兜底。
 ///       禁止在 loop 任务内析构本对象（会等待自身线程，必然死锁）。
-class MessageLoop
-{
+class MessageLoop {
 public:
     MessageLoop(const MessageLoop&)            = delete;
     MessageLoop& operator=(const MessageLoop&) = delete;
@@ -61,20 +60,15 @@ public:
     /// @return 成功返回 OK；loop 已停止返回 FAILED_PRECONDITION；任务对象为空返回
     ///         INVALID_ARGUMENT；任务包装分配失败返回 RESOURCE_EXHAUSTED。
     template<typename Function, typename Callable = std::decay_t<Function>>
-    ca::core::Status post_task(Function&& function)
-    {
-        static_assert(std::is_invocable_v<Callable&>,
-                      "MessageLoop task must be invocable without arguments");
+    ca::core::Status post_task(Function&& function) {
+        static_assert(std::is_invocable_v<Callable&>, "MessageLoop task must be invocable without arguments");
         try {
             return enqueue(std::function<void()>(std::forward<Function>(function)));
-        }
-        catch (const std::bad_alloc& error) {
+        } catch (const std::bad_alloc& error) {
             return details::task_allocation_error(error);
-        }
-        catch (const std::exception& error) {
+        } catch (const std::exception& error) {
             return details::task_setup_error(error);
-        }
-        catch (...) {
+        } catch (...) {
             return details::task_setup_error();
         }
     }
@@ -90,8 +84,7 @@ public:
     /// @return 成功返回 future；loop 已停止、任务包装失败等错误通过 Status 返回。
     template<typename Function, typename Callable = std::decay_t<Function>,
              typename Result = details::TaskResultT<Callable>>
-    ca::core::StatusResult<std::future<Result>> post_task_with_result(Function&& function)
-    {
+    ca::core::StatusResult<std::future<Result>> post_task_with_result(Function&& function) {
         static_assert(std::is_invocable_v<Callable&> || std::is_invocable_v<Callable&, StopToken>,
                       "MessageLoop task must accept no arguments or one StopToken");
         try {
@@ -100,14 +93,11 @@ public:
             if (status.is_err())
                 return ca::core::Err(status);
             return ca::core::Ok(std::move(prepared.future));
-        }
-        catch (const std::bad_alloc& error) {
+        } catch (const std::bad_alloc& error) {
             return ca::core::Err(details::task_allocation_error(error));
-        }
-        catch (const std::exception& error) {
+        } catch (const std::exception& error) {
             return ca::core::Err(details::task_setup_error(error));
-        }
-        catch (...) {
+        } catch (...) {
             return ca::core::Err(details::task_setup_error());
         }
     }
@@ -121,20 +111,15 @@ public:
     /// @param delay 相对当前的延迟；负值按 0 处理（尽快执行）。
     /// @return 返回值语义同 post_task()。
     template<typename Function, typename Callable = std::decay_t<Function>>
-    ca::core::Status post_delay_task(Function&& function, std::chrono::milliseconds delay)
-    {
-        static_assert(std::is_invocable_v<Callable&>,
-                      "MessageLoop task must be invocable without arguments");
+    ca::core::Status post_delay_task(Function&& function, std::chrono::milliseconds delay) {
+        static_assert(std::is_invocable_v<Callable&>, "MessageLoop task must be invocable without arguments");
         try {
             return enqueue_delay(std::function<void()>(std::forward<Function>(function)), delay);
-        }
-        catch (const std::bad_alloc& error) {
+        } catch (const std::bad_alloc& error) {
             return details::task_allocation_error(error);
-        }
-        catch (const std::exception& error) {
+        } catch (const std::exception& error) {
             return details::task_setup_error(error);
-        }
-        catch (...) {
+        } catch (...) {
             return details::task_setup_error();
         }
     }

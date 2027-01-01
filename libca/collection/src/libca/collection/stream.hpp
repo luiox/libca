@@ -50,8 +50,7 @@ public:
     /// @brief 只放行满足 predicate 的元素。
     template<typename Pred>
     FilterStream<Derived, std::decay_t<Pred>> filter(Pred&& predicate) {
-        return FilterStream<Derived, std::decay_t<Pred>>(std::move(derived()),
-                                                         std::forward<Pred>(predicate));
+        return FilterStream<Derived, std::decay_t<Pred>>(std::move(derived()), std::forward<Pred>(predicate));
     }
 
     /// @brief 对每个元素应用 mapper，可改变元素类型。
@@ -61,14 +60,10 @@ public:
     }
 
     /// @brief 最多放行前 count 个元素。
-    TakeStream<Derived> take(usize count) {
-        return TakeStream<Derived>(std::move(derived()), count);
-    }
+    TakeStream<Derived> take(usize count) { return TakeStream<Derived>(std::move(derived()), count); }
 
     /// @brief 跳过前 count 个元素。
-    SkipStream<Derived> skip(usize count) {
-        return SkipStream<Derived>(std::move(derived()), count);
-    }
+    SkipStream<Derived> skip(usize count) { return SkipStream<Derived>(std::move(derived()), count); }
 
     // ---- 终止操作（单次遍历求值，消费整个流水线）----
 
@@ -85,7 +80,7 @@ public:
     template<typename Container>
     Container collect() {
         Container result;
-        auto& self = derived();
+        auto&     self = derived();
         while (auto item = self.next()) {
             result.push_back(std::move(item.unwrap()));
         }
@@ -94,7 +89,7 @@ public:
 
     /// @brief 统计元素个数。
     usize count() {
-        auto& self = derived();
+        auto& self  = derived();
         usize total = 0;
         while (self.next()) {
             ++total;
@@ -145,7 +140,8 @@ template<typename Parent, typename Pred>
 class FilterStream : public stream_base<FilterStream<Parent, Pred>, typename Parent::value_type> {
 public:
     FilterStream(Parent&& parent, Pred predicate)
-        : parent_(std::move(parent)), predicate_(std::move(predicate)) {}
+        : parent_(std::move(parent))
+        , predicate_(std::move(predicate)) {}
 
     /// @brief 拉取下一个通过过滤的元素；上游耗尽返回 None。
     Option<typename FilterStream::value_type> next() {
@@ -165,11 +161,11 @@ private:
 /// @brief 映射节点：对上游元素应用 mapper，元素类型随 mapper 返回类型改变。
 template<typename Parent, typename F>
 class MapStream
-    : public stream_base<MapStream<Parent, F>,
-                         std::decay_t<std::invoke_result_t<F&, typename Parent::value_type&&>>> {
+    : public stream_base<MapStream<Parent, F>, std::decay_t<std::invoke_result_t<F&, typename Parent::value_type&&>>> {
 public:
     MapStream(Parent&& parent, F mapper)
-        : parent_(std::move(parent)), mapper_(std::move(mapper)) {}
+        : parent_(std::move(parent))
+        , mapper_(std::move(mapper)) {}
 
     /// @brief 拉取下一个映射结果；上游耗尽返回 None。
     Option<typename MapStream::value_type> next() {
@@ -189,7 +185,8 @@ template<typename Parent>
 class TakeStream : public stream_base<TakeStream<Parent>, typename Parent::value_type> {
 public:
     TakeStream(Parent&& parent, usize limit)
-        : parent_(std::move(parent)), remaining_(limit) {}
+        : parent_(std::move(parent))
+        , remaining_(limit) {}
 
     /// @brief 拉取下一个元素；配额用尽或上游耗尽返回 None。
     Option<typename TakeStream::value_type> next() {
@@ -210,7 +207,8 @@ template<typename Parent>
 class SkipStream : public stream_base<SkipStream<Parent>, typename Parent::value_type> {
 public:
     SkipStream(Parent&& parent, usize count)
-        : parent_(std::move(parent)), to_skip_(count) {}
+        : parent_(std::move(parent))
+        , to_skip_(count) {}
 
     /// @brief 拉取下一个元素（首次调用会先跳过前 count 个）；上游耗尽返回 None。
     Option<typename SkipStream::value_type> next() {
@@ -235,7 +233,9 @@ template<typename T, typename Iter>
 class Stream : public stream_base<Stream<T, Iter>, T> {
 public:
     /// @brief 用迭代器范围构造流。
-    Stream(Iter begin, Iter end) : current_(begin), end_(end) {}
+    Stream(Iter begin, Iter end)
+        : current_(begin)
+        , end_(end) {}
 
     /// @brief 拉取下一个元素；遍历结束返回 None。
     Option<T> next() {
@@ -257,24 +257,23 @@ private:
 // ============================================================================
 
 namespace detail {
-    template<typename T, typename = void>
-    struct has_begin : std::false_type {};
-    template<typename T>
-    struct has_begin<T, std::void_t<decltype(std::declval<T>().begin())>> : std::true_type {};
+template<typename T, typename = void>
+struct has_begin : std::false_type {};
+template<typename T>
+struct has_begin<T, std::void_t<decltype(std::declval<T>().begin())>> : std::true_type {};
 
-    template<typename T, typename = void>
-    struct has_end : std::false_type {};
-    template<typename T>
-    struct has_end<T, std::void_t<decltype(std::declval<T>().end())>> : std::true_type {};
+template<typename T, typename = void>
+struct has_end : std::false_type {};
+template<typename T>
+struct has_end<T, std::void_t<decltype(std::declval<T>().end())>> : std::true_type {};
 
-    template<typename T, typename = void>
-    struct has_value_type : std::false_type {};
-    template<typename T>
-    struct has_value_type<T, std::void_t<typename T::value_type>> : std::true_type {};
+template<typename T, typename = void>
+struct has_value_type : std::false_type {};
+template<typename T>
+struct has_value_type<T, std::void_t<typename T::value_type>> : std::true_type {};
 
-    template<typename T>
-    struct container_traits
-        : std::conjunction<has_begin<T>, has_end<T>, has_value_type<T>> {};
+template<typename T>
+struct container_traits : std::conjunction<has_begin<T>, has_end<T>, has_value_type<T>> {};
 }   // namespace detail
 
 /// @brief 从容器创建 Stream（SFINAE：要求容器有 begin/end/value_type）。
@@ -282,8 +281,7 @@ namespace detail {
 template<typename Container>
 auto stream(Container& container)
     -> std::enable_if_t<detail::container_traits<Container>::value,
-                        Stream<std::decay_t<typename Container::value_type>, decltype(container.begin())>>
-{
+                        Stream<std::decay_t<typename Container::value_type>, decltype(container.begin())>> {
     using T = std::decay_t<typename Container::value_type>;
     return Stream<T, decltype(container.begin())>(container.begin(), container.end());
 }

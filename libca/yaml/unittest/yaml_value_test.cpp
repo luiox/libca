@@ -11,9 +11,11 @@ using ca::str::Utf8StringRef;
 
 namespace {
 
-Utf8StringRef R(const char* s) { return Utf8StringRef::from_cstr(s); }
+Utf8StringRef R(const char* s) {
+    return Utf8StringRef::from_cstr(s);
+}
 
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // 类型谓词与工厂
@@ -147,7 +149,7 @@ TEST(YamlDocumentTest, MoveTransfersOwnership) {
     doc.root().set(doc.arena().intern("k"), YamlValue::make_string(doc.arena().intern("v")));
 
     YamlDocument moved = std::move(doc);
-    const auto* v = moved.root().find(R("k"));
+    const auto*  v     = moved.root().find(R("k"));
     ASSERT_NE(v, nullptr);
     EXPECT_EQ(v->as_string(), R("v"));
 }

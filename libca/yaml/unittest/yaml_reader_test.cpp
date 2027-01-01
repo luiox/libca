@@ -13,14 +13,16 @@ using ca::str::Utf8StringRef;
 
 namespace {
 
-Utf8StringRef R(const char* s) { return Utf8StringRef::from_cstr(s); }
+Utf8StringRef R(const char* s) {
+    return Utf8StringRef::from_cstr(s);
+}
 
 YamlDocument read_ok(const char* text) {
     auto result = YamlReader::read(R(text));
     if (result.is_err()) {
         const auto err = std::move(result).unwrap_err();
-        ADD_FAILURE() << "parse failed: " << std::string(std::string_view(err.message))
-                      << " (line " << err.location.line << ", col " << err.location.column << ")";
+        ADD_FAILURE() << "parse failed: " << std::string(std::string_view(err.message)) << " (line "
+                      << err.location.line << ", col " << err.location.column << ")";
         return YamlDocument();
     }
     return std::move(result).unwrap();
@@ -33,13 +35,14 @@ bool read_fails(const char* text) {
 // 断言解析失败且错误消息含 substr（拒绝类特性要求错误消息明确）。
 bool read_fails_with(const char* text, const char* substr) {
     auto result = YamlReader::read(R(text));
-    if (result.is_ok()) return false;
-    const auto err = std::move(result).unwrap_err();
+    if (result.is_ok())
+        return false;
+    const auto             err = std::move(result).unwrap_err();
     const std::string_view msg(err.message);
     return msg.find(substr) != std::string_view::npos;
 }
 
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // 标量与类型判定（YAML 1.2 core schema）
@@ -48,22 +51,20 @@ bool read_fails_with(const char* text, const char* substr) {
 TEST(YamlReaderTest, RejectsInvalidUtf8) {
     // plain 标量里的非法序列（0xC3 0x28）：此前经 arena intern 静默变空串。
     const u8 bad_plain[] = "key: \xC3\x28";
-    EXPECT_TRUE(YamlReader::read(
-        Utf8StringRef::from_data(bad_plain, sizeof(bad_plain) - 1)).is_err());
+    EXPECT_TRUE(YamlReader::read(Utf8StringRef::from_data(bad_plain, sizeof(bad_plain) - 1)).is_err());
     // 双引号标量里的非法尾字节。
     const u8 bad_quoted[] = "key: \"\xFF\"";
-    EXPECT_TRUE(YamlReader::read(
-        Utf8StringRef::from_data(bad_quoted, sizeof(bad_quoted) - 1)).is_err());
+    EXPECT_TRUE(YamlReader::read(Utf8StringRef::from_data(bad_quoted, sizeof(bad_quoted) - 1)).is_err());
     // 对照：合法多字节内容不受影响。
-    auto doc = read_ok("key: 中文");
-    const auto* v = doc.root().find(R("key"));
+    auto        doc = read_ok("key: 中文");
+    const auto* v   = doc.root().find(R("key"));
     ASSERT_NE(v, nullptr);
     EXPECT_EQ(v->as_string(), R("中文"));
 }
 
 TEST(YamlReaderTest, StringScalar) {
-    auto doc = read_ok("key: hello");
-    const auto* v = doc.root().find(R("key"));
+    auto        doc = read_ok("key: hello");
+    const auto* v   = doc.root().find(R("key"));
     ASSERT_NE(v, nullptr);
     ASSERT_TRUE(v->is_string());
     EXPECT_EQ(v->as_string(), R("hello"));
@@ -119,10 +120,8 @@ TEST(YamlReaderTest, Floats) {
 
 TEST(YamlReaderTest, InfAndNan) {
     auto doc = read_ok("a: .inf\nb: -.inf\nc: .NaN");
-    EXPECT_TRUE(doc.root().find(R("a"))->as_float() > 0 &&
-                std::isinf(doc.root().find(R("a"))->as_float()));
-    EXPECT_TRUE(doc.root().find(R("b"))->as_float() < 0 &&
-                std::isinf(doc.root().find(R("b"))->as_float()));
+    EXPECT_TRUE(doc.root().find(R("a"))->as_float() > 0 && std::isinf(doc.root().find(R("a"))->as_float()));
+    EXPECT_TRUE(doc.root().find(R("b"))->as_float() < 0 && std::isinf(doc.root().find(R("b"))->as_float()));
     EXPECT_TRUE(std::isnan(doc.root().find(R("c"))->as_float()));
 }
 
@@ -161,7 +160,7 @@ TEST(YamlReaderTest, HashInsideScalarIsNotComment) {
 // ============================================================================
 
 TEST(YamlReaderTest, FlatMappingPreservesOrder) {
-    auto doc = read_ok("b: 2\na: 1\nc: 3");
+    auto        doc     = read_ok("b: 2\na: 1\nc: 3");
     const auto& members = doc.root().as_mapping();
     ASSERT_EQ(members.size(), 3u);
     EXPECT_EQ(members[0].first, R("b"));
@@ -170,11 +169,10 @@ TEST(YamlReaderTest, FlatMappingPreservesOrder) {
 }
 
 TEST(YamlReaderTest, NestedMappings) {
-    auto doc = read_ok(
-        "server:\n"
-        "  http:\n"
-        "    port: 8080\n"
-        "    host: localhost\n");
+    auto        doc    = read_ok("server:\n"
+                                 "  http:\n"
+                                 "    port: 8080\n"
+                                 "    host: localhost\n");
     const auto* server = doc.root().find(R("server"));
     ASSERT_NE(server, nullptr);
     const auto* http = server->find(R("http"));
@@ -184,11 +182,10 @@ TEST(YamlReaderTest, NestedMappings) {
 }
 
 TEST(YamlReaderTest, MultiLevelDedent) {
-    auto doc = read_ok(
-        "a:\n"
-        "  b:\n"
-        "    c: 1\n"
-        "top: 2\n");
+    auto doc = read_ok("a:\n"
+                       "  b:\n"
+                       "    c: 1\n"
+                       "top: 2\n");
     EXPECT_EQ(doc.root().find(R("a"))->find(R("b"))->find(R("c"))->as_integer(), 1);
     EXPECT_EQ(doc.root().find(R("top"))->as_integer(), 2);
 }
@@ -252,11 +249,10 @@ TEST(YamlReaderTest, CompactNestedSequence) {
 }
 
 TEST(YamlReaderTest, CompactMappingInSequence) {
-    auto doc = read_ok(
-        "- name: a\n"
-        "  port: 1\n"
-        "- name: b\n"
-        "  port: 2\n");
+    auto doc = read_ok("- name: a\n"
+                       "  port: 1\n"
+                       "- name: b\n"
+                       "  port: 2\n");
     ASSERT_EQ(doc.root().size(), 2u);
     EXPECT_EQ(doc.root().at(0).find(R("name"))->as_string(), R("a"));
     EXPECT_EQ(doc.root().at(0).find(R("port"))->as_integer(), 1);
@@ -276,11 +272,10 @@ TEST(YamlReaderTest, DashThenNestedBlockOnLaterLines) {
 }
 
 TEST(YamlReaderTest, ZeroIndentSequenceUnderKey) {
-    auto doc = read_ok(
-        "servers:\n"
-        "- alpha\n"
-        "- beta\n"
-        "count: 2\n");
+    auto        doc     = read_ok("servers:\n"
+                                  "- alpha\n"
+                                  "- beta\n"
+                                  "count: 2\n");
     const auto* servers = doc.root().find(R("servers"));
     ASSERT_NE(servers, nullptr);
     ASSERT_TRUE(servers->is_sequence());
@@ -290,7 +285,7 @@ TEST(YamlReaderTest, ZeroIndentSequenceUnderKey) {
 }
 
 TEST(YamlReaderTest, IndentedSequenceUnderKey) {
-    auto doc = read_ok("list:\n  - 1\n  - 2");
+    auto        doc  = read_ok("list:\n  - 1\n  - 2");
     const auto* list = doc.root().find(R("list"));
     ASSERT_TRUE(list->is_sequence());
     EXPECT_EQ(list->at(0).as_integer(), 1);
@@ -317,15 +312,15 @@ TEST(YamlReaderTest, DoubleQuotedEscapes) {
 
 TEST(YamlReaderTest, UnicodeEscapes) {
     auto doc = read_ok("a: \"\\u00e9\"\nb: \"\\u4e2d\"\nc: \"\\U0001F600\"\nd: \"\\x41\"");
-    EXPECT_EQ(doc.root().find(R("a"))->as_string(), R("\xC3\xA9"));          // é
-    EXPECT_EQ(doc.root().find(R("b"))->as_string(), R("\xE4\xB8\xAD"));      // 中
-    EXPECT_EQ(doc.root().find(R("c"))->as_string(), R("\xF0\x9F\x98\x80"));  // 😀
+    EXPECT_EQ(doc.root().find(R("a"))->as_string(), R("\xC3\xA9"));           // é
+    EXPECT_EQ(doc.root().find(R("b"))->as_string(), R("\xE4\xB8\xAD"));       // 中
+    EXPECT_EQ(doc.root().find(R("c"))->as_string(), R("\xF0\x9F\x98\x80"));   // 😀
     EXPECT_EQ(doc.root().find(R("d"))->as_string(), R("A"));
 }
 
 TEST(YamlReaderTest, SurrogatePairEscape) {
     auto doc = read_ok("a: \"\\uD83D\\uDE00\"");
-    EXPECT_EQ(doc.root().find(R("a"))->as_string(), R("\xF0\x9F\x98\x80"));  // 😀
+    EXPECT_EQ(doc.root().find(R("a"))->as_string(), R("\xF0\x9F\x98\x80"));   // 😀
 }
 
 TEST(YamlReaderTest, UnterminatedQuoteFails) {
@@ -343,8 +338,8 @@ TEST(YamlReaderTest, BadEscapeFails) {
 // ============================================================================
 
 TEST(YamlReaderTest, FlowSequence) {
-    auto doc = read_ok("v: [1, two, 3.0, null, true]");
-    const auto* v = doc.root().find(R("v"));
+    auto        doc = read_ok("v: [1, two, 3.0, null, true]");
+    const auto* v   = doc.root().find(R("v"));
     ASSERT_TRUE(v->is_sequence());
     ASSERT_EQ(v->size(), 5u);
     EXPECT_EQ(v->at(0).as_integer(), 1);
@@ -355,16 +350,16 @@ TEST(YamlReaderTest, FlowSequence) {
 }
 
 TEST(YamlReaderTest, FlowMapping) {
-    auto doc = read_ok("v: {a: 1, b: x}");
-    const auto* v = doc.root().find(R("v"));
+    auto        doc = read_ok("v: {a: 1, b: x}");
+    const auto* v   = doc.root().find(R("v"));
     ASSERT_TRUE(v->is_mapping());
     EXPECT_EQ(v->find(R("a"))->as_integer(), 1);
     EXPECT_EQ(v->find(R("b"))->as_string(), R("x"));
 }
 
 TEST(YamlReaderTest, NestedFlow) {
-    auto doc = read_ok("v: [{a: [1, 2]}, []]");
-    const auto* v = doc.root().find(R("v"));
+    auto        doc = read_ok("v: [{a: [1, 2]}, []]");
+    const auto* v   = doc.root().find(R("v"));
     ASSERT_EQ(v->size(), 2u);
     EXPECT_EQ(v->at(0).find(R("a"))->at(1).as_integer(), 2);
     EXPECT_TRUE(v->at(1).is_sequence());
@@ -441,16 +436,15 @@ TEST(YamlReaderTest, ExplicitIndentIndicatorFails) {
 // ============================================================================
 
 TEST(YamlReaderTest, CommentsEverywhere) {
-    auto doc = read_ok(
-        "# 头注释\n"
-        "a: 1  # 尾注释\n"
-        "\n"
-        "# 中间注释\n"
-        "list:\n"
-        "  # 项前注释\n"
-        "  - x\n"
-        "  - y  # 项尾注释\n"
-        "b: 2\n");
+    auto doc = read_ok("# 头注释\n"
+                       "a: 1  # 尾注释\n"
+                       "\n"
+                       "# 中间注释\n"
+                       "list:\n"
+                       "  # 项前注释\n"
+                       "  - x\n"
+                       "  - y  # 项尾注释\n"
+                       "b: 2\n");
     EXPECT_EQ(doc.root().find(R("a"))->as_integer(), 1);
     EXPECT_EQ(doc.root().find(R("list"))->size(), 2u);
     EXPECT_EQ(doc.root().find(R("b"))->as_integer(), 2);
@@ -551,7 +545,7 @@ TEST(YamlReaderTest, ErrorLocationIsPopulated) {
 // 经 arena intern 静默变空串（字符串无声丢失）。现按码点编码为两字节 UTF-8。
 TEST(YamlReaderTest, HighHexEscapeEncodesCodePoint) {
     auto doc = read_ok("a: \"\\xE9\"");
-    EXPECT_EQ(doc.root().find(R("a"))->as_string(), R("\xC3\xA9"));  // e with acute
+    EXPECT_EQ(doc.root().find(R("a"))->as_string(), R("\xC3\xA9"));   // e with acute
 }
 
 // 深度守卫：默认 max_depth=1000，嵌套块序列超限须报错而非栈溢出。
@@ -587,21 +581,16 @@ TEST(YamlReaderTest, MaxDepthOptionIsConfigurable) {
     // 限内成功（50 层 < max_depth=100）。
     YamlReaderOptions loose;
     loose.max_depth = 100;
-    EXPECT_TRUE(
-        YamlReader::read(Utf8StringRef::from_string_view(build_nested(50)), loose).is_ok());
+    EXPECT_TRUE(YamlReader::read(Utf8StringRef::from_string_view(build_nested(50)), loose).is_ok());
 
     // 同输入收紧上限后报错，默认 1000 下仍可解析。
-    EXPECT_TRUE(
-        YamlReader::read(Utf8StringRef::from_string_view(build_nested(50))).is_ok());
-    auto exceeded =
-        YamlReader::read(Utf8StringRef::from_string_view(build_nested(150)), loose);
+    EXPECT_TRUE(YamlReader::read(Utf8StringRef::from_string_view(build_nested(50))).is_ok());
+    auto exceeded = YamlReader::read(Utf8StringRef::from_string_view(build_nested(150)), loose);
     ASSERT_TRUE(exceeded.is_err());
 
     // 默认值与 YamlParserOptions 一致（=1000）：1001 层拒绝、900 层接受。
     YamlReaderOptions default_options;
     EXPECT_EQ(default_options.max_depth, ca::usize{1000});
-    EXPECT_TRUE(
-        YamlReader::read(Utf8StringRef::from_string_view(build_nested(900))).is_ok());
-    EXPECT_TRUE(
-        YamlReader::read(Utf8StringRef::from_string_view(build_nested(1200))).is_err());
+    EXPECT_TRUE(YamlReader::read(Utf8StringRef::from_string_view(build_nested(900))).is_ok());
+    EXPECT_TRUE(YamlReader::read(Utf8StringRef::from_string_view(build_nested(1200))).is_err());
 }

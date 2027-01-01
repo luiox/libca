@@ -11,8 +11,7 @@
 namespace ca::net {
 namespace {
 
-io::IoError dns_error(int code, const std::string& host)
-{
+io::IoError dns_error(int code, const std::string& host) {
     io::IoErrorKind kind = io::IoErrorKind::Other;
     switch (code) {
     case EAI_AGAIN: kind = io::IoErrorKind::WouldBlock; break;
@@ -36,14 +35,11 @@ io::IoError dns_error(int code, const std::string& host)
         kind,
         ca::str::format_std("DNS resolution failed for {}: {}",
                             host,
-                            message == nullptr ? ca::str::format_std("error {}", code)
-                                               : std::string(message)));
+                            message == nullptr ? ca::str::format_std("error {}", code) : std::string(message)));
 }
 
-struct AddressInfoDeleter
-{
-    void operator()(addrinfo* value) const noexcept
-    {
+struct AddressInfoDeleter {
+    void operator()(addrinfo* value) const noexcept {
         if (value != nullptr)
             freeaddrinfo(value);
     }
@@ -51,12 +47,10 @@ struct AddressInfoDeleter
 
 }   // namespace
 
-io::IoResult<std::vector<SocketAddress>> DnsResolver::resolve(const std::string& host, u16 port,
-                                                              AddressFamily family, SocketKind kind)
-{
+io::IoResult<std::vector<SocketAddress>> DnsResolver::resolve(const std::string& host, u16 port, AddressFamily family,
+                                                              SocketKind kind) {
     if (host.empty())
-        return ca::core::Err(
-            io::IoError::from_kind(io::IoErrorKind::InvalidInput, "DNS host must not be empty"));
+        return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::InvalidInput, "DNS host must not be empty"));
 
     auto runtime = detail::ensure_socket_runtime();
     if (runtime.is_err())
@@ -77,8 +71,8 @@ io::IoResult<std::vector<SocketAddress>> DnsResolver::resolve(const std::string&
     try {
         std::vector<SocketAddress> output;
         for (const addrinfo* entry = addresses.get(); entry != nullptr; entry = entry->ai_next) {
-            auto decoded = detail::decode_address(
-                entry->ai_addr, static_cast<detail::NativeAddressLength>(entry->ai_addrlen));
+            auto decoded =
+                detail::decode_address(entry->ai_addr, static_cast<detail::NativeAddressLength>(entry->ai_addrlen));
             if (decoded.is_err())
                 continue;
             auto address = decoded.unwrap();
@@ -86,14 +80,12 @@ io::IoResult<std::vector<SocketAddress>> DnsResolver::resolve(const std::string&
                 output.push_back(std::move(address));
         }
         if (output.empty())
-            return ca::core::Err(io::IoError::from_kind(
-                io::IoErrorKind::NotFound, "DNS resolution returned no usable IP addresses"));
+            return ca::core::Err(
+                io::IoError::from_kind(io::IoErrorKind::NotFound, "DNS resolution returned no usable IP addresses"));
         return ca::core::Ok(std::move(output));
-    }
-    catch (const std::bad_alloc& error) {
-        return ca::core::Err(
-            io::IoError::from_kind(io::IoErrorKind::OutOfMemory,
-                                   std::string("DNS result allocation failed: ") + error.what()));
+    } catch (const std::bad_alloc& error) {
+        return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::OutOfMemory,
+                                                    std::string("DNS result allocation failed: ") + error.what()));
     }
 }
 

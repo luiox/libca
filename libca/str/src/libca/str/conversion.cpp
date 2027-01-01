@@ -34,13 +34,13 @@ Utf8String to_utf8_string(const CStringRef& str) {
 // ============================================================================
 
 WString to_wstring(const Utf8StringRef& str) {
-    auto  data = str.data();
-    auto  len  = str.byte_length();
+    auto data = str.data();
+    auto len  = str.byte_length();
 
     // 第一遍：计算需要的 wchar_t 数量
     // 对于 UTF-32 (Linux/macOS): 每个码点 = 1 wchar_t
     // 对于 UTF-16 (Windows): 码点 > U+FFFF 需要 2 个 wchar_t (代理对)
-    usize pos = 0;
+    usize pos     = 0;
     usize wcCount = 0;
     while (pos < len) {
         auto clen = utf8_code_point_bytes(data[pos]);
@@ -51,7 +51,7 @@ WString to_wstring(const Utf8StringRef& str) {
 #if defined(_WIN32)
         // Windows: wchar_t = UTF-16LE
         if (cp >= 0x10000 && cp <= 0x10FFFF) {
-            wcCount += 2;  // 代理对
+            wcCount += 2;   // 代理对
         } else {
             wcCount += 1;
         }
@@ -63,8 +63,8 @@ WString to_wstring(const Utf8StringRef& str) {
     }
 
     // 分配并填充
-    auto buf = std::unique_ptr<wchar_t[]>(new wchar_t[wcCount + 1]);
-    pos = 0;
+    auto buf     = std::unique_ptr<wchar_t[]>(new wchar_t[wcCount + 1]);
+    pos          = 0;
     usize outIdx = 0;
     while (pos < len) {
         auto clen = utf8_code_point_bytes(data[pos]);
@@ -112,7 +112,7 @@ Utf8String to_utf8_string(const WStringRef& str) {
                 throw std::runtime_error("to_utf8_string: invalid surrogate pair");
             }
             cp = Utf16Char::decode_pair(Utf16Char(wc), Utf16Char(low));
-            ++i;  // 消耗低位代理
+            ++i;   // 消耗低位代理
         } else if (Utf16Char(wc).is_trail_surrogate()) {
             throw std::runtime_error("to_utf8_string: unexpected trail surrogate");
         } else {
@@ -126,14 +126,18 @@ Utf8String to_utf8_string(const WStringRef& str) {
         if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
             throw std::runtime_error("to_utf8_string: invalid code point");
         }
-        if (cp <= 0x7F)       byteCount += 1;
-        else if (cp <= 0x7FF) byteCount += 2;
-        else if (cp <= 0xFFFF) byteCount += 3;
-        else                   byteCount += 4;
+        if (cp <= 0x7F)
+            byteCount += 1;
+        else if (cp <= 0x7FF)
+            byteCount += 2;
+        else if (cp <= 0xFFFF)
+            byteCount += 3;
+        else
+            byteCount += 4;
     }
 
     // 分配并编码
-    auto buf = std::unique_ptr<u8[]>(new u8[byteCount + 1]);
+    auto  buf    = std::unique_ptr<u8[]>(new u8[byteCount + 1]);
     usize outPos = 0;
     for (usize i = 0; i < len; ++i) {
         u32 cp;
@@ -141,10 +145,10 @@ Utf8String to_utf8_string(const WStringRef& str) {
         auto wc = static_cast<u16>(data[i]);
         if (Utf16Char(wc).is_lead_surrogate()) {
             auto low = static_cast<u16>(data[i + 1]);
-            cp = Utf16Char::decode_pair(Utf16Char(wc), Utf16Char(low));
+            cp       = Utf16Char::decode_pair(Utf16Char(wc), Utf16Char(low));
             ++i;
         } else if (Utf16Char(wc).is_trail_surrogate()) {
-            continue;  // 不应到达
+            continue;   // 不应到达
         } else {
             cp = wc;
         }
@@ -181,7 +185,7 @@ CString to_cstring(const WStringRef& str) {
 // ============================================================================
 
 usize utf8_to_utf16_length(const u8* utf8, usize byteLength) noexcept {
-    usize pos = 0;
+    usize pos   = 0;
     usize count = 0;
     while (pos < byteLength) {
         auto clen = utf8_code_point_bytes(utf8[pos]);
@@ -233,10 +237,14 @@ usize utf16_to_utf8_length(const u16* utf16, usize unitCount) noexcept {
         } else {
             cp = utf16[i];
         }
-        if (cp <= 0x7F)       byteCount += 1;
-        else if (cp <= 0x7FF) byteCount += 2;
-        else if (cp <= 0xFFFF) byteCount += 3;
-        else                   byteCount += 4;
+        if (cp <= 0x7F)
+            byteCount += 1;
+        else if (cp <= 0x7FF)
+            byteCount += 2;
+        else if (cp <= 0xFFFF)
+            byteCount += 3;
+        else
+            byteCount += 4;
     }
     return byteCount;
 }
@@ -273,7 +281,7 @@ core::Status invalid_sequence(const char* message) {
     return core::ErrStatus(core::StatusCode::INVALID_ARGUMENT, message);
 }
 
-}  // namespace
+}   // namespace
 
 core::StatusResult<std::u16string> utf8_to_utf16(std::string_view utf8) {
     if (utf8.empty())
@@ -284,8 +292,7 @@ core::StatusResult<std::u16string> utf8_to_utf16(std::string_view utf8) {
         return core::Err(invalid_sequence("utf8_to_utf16: invalid UTF-8 sequence"));
     std::u16string out(units, u'\0');
     if (utf8_to_utf16(bytes, utf8.size(), reinterpret_cast<u16*>(&out[0])) != units)
-        return core::Err(core::ErrStatus(core::StatusCode::INTERNAL,
-                                         "utf8_to_utf16: length and conversion disagree"));
+        return core::Err(core::ErrStatus(core::StatusCode::INTERNAL, "utf8_to_utf16: length and conversion disagree"));
     return core::Ok(std::move(out));
 }
 
@@ -298,8 +305,7 @@ core::StatusResult<std::string> utf16_to_utf8(std::u16string_view utf16) {
         return core::Err(invalid_sequence("utf16_to_utf8: unpaired surrogate"));
     std::string out(bytes, '\0');
     if (utf16_to_utf8(units, utf16.size(), reinterpret_cast<u8*>(&out[0])) != bytes)
-        return core::Err(core::ErrStatus(core::StatusCode::INTERNAL,
-                                         "utf16_to_utf8: length and conversion disagree"));
+        return core::Err(core::ErrStatus(core::StatusCode::INTERNAL, "utf16_to_utf8: length and conversion disagree"));
     return core::Ok(std::move(out));
 }
 
@@ -351,7 +357,7 @@ core::StatusResult<std::string> utf16_to_latin1(std::u16string_view utf16) {
 // ============================================================================
 
 usize utf8_to_utf32_length(const u8* utf8, usize byteLength) noexcept {
-    usize pos = 0;
+    usize pos   = 0;
     usize count = 0;
     while (pos < byteLength) {
         auto clen = utf8_code_point_bytes(utf8[pos]);
@@ -388,10 +394,14 @@ usize utf32_to_utf8_length(const u32* utf32, usize count) noexcept {
         u32 cp = utf32[i];
         if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF))
             return 0;
-        if (cp <= 0x7F)        byteCount += 1;
-        else if (cp <= 0x7FF)  byteCount += 2;
-        else if (cp <= 0xFFFF) byteCount += 3;
-        else                   byteCount += 4;
+        if (cp <= 0x7F)
+            byteCount += 1;
+        else if (cp <= 0x7FF)
+            byteCount += 2;
+        else if (cp <= 0xFFFF)
+            byteCount += 3;
+        else
+            byteCount += 4;
     }
     return byteCount;
 }
@@ -400,7 +410,7 @@ usize utf32_to_utf8(const u32* utf32, usize count, u8* utf8) noexcept {
     usize out = 0;
     for (usize i = 0; i < count; ++i) {
         auto n = utf8_encode_code_point(utf32[i], utf8 + out);
-        if (n == 0)  // utf8_encode_code_point 已拒绝代理项 / >U+10FFFF
+        if (n == 0)   // utf8_encode_code_point 已拒绝代理项 / >U+10FFFF
             return 0;
         out += n;
     }
@@ -435,14 +445,14 @@ usize latin1_to_utf8(const u8* latin1, usize length, u8* utf8) noexcept {
 }
 
 usize utf8_to_latin1_length(const u8* utf8, usize byteLength) noexcept {
-    usize pos = 0;
+    usize pos   = 0;
     usize count = 0;
     while (pos < byteLength) {
         auto clen = utf8_code_point_bytes(utf8[pos]);
         if (clen == 0 || pos + clen > byteLength || !utf8_valid_continuation(utf8 + pos, clen))
             return UTF8_TO_LATIN1_INVALID;
         auto cp = utf8_decode_code_point(utf8 + pos);
-        if (cp > 0x00FF)  // Latin-1 只能表示 U+0000..U+00FF
+        if (cp > 0x00FF)   // Latin-1 只能表示 U+0000..U+00FF
             return UTF8_TO_LATIN1_INVALID;
         ++count;
         pos += clen;
@@ -466,4 +476,4 @@ usize utf8_to_latin1(const u8* utf8, usize byteLength, u8* latin1) noexcept {
     return out;
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

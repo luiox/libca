@@ -8,17 +8,12 @@
 namespace ca::net {
 
 /// @brief IP 地址版本。
-enum class IpVersion
-{
-    V4,
-    V6
-};
+enum class IpVersion { V4, V6 };
 
 /// @brief IPv4 或 IPv6 地址值类型。
 ///
 /// IPv4 使用 octets() 的前 4 字节，其余字节为 0。IPv6 使用全部 16 字节。
-class IpAddress
-{
+class IpAddress {
 public:
     /// @brief 创建 IPv4 地址。
     static IpAddress v4(u8 a, u8 b, u8 c, u8 d) noexcept;
@@ -55,8 +50,7 @@ bool operator==(const IpAddress& lhs, const IpAddress& rhs) noexcept;
 bool operator!=(const IpAddress& lhs, const IpAddress& rhs) noexcept;
 
 /// @brief IP 地址、端口和 IPv6 flow/scope 元数据的 socket 地址值类型。
-class SocketAddress
-{
+class SocketAddress {
 public:
     SocketAddress(IpAddress ip, u16 port, u32 flow_info = 0, u32 scope_id = 0) noexcept;
 

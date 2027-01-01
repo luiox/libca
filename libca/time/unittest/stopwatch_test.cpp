@@ -8,8 +8,7 @@
 
 namespace ca::time {
 
-TEST(StopwatchTest, StartsOnConstructionAndElapsedGrows)
-{
+TEST(StopwatchTest, StartsOnConstructionAndElapsedGrows) {
     Stopwatch watch;
     EXPECT_TRUE(watch.is_running());
 
@@ -23,8 +22,7 @@ TEST(StopwatchTest, StartsOnConstructionAndElapsedGrows)
     EXPECT_GE(second.nanoseconds(), Duration::from_milliseconds(10).nanoseconds());
 }
 
-TEST(StopwatchTest, RestartResumesFromZero)
-{
+TEST(StopwatchTest, RestartResumesFromZero) {
     Stopwatch watch;
     test::wait_for_elapsed(std::chrono::milliseconds(10));
     const Duration before = watch.elapsed();
@@ -32,8 +30,8 @@ TEST(StopwatchTest, RestartResumesFromZero)
 
     const auto restart_started = std::chrono::steady_clock::now();
     watch.restart();
-    const Duration after = watch.elapsed();
-    const auto restart_finished = std::chrono::steady_clock::now();
+    const Duration after            = watch.elapsed();
+    const auto     restart_finished = std::chrono::steady_clock::now();
 
     // 新耗时只包含 restart 之后的时间，即使线程在调用之间被抢占。
     EXPECT_TRUE(watch.is_running());
@@ -45,8 +43,7 @@ TEST(StopwatchTest, RestartResumesFromZero)
     EXPECT_GE(watch.elapsed().nanoseconds(), Duration::from_milliseconds(5).nanoseconds());
 }
 
-TEST(StopwatchTest, ResetStopsAndFreezesAtZero)
-{
+TEST(StopwatchTest, ResetStopsAndFreezesAtZero) {
     Stopwatch watch;
     test::wait_for_elapsed(std::chrono::milliseconds(5));
     watch.reset();
@@ -65,9 +62,8 @@ TEST(StopwatchTest, ResetStopsAndFreezesAtZero)
     EXPECT_GE(watch.elapsed().nanoseconds(), Duration::from_milliseconds(5).nanoseconds());
 }
 
-TEST(StopwatchTest, ElapsedReturnsDurationValueSemantics)
-{
-    Stopwatch watch;
+TEST(StopwatchTest, ElapsedReturnsDurationValueSemantics) {
+    Stopwatch      watch;
     const Duration a = watch.elapsed();
     const Duration b = watch.elapsed();
 
@@ -76,4 +72,4 @@ TEST(StopwatchTest, ElapsedReturnsDurationValueSemantics)
     EXPECT_LE(a, b);
 }
 
-}  // namespace ca::time
+}   // namespace ca::time

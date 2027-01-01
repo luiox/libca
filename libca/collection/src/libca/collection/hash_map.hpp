@@ -23,25 +23,23 @@ namespace ca::collection {
 template<typename K, typename V, typename Hash = std::hash<K>, typename KeyEqual = std::equal_to<K>>
 class HashMap {
 public:
-    using key_type = K;
-    using mapped_type = V;
-    using value_type = typename std::unordered_map<K, V, Hash, KeyEqual>::value_type;
-    using iterator = typename std::unordered_map<K, V, Hash, KeyEqual>::iterator;
+    using key_type       = K;
+    using mapped_type    = V;
+    using value_type     = typename std::unordered_map<K, V, Hash, KeyEqual>::value_type;
+    using iterator       = typename std::unordered_map<K, V, Hash, KeyEqual>::iterator;
     using const_iterator = typename std::unordered_map<K, V, Hash, KeyEqual>::const_iterator;
 
     HashMap() = default;
 
     /// @brief 用初始化列表构造映射；重复 key 时后面的值覆盖前面的值。
-    HashMap(std::initializer_list<std::pair<K, V>> values)
-    {
+    HashMap(std::initializer_list<std::pair<K, V>> values) {
         reserve(static_cast<ca::usize>(values.size()));
         for (const auto& item : values)
             put(item.first, item.second);
     }
 
     /// @brief 创建并预留 capacity 桶容量的空映射。
-    static HashMap with_capacity(ca::usize capacity)
-    {
+    static HashMap with_capacity(ca::usize capacity) {
         HashMap out;
         out.reserve(capacity);
         return out;
@@ -49,8 +47,7 @@ public:
 
     /// @brief 从连续 entry 数组构造映射。
     /// @throws std::invalid_argument 当 length 非 0 且 entries 为空。
-    static HashMap from_entries(const std::pair<K, V>* entries, ca::usize length)
-    {
+    static HashMap from_entries(const std::pair<K, V>* entries, ca::usize length) {
         HashMap out;
         out.put_all(entries, length);
         return out;
@@ -74,8 +71,7 @@ public:
     bool contains_key(const K& key) const { return data_.find(key) != data_.end(); }
 
     /// @brief 线性扫描判断是否存在等于 value 的值。
-    bool contains_value(const V& value) const
-    {
+    bool contains_value(const V& value) const {
         for (const auto& item : data_) {
             if (item.second == value)
                 return true;
@@ -84,8 +80,7 @@ public:
     }
 
     /// @brief 获取 key 对应值的可变指针；不存在时返回 nullptr。
-    V* get(const K& key)
-    {
+    V* get(const K& key) {
         auto it = data_.find(key);
         if (it == data_.end())
             return nullptr;
@@ -93,8 +88,7 @@ public:
     }
 
     /// @brief 获取 key 对应值的只读指针；不存在时返回 nullptr。
-    const V* get(const K& key) const
-    {
+    const V* get(const K& key) const {
         auto it = data_.find(key);
         if (it == data_.end())
             return nullptr;
@@ -102,8 +96,7 @@ public:
     }
 
     /// @brief 返回 key 对应值的拷贝；不存在时返回 default_value。
-    V get_or_default(const K& key, const V& default_value) const
-    {
+    V get_or_default(const K& key, const V& default_value) const {
         auto it = data_.find(key);
         if (it == data_.end())
             return default_value;
@@ -111,8 +104,7 @@ public:
     }
 
     /// @brief 返回当前所有 key 的快照列表。
-    ArrayList<K> keys() const
-    {
+    ArrayList<K> keys() const {
         auto out = ArrayList<K>::with_capacity(len());
         for (const auto& item : data_)
             out.add(item.first);
@@ -120,8 +112,7 @@ public:
     }
 
     /// @brief 返回当前所有 value 的快照列表。
-    ArrayList<V> values() const
-    {
+    ArrayList<V> values() const {
         auto out = ArrayList<V>::with_capacity(len());
         for (const auto& item : data_)
             out.add(item.second);
@@ -129,8 +120,7 @@ public:
     }
 
     /// @brief 返回当前所有键值对的快照列表。
-    ArrayList<std::pair<K, V>> entries() const
-    {
+    ArrayList<std::pair<K, V>> entries() const {
         auto out = ArrayList<std::pair<K, V>>::with_capacity(len());
         for (const auto& item : data_)
             out.add(std::pair<K, V>(item.first, item.second));
@@ -140,22 +130,19 @@ public:
     ArrayList<std::pair<K, V>> entry_list() const { return entries(); }
 
     /// @brief 获取 key 对应值；不存在时插入 value 并返回新值引用。
-    V& get_or_insert(const K& key, const V& value)
-    {
+    V& get_or_insert(const K& key, const V& value) {
         auto [it, _] = data_.try_emplace(key, value);
         return it->second;
     }
 
-    V& get_or_insert(K&& key, V&& value)
-    {
+    V& get_or_insert(K&& key, V&& value) {
         auto [it, _] = data_.try_emplace(std::move(key), std::move(value));
         return it->second;
     }
 
     /// @brief 获取 key 对应值；不存在时惰性调用 make_value 构造新值。
     template<typename F>
-    V& get_or_insert_with(const K& key, F&& make_value)
-    {
+    V& get_or_insert_with(const K& key, F&& make_value) {
         auto it = data_.find(key);
         if (it != data_.end())
             return it->second;
@@ -165,8 +152,7 @@ public:
     }
 
     template<typename F>
-    V& get_or_insert_with(K&& key, F&& make_value)
-    {
+    V& get_or_insert_with(K&& key, F&& make_value) {
         auto it = data_.find(key);
         if (it != data_.end())
             return it->second;
@@ -177,36 +163,33 @@ public:
 
     /// @brief 插入或覆盖键值对。
     /// @return 覆盖已有 key 时返回旧值；新插入时返回 `std::nullopt`。
-    std::optional<V> put(const K& key, const V& value)
-    {
+    std::optional<V> put(const K& key, const V& value) {
         auto it = data_.find(key);
         if (it == data_.end()) {
             data_.emplace(key, value);
             return std::nullopt;
         }
 
-        V old = std::move(it->second);
+        V old      = std::move(it->second);
         it->second = value;
         return old;
     }
 
-    std::optional<V> put(K&& key, V&& value)
-    {
+    std::optional<V> put(K&& key, V&& value) {
         auto it = data_.find(key);
         if (it == data_.end()) {
             data_.emplace(std::move(key), std::move(value));
             return std::nullopt;
         }
 
-        V old = std::move(it->second);
+        V old      = std::move(it->second);
         it->second = std::move(value);
         return old;
     }
 
     /// @brief 批量插入或覆盖 entry 数组中的键值对。
     /// @throws std::invalid_argument 当 length 非 0 且 entries 为空。
-    void put_all(const std::pair<K, V>* entries, ca::usize length)
-    {
+    void put_all(const std::pair<K, V>* entries, ca::usize length) {
         if (length == 0)
             return;
         if (entries == nullptr)
@@ -218,8 +201,7 @@ public:
     }
 
     /// @brief 批量插入或覆盖另一个映射中的键值对。
-    void put_all(const HashMap& other)
-    {
+    void put_all(const HashMap& other) {
         reserve(len() + other.len());
         for (const auto& item : other.data_)
             put(item.first, item.second);
@@ -227,8 +209,7 @@ public:
 
     /// @brief 移除 key 对应键值对并返回旧值。
     /// @return key 不存在时返回 `std::nullopt`。
-    std::optional<V> remove(const K& key)
-    {
+    std::optional<V> remove(const K& key) {
         auto it = data_.find(key);
         if (it == data_.end())
             return std::nullopt;
@@ -240,18 +221,14 @@ public:
 
     /// @brief 只保留谓词返回 true 的键值对。
     template<typename Pred>
-    void retain(Pred&& keep)
-    {
-        remove_if([&keep](const K& key, const V& value) {
-            return !keep(key, value);
-        });
+    void retain(Pred&& keep) {
+        remove_if([&keep](const K& key, const V& value) { return !keep(key, value); });
     }
 
     /// @brief 移除谓词返回 true 的键值对。
     /// @return 被移除的键值对数量。
     template<typename Pred>
-    ca::usize remove_if(Pred&& remove)
-    {
+    ca::usize remove_if(Pred&& remove) {
         ca::usize removed = 0;
         for (auto it = data_.begin(); it != data_.end();) {
             if (remove(it->first, it->second)) {
@@ -264,8 +241,8 @@ public:
         return removed;
     }
 
-    iterator begin() noexcept { return data_.begin(); }
-    iterator end() noexcept { return data_.end(); }
+    iterator       begin() noexcept { return data_.begin(); }
+    iterator       end() noexcept { return data_.end(); }
     const_iterator begin() const noexcept { return data_.begin(); }
     const_iterator end() const noexcept { return data_.end(); }
     const_iterator cbegin() const noexcept { return data_.cbegin(); }
@@ -275,4 +252,4 @@ private:
     std::unordered_map<K, V, Hash, KeyEqual> data_;
 };
 
-}  // namespace ca::collection
+}   // namespace ca::collection

@@ -43,13 +43,15 @@ public:
 
     /// @brief 以最大容量构造空缓存。
     /// @throws std::invalid_argument 当 capacity 为 0。
-    explicit LruCache(ca::usize capacity) : LruCache(capacity, nullptr) {}
+    explicit LruCache(ca::usize capacity)
+        : LruCache(capacity, nullptr) {}
 
     /// @brief 以最大容量构造空缓存并注册淘汰回调。
     /// @param on_evict 因容量不足被淘汰时触发；`remove`/`clear` 不触发。
     /// @throws std::invalid_argument 当 capacity 为 0。
-    LruCache(ca::usize capacity, EvictCallback on_evict) : capacity_(capacity), on_evict_(std::move(on_evict))
-    {
+    LruCache(ca::usize capacity, EvictCallback on_evict)
+        : capacity_(capacity)
+        , on_evict_(std::move(on_evict)) {
         if (capacity_ == 0)
             throw std::invalid_argument("LruCache: capacity must be greater than 0");
     }
@@ -68,8 +70,7 @@ public:
 
     /// @brief 读取 key 对应值；命中时提升为最近使用并计入 hits。
     /// @return 命中返回值指针（指向缓存内部存储），未命中计入 misses 并返回 nullptr。
-    V* get(const K& key)
-    {
+    V* get(const K& key) {
         auto it = index_.find(key);
         if (it == index_.end()) {
             status_.misses += 1;
@@ -82,8 +83,7 @@ public:
 
     /// @brief 插入或覆盖 key；已有 key 覆盖值并提升热度，新 key 超容量时淘汰最久未用条目。
     /// @note 淘汰时先调用 on_evict（如已注册）再销毁条目，并计入 evictions。
-    void put(const K& key, V value)
-    {
+    void put(const K& key, V value) {
         auto it = index_.find(key);
         if (it != index_.end()) {
             it->second->second = std::move(value);
@@ -100,8 +100,7 @@ public:
 
     /// @brief 移除 key 对应条目并返回旧值。
     /// @return key 不存在返回 `std::nullopt`；显式移除不计入淘汰统计，也不触发 on_evict。
-    std::optional<V> remove(const K& key)
-    {
+    std::optional<V> remove(const K& key) {
         auto it = index_.find(key);
         if (it == index_.end())
             return std::nullopt;
@@ -113,8 +112,7 @@ public:
     }
 
     /// @brief 清空所有条目；不计入淘汰统计，也不触发 on_evict，命中统计保留。
-    void clear() noexcept
-    {
+    void clear() noexcept {
         items_.clear();
         index_.clear();
     }
@@ -126,14 +124,10 @@ private:
     using ListIterator = typename std::list<std::pair<K, V>>::iterator;
 
     /// @brief 把条目移动到链表头部，标记为最近使用。
-    void touch(ListIterator node)
-    {
-        items_.splice(items_.begin(), items_, node);
-    }
+    void touch(ListIterator node) { items_.splice(items_.begin(), items_, node); }
 
     /// @brief 淘汰链表尾部最久未用条目：先回调后销毁，并计入 evictions。
-    void evict_lru()
-    {
+    void evict_lru() {
         auto& lru = items_.back();
         if (on_evict_)
             on_evict_(lru.first, lru.second);
@@ -144,10 +138,10 @@ private:
 
     ca::usize capacity_;
     // 头部为最近使用，尾部为最久未用；节点地址稳定，迭代器可长期保存在 index_ 中。
-    std::list<std::pair<K, V>> items_;
+    std::list<std::pair<K, V>>                items_;
     std::unordered_map<K, ListIterator, Hash> index_;
-    CacheStatus status_;
-    EvictCallback on_evict_;
+    CacheStatus                               status_;
+    EvictCallback                             on_evict_;
 };
 
-}  // namespace ca::collection
+}   // namespace ca::collection

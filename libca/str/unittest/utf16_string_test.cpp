@@ -8,8 +8,7 @@
 
 namespace ca::str {
 
-TEST(Char16Test, ValueTypeComparisonAndHash)
-{
+TEST(Char16Test, ValueTypeComparisonAndHash) {
     constexpr Char16 a(0x0041);
     constexpr Char16 b(0x0042);
     constexpr Char16 lead(0xD83D);
@@ -27,10 +26,9 @@ TEST(Char16Test, ValueTypeComparisonAndHash)
     EXPECT_EQ(map[Char16(0x0041)], 1);
 }
 
-TEST(Utf16StringTest, LengthCharAtAndCodePointAtUseJavaSemantics)
-{
+TEST(Utf16StringTest, LengthCharAtAndCodePointAtUseJavaSemantics) {
     const ca::u16 raw[] = {0x0041, 0xD83D, 0xDE00, 0x0042};
-    Utf16String s(raw, 4);
+    Utf16String   s(raw, 4);
 
     EXPECT_EQ(s.length(), 4u);
     EXPECT_EQ(s.char_at(0), Char16(0x0041));
@@ -41,10 +39,9 @@ TEST(Utf16StringTest, LengthCharAtAndCodePointAtUseJavaSemantics)
     EXPECT_EQ(s.code_point_at(99), 0u);
 }
 
-TEST(Utf16StringTest, SubstringSlicesCodeUnits)
-{
+TEST(Utf16StringTest, SubstringSlicesCodeUnits) {
     const ca::u16 raw[] = {0x0041, 0xD83D, 0xDE00, 0x0042};
-    Utf16String s(raw, 4);
+    Utf16String   s(raw, 4);
 
     auto emoji = s.substring(1, 3);
 
@@ -53,12 +50,11 @@ TEST(Utf16StringTest, SubstringSlicesCodeUnits)
     EXPECT_TRUE(emoji == s.slice(1, 3));
 }
 
-TEST(Utf16StringTest, IndexOfCharAndString)
-{
-    const ca::u16 raw[] = {0x0061, 0x0062, 0x0061, 0xD83D, 0xDE00};
-    Utf16String s(raw, 5);
-    const ca::u16 needle_raw[] = {0x0061, 0xD83D, 0xDE00};
-    Utf16StringRef needle = Utf16StringRef::from_data(needle_raw, 3);
+TEST(Utf16StringTest, IndexOfCharAndString) {
+    const ca::u16  raw[] = {0x0061, 0x0062, 0x0061, 0xD83D, 0xDE00};
+    Utf16String    s(raw, 5);
+    const ca::u16  needle_raw[] = {0x0061, 0xD83D, 0xDE00};
+    Utf16StringRef needle       = Utf16StringRef::from_data(needle_raw, 3);
 
     EXPECT_EQ(s.index_of(Char16(0x0061)), 0u);
     EXPECT_EQ(s.index_of(Char16(0x0061), 1), 2u);
@@ -67,14 +63,13 @@ TEST(Utf16StringTest, IndexOfCharAndString)
     EXPECT_TRUE(s.contains(needle));
 }
 
-TEST(Utf16StringTest, StartsEndsAndLastIndexOf)
-{
-    const ca::u16 raw[] = {0x0061, 0x0062, 0x0061, 0x0062, 0x0061, 0xD83D, 0xDE00};
-    Utf16String s(raw, 7);
-    const ca::u16 ab_raw[] = {0x0061, 0x0062};
-    const ca::u16 emoji_raw[] = {0xD83D, 0xDE00};
-    Utf16StringRef ab = Utf16StringRef::from_data(ab_raw, 2);
-    Utf16StringRef emoji = Utf16StringRef::from_data(emoji_raw, 2);
+TEST(Utf16StringTest, StartsEndsAndLastIndexOf) {
+    const ca::u16  raw[] = {0x0061, 0x0062, 0x0061, 0x0062, 0x0061, 0xD83D, 0xDE00};
+    Utf16String    s(raw, 7);
+    const ca::u16  ab_raw[]    = {0x0061, 0x0062};
+    const ca::u16  emoji_raw[] = {0xD83D, 0xDE00};
+    Utf16StringRef ab          = Utf16StringRef::from_data(ab_raw, 2);
+    Utf16StringRef emoji       = Utf16StringRef::from_data(emoji_raw, 2);
     Utf16StringRef empty;
 
     EXPECT_TRUE(s.starts_with(ab));
@@ -93,12 +88,11 @@ TEST(Utf16StringTest, StartsEndsAndLastIndexOf)
     EXPECT_EQ(s.last_index_of(empty, 3), 3u);
 }
 
-TEST(Utf16StringTest, CloneEqualsConcatAndCompare)
-{
-    const ca::u16 left_raw[] = {0x0041, 0x0042};
+TEST(Utf16StringTest, CloneEqualsConcatAndCompare) {
+    const ca::u16 left_raw[]  = {0x0041, 0x0042};
     const ca::u16 right_raw[] = {0x0043};
-    Utf16String left(left_raw, 2);
-    Utf16String right(right_raw, 1);
+    Utf16String   left(left_raw, 2);
+    Utf16String   right(right_raw, 1);
 
     auto clone = left.clone();
     EXPECT_TRUE(clone == left);
@@ -111,8 +105,7 @@ TEST(Utf16StringTest, CloneEqualsConcatAndCompare)
     EXPECT_LT(left.compare_to(combined.ref()), 0);
 }
 
-TEST(Utf16StringTest, JavaStyleAliases)
-{
+TEST(Utf16StringTest, JavaStyleAliases) {
     Utf16String empty;
     Utf16String value = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("abc"));
 
@@ -125,14 +118,13 @@ TEST(Utf16StringTest, JavaStyleAliases)
     EXPECT_NE(copy.data(), value.data());
 }
 
-TEST(Utf16StringTest, HashCodeMatchesJavaString)
-{
-    Utf16String empty;
-    auto abc = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("abc"));
-    auto aa = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("Aa"));
-    auto bb = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("BB"));
+TEST(Utf16StringTest, HashCodeMatchesJavaString) {
+    Utf16String   empty;
+    auto          abc   = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("abc"));
+    auto          aa    = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("Aa"));
+    auto          bb    = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("BB"));
     const ca::u16 raw[] = {0x0041, 0xD83D, 0xDE00, 0x0042};
-    Utf16String with_surrogate(raw, 4);
+    Utf16String   with_surrogate(raw, 4);
 
     EXPECT_EQ(empty.hash_code(), 0);
     EXPECT_EQ(abc.hash_code(), 96354);
@@ -142,10 +134,9 @@ TEST(Utf16StringTest, HashCodeMatchesJavaString)
     EXPECT_EQ(abc.ref().hash_code(), abc.hash_code());
 }
 
-TEST(Utf16StringTest, ConvertsToAndFromUtf8)
-{
+TEST(Utf16StringTest, ConvertsToAndFromUtf8) {
     Utf8String utf8("A😀中");
-    auto utf16 = Utf16String::from_utf8_string(utf8.ref());
+    auto       utf16 = Utf16String::from_utf8_string(utf8.ref());
 
     EXPECT_EQ(utf16.length(), 4u);
     EXPECT_EQ(utf16.code_point_at(1), 0x1F600u);
@@ -154,10 +145,9 @@ TEST(Utf16StringTest, ConvertsToAndFromUtf8)
     EXPECT_EQ(roundtrip, utf8);
 }
 
-TEST(Utf16StringTest, ConvertsToStdU16String)
-{
+TEST(Utf16StringTest, ConvertsToStdU16String) {
     const ca::u16 raw[] = {0x0041, 0xD83D, 0xDE00};
-    Utf16String s(raw, 3);
+    Utf16String   s(raw, 3);
 
     auto standard = s.to_std_u16_string();
 
@@ -167,16 +157,14 @@ TEST(Utf16StringTest, ConvertsToStdU16String)
     EXPECT_EQ(static_cast<ca::u16>(standard[2]), 0xDE00);
 }
 
-TEST(Utf16StringTest, InvalidUtf16ToUtf8Throws)
-{
+TEST(Utf16StringTest, InvalidUtf16ToUtf8Throws) {
     const ca::u16 raw[] = {0xD83D, 0x0041};
-    Utf16String s(raw, 2);
+    Utf16String   s(raw, 2);
 
     EXPECT_THROW(s.to_utf8_string(), std::runtime_error);
 }
 
-TEST(Utf16StringTest, FromCodePoint)
-{
+TEST(Utf16StringTest, FromCodePoint) {
     auto bmp = Utf16String::from_code_point(0x4E2D);
     EXPECT_EQ(bmp.length(), 1u);
     EXPECT_EQ(bmp.char_at(0), Char16(0x4E2D));
@@ -188,8 +176,7 @@ TEST(Utf16StringTest, FromCodePoint)
     EXPECT_THROW(Utf16String::from_code_point(0xD800), std::runtime_error);
 }
 
-TEST(Utf16StringTest, ValueOfBuildsUtf16Text)
-{
+TEST(Utf16StringTest, ValueOfBuildsUtf16Text) {
     EXPECT_EQ(Utf16String::value_of(true).to_utf8_string(), Utf8String("true"));
     EXPECT_EQ(Utf16String::value_of(false).to_utf8_string(), Utf8String("false"));
     EXPECT_EQ(Utf16String::value_of(Char16(0x0041)).to_utf8_string(), Utf8String("A"));
@@ -204,8 +191,7 @@ TEST(Utf16StringTest, ValueOfBuildsUtf16Text)
     EXPECT_NE(copied.data(), source.data());
 }
 
-TEST(Utf16StringBuilderTest, AppendInsertAndBuild)
-{
+TEST(Utf16StringBuilderTest, AppendInsertAndBuild) {
     Utf16StringBuilder builder;
     builder.append(Char16(0x0041));
     EXPECT_TRUE(builder.append_code_point(0x1F600));
@@ -221,10 +207,9 @@ TEST(Utf16StringBuilderTest, AppendInsertAndBuild)
     EXPECT_TRUE(builder.to_string() == s);
 }
 
-TEST(Utf16StringBuilderTest, AppendJavaStyleValues)
-{
+TEST(Utf16StringBuilderTest, AppendJavaStyleValues) {
     Utf16StringBuilder builder;
-    Utf8StringRef ref = Utf8StringRef::from_cstr("中");
+    Utf8StringRef      ref = Utf8StringRef::from_cstr("中");
 
     builder.append("value=")
         .append(static_cast<ca::i32>(42))
@@ -240,24 +225,19 @@ TEST(Utf16StringBuilderTest, AppendJavaStyleValues)
     EXPECT_EQ(value.to_utf8_string(), Utf8String("value=42,true,1234567890123,中"));
 }
 
-TEST(Utf16StringBuilderTest, InsertJavaStyleValues)
-{
+TEST(Utf16StringBuilderTest, InsertJavaStyleValues) {
     Utf16StringBuilder builder;
     builder.append("AB");
     Utf8StringRef ref = Utf8StringRef::from_cstr("中");
 
-    builder.insert(1, Char16(0x002D))
-        .insert(0, static_cast<ca::i32>(42))
-        .insert(99, ref)
-        .insert(2, false);
+    builder.insert(1, Char16(0x002D)).insert(0, static_cast<ca::i32>(42)).insert(99, ref).insert(2, false);
 
     auto value = builder.to_string();
 
     EXPECT_EQ(value.to_utf8_string(), Utf8String("42falseA-B中"));
 }
 
-TEST(Utf16StringBuilderTest, CharAtCodePointAtAndSetCharAtUseCodeUnitIndexes)
-{
+TEST(Utf16StringBuilderTest, CharAtCodePointAtAndSetCharAtUseCodeUnitIndexes) {
     Utf16StringBuilder builder;
     builder.append(Char16(0x0041));
     ASSERT_TRUE(builder.append_code_point(0x1F600));
@@ -279,8 +259,7 @@ TEST(Utf16StringBuilderTest, CharAtCodePointAtAndSetCharAtUseCodeUnitIndexes)
     EXPECT_EQ(value.char_at(3), Char16(0x0042));
 }
 
-TEST(Utf16StringBuilderTest, DeleteRangeAndCharAtUseCodeUnitIndexes)
-{
+TEST(Utf16StringBuilderTest, DeleteRangeAndCharAtUseCodeUnitIndexes) {
     Utf16StringBuilder builder;
     builder.append("A");
     ASSERT_TRUE(builder.append_code_point(0x1F600));
@@ -303,8 +282,7 @@ TEST(Utf16StringBuilderTest, DeleteRangeAndCharAtUseCodeUnitIndexes)
     EXPECT_EQ(clamped.char_at(1), Char16(0xDE00));
 }
 
-TEST(Utf16StringBuilderTest, TruncateAndResizeAdjustCodeUnitLength)
-{
+TEST(Utf16StringBuilderTest, TruncateAndResizeAdjustCodeUnitLength) {
     Utf16StringBuilder builder;
     builder.append("ABCD");
 
@@ -327,8 +305,7 @@ TEST(Utf16StringBuilderTest, TruncateAndResizeAdjustCodeUnitLength)
     EXPECT_EQ(builder.char_at(5), Char16());
 }
 
-TEST(Utf16StringBuilderTest, ReverseKeepsSurrogatePairsTogether)
-{
+TEST(Utf16StringBuilderTest, ReverseKeepsSurrogatePairsTogether) {
     Utf16StringBuilder builder;
     builder.append(Char16(0x0041));
     ASSERT_TRUE(builder.append_code_point(0x1F600));
@@ -342,9 +319,8 @@ TEST(Utf16StringBuilderTest, ReverseKeepsSurrogatePairsTogether)
     EXPECT_EQ(reversed.char_at(3), Char16(0x0041));
 }
 
-TEST(Utf16StringTest, StreamOutputUsesUtf8Text)
-{
-    auto s = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("Hi中"));
+TEST(Utf16StringTest, StreamOutputUsesUtf8Text) {
+    auto               s = Utf16String::from_utf8_string(Utf8StringRef::from_cstr("Hi中"));
     std::ostringstream os;
 
     os << s;
@@ -352,4 +328,4 @@ TEST(Utf16StringTest, StreamOutputUsesUtf8Text)
     EXPECT_EQ(os.str(), "Hi中");
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

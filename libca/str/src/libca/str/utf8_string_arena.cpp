@@ -38,10 +38,11 @@ Utf8StringArena::Utf8StringArena(Utf8StringArena&& other) noexcept
 
 Utf8StringArena& Utf8StringArena::operator=(Utf8StringArena&& other) noexcept {
     if (this != &other) {
-        for (auto& c : chunks_) delete[] c.data;
-        chunks_ = std::move(other.chunks_);
-        entries_ = std::move(other.entries_);
-        hash_index_ = std::move(other.hash_index_);
+        for (auto& c : chunks_)
+            delete[] c.data;
+        chunks_         = std::move(other.chunks_);
+        entries_        = std::move(other.entries_);
+        hash_index_     = std::move(other.hash_index_);
         next_chunk_idx_ = other.next_chunk_idx_;
         other.chunks_.clear();
         other.entries_.clear();
@@ -79,7 +80,7 @@ u8* Utf8StringArena::alloc_in_chunk(usize size) {
         alloc_chunk(size);
 
     auto& chunk = chunks_[next_chunk_idx_];
-    u8* ptr = chunk.data + chunk.used;
+    u8*   ptr   = chunk.data + chunk.used;
     chunk.used += size;
     return ptr;
 }
@@ -118,9 +119,7 @@ Utf8StringRef Utf8StringArena::intern(const u8* data, usize byte_length) {
             if (e.byte_length == byte_length &&
                 std::memcmp(chunks_[e.chunk_idx].data + e.chunk_offset, data, byte_length) == 0) {
                 // 已存在，返回引用
-                return Utf8StringRef(
-                    chunks_[e.chunk_idx].data + e.chunk_offset,
-                    e.byte_length, e.length);
+                return Utf8StringRef(chunks_[e.chunk_idx].data + e.chunk_offset, e.byte_length, e.length);
             }
         }
     }
@@ -165,9 +164,7 @@ Utf8StringRef Utf8StringArena::intern_raw(const u8* data, usize byte_length) {
             auto& e = entries_[idx];
             if (e.byte_length == byte_length &&
                 std::memcmp(chunks_[e.chunk_idx].data + e.chunk_offset, data, byte_length) == 0) {
-                return Utf8StringRef(
-                    chunks_[e.chunk_idx].data + e.chunk_offset,
-                    e.byte_length, e.length);
+                return Utf8StringRef(chunks_[e.chunk_idx].data + e.chunk_offset, e.byte_length, e.length);
             }
         }
     }
@@ -217,13 +214,13 @@ bool Utf8StringArena::owns(const Utf8StringRef& ref) const noexcept {
         return false;
 
     const auto begin = reinterpret_cast<std::uintptr_t>(ref.data());
-    const auto end = begin + ref.byte_length();
+    const auto end   = begin + ref.byte_length();
     if (end < begin)
         return false;
 
     for (const auto& c : chunks_) {
         const auto chunk_begin = reinterpret_cast<std::uintptr_t>(c.data);
-        const auto chunk_end = chunk_begin + c.used;
+        const auto chunk_end   = chunk_begin + c.used;
         if (chunk_end < chunk_begin)
             continue;
         if (begin >= chunk_begin && end <= chunk_end)
@@ -258,4 +255,4 @@ void Utf8StringArena::clear() noexcept {
     alloc_chunk();
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

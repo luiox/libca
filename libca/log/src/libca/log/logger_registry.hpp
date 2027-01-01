@@ -18,8 +18,7 @@ namespace ca::log {
 /// 读取（get）用共享锁，多读并发；写入（register/unregister）用排他锁。get 返回的
 /// Logger* 在同一次 log 调用栈帧内有效：被替换/注销的旧 Logger 进入内部退休列表
 /// 保活（进程生命周期），不会在 backend->log() 同步执行期间被析构。
-class LoggerRegistry
-{
+class LoggerRegistry {
 public:
     LoggerRegistry() = delete;
 
@@ -41,4 +40,4 @@ public:
     static void clear() noexcept;
 };
 
-}  // namespace ca::log
+}   // namespace ca::log

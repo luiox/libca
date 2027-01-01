@@ -19,18 +19,17 @@
 namespace ca::net {
 
 /// @brief socket 层归一化错误类别（最小集合）。
-enum class SocketError
-{
-    WouldBlock,         ///< 非阻塞操作暂不可完成（含 EINPROGRESS/EALREADY/WSAEINPROGRESS）
-    TimedOut,           ///< 操作超时
-    ConnectionRefused,  ///< 连接被拒绝（目标端口无监听或被拒绝）
-    ConnectionReset,    ///< 连接被对端重置（含连接中止类错误）
-    BrokenPipe,         ///< 管道断裂：对端已关闭仍写入（POSIX EPIPE）
-    AddrInUse,          ///< 地址/端口已被占用
-    AccessDenied,       ///< 权限不足（WSAEACCES/EACCES/EPERM）
-    NotConnected,       ///< socket 未建立连接
-    NetworkUnreachable, ///< 网络不可达（含主机不可达）
-    Unknown             ///< 未分类错误
+enum class SocketError {
+    WouldBlock,           ///< 非阻塞操作暂不可完成（含 EINPROGRESS/EALREADY/WSAEINPROGRESS）
+    TimedOut,             ///< 操作超时
+    ConnectionRefused,    ///< 连接被拒绝（目标端口无监听或被拒绝）
+    ConnectionReset,      ///< 连接被对端重置（含连接中止类错误）
+    BrokenPipe,           ///< 管道断裂：对端已关闭仍写入（POSIX EPIPE）
+    AddrInUse,            ///< 地址/端口已被占用
+    AccessDenied,         ///< 权限不足（WSAEACCES/EACCES/EPERM）
+    NotConnected,         ///< socket 未建立连接
+    NetworkUnreachable,   ///< 网络不可达（含主机不可达）
+    Unknown               ///< 未分类错误
 };
 
 /// @brief 原生错误码归一化。
@@ -51,4 +50,4 @@ const char* socket_error_name(SocketError error) noexcept;
 /// NetworkUnreachable，取语义最接近者）；Unknown 对应 Other。
 io::IoErrorKind to_io_error_kind(SocketError error) noexcept;
 
-}  // namespace ca::net
+}   // namespace ca::net

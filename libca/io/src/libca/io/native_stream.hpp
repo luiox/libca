@@ -11,8 +11,7 @@ namespace ca::io {
 ///
 /// 文件通常支持全部能力；管道可读写但 seek 返回 Unsupported。Windows SOCKET 不可交给
 /// 本类型，应由 net 模块使用 closesocket()/recv()/send() 实现相同接口。
-class NativeStream final : public Reader, public Writer, public Seek
-{
+class NativeStream final : public Reader, public Writer, public Seek {
 public:
     /// @brief 接管一个 OwnedHandle。
     explicit NativeStream(OwnedHandle handle) noexcept;

@@ -21,4 +21,4 @@ std::string base32_encode(ca::core::ByteSlice data, bool padding = true);
 /// @return 成功返回解码后的字节；字符、长度、padding 或补零位（非 canonical 编码）非法时返回 INVALID_BASE32。
 ca::Result<ca::core::Bytes, CryptoError> base32_decode(const std::string& src);
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

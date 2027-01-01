@@ -21,8 +21,7 @@ public:
     /// @brief 比较两个数组区间的元素内容是否完全相等。
     /// @return 长度不同、非空空指针或任意元素不同都会返回 false。
     template<typename T>
-    static bool equals(const T* lhs, ca::usize lhs_len, const T* rhs, ca::usize rhs_len)
-    {
+    static bool equals(const T* lhs, ca::usize lhs_len, const T* rhs, ca::usize rhs_len) {
         if (lhs_len != rhs_len)
             return false;
         if (lhs_len == 0)
@@ -35,8 +34,7 @@ public:
     /// @brief 用 value 填充 `[data, data + len)` 区间。
     /// @throws std::invalid_argument 当 len 非 0 且 data 为空。
     template<typename T>
-    static void fill(T* data, ca::usize len, const T& value)
-    {
+    static void fill(T* data, ca::usize len, const T& value) {
         if (data == nullptr && len != 0)
             throw std::invalid_argument("ArrayUtil::fill: null data");
         std::fill_n(data, len, value);
@@ -46,12 +44,11 @@ public:
     /// @return 拥有新数组的 `std::unique_ptr<T[]>`；new_len 为 0 时返回空指针。
     /// @throws std::invalid_argument 当 len 非 0 且 data 为空。
     template<typename T>
-    static std::unique_ptr<T[]> copy_of(const T* data, ca::usize len, ca::usize new_len)
-    {
+    static std::unique_ptr<T[]> copy_of(const T* data, ca::usize len, ca::usize new_len) {
         if (data == nullptr && len != 0)
             throw std::invalid_argument("ArrayUtil::copy_of: null data");
 
-        auto out = make_array<T>(new_len);
+        auto       out      = make_array<T>(new_len);
         const auto copy_len = len < new_len ? len : new_len;
         if (copy_len != 0)
             std::copy_n(data, copy_len, out.get());
@@ -65,8 +62,7 @@ public:
     /// @throws std::invalid_argument 当 from > to 或 len 非 0 且 data 为空。
     /// @throws std::out_of_range 当 from 超过输入长度。
     template<typename T>
-    static std::unique_ptr<T[]> copy_of_range(const T* data, ca::usize len, ca::usize from, ca::usize to)
-    {
+    static std::unique_ptr<T[]> copy_of_range(const T* data, ca::usize len, ca::usize from, ca::usize to) {
         if (from > to)
             throw std::invalid_argument("ArrayUtil::copy_of_range: invalid range");
         if (from > len)
@@ -74,10 +70,10 @@ public:
         if (data == nullptr && len != 0)
             throw std::invalid_argument("ArrayUtil::copy_of_range: null data");
 
-        const auto new_len = to - from;
-        auto out = make_array<T>(new_len);
+        const auto new_len   = to - from;
+        auto       out       = make_array<T>(new_len);
         const auto available = len - from;
-        const auto copy_len = available < new_len ? available : new_len;
+        const auto copy_len  = available < new_len ? available : new_len;
         if (copy_len != 0)
             std::copy_n(data + from, copy_len, out.get());
         return out;
@@ -85,16 +81,15 @@ public:
 
 private:
     template<typename T>
-    static std::unique_ptr<T[]> make_array(ca::usize len)
-    {
+    static std::unique_ptr<T[]> make_array(ca::usize len) {
         if (len == 0)
             return nullptr;
         return std::make_unique<T[]>(len);
     }
 };
 
-}  // namespace ca::core
+}   // namespace ca::core
 
 namespace ca {
-    using core::ArrayUtil;
+using core::ArrayUtil;
 }

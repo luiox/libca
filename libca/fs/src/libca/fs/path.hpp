@@ -19,7 +19,8 @@
 #include "libca/core/result.hpp"
 #include "libca/str/os_string.hpp"
 
-namespace ca { namespace fs {
+namespace ca {
+namespace fs {
 
 /// 路径值类型
 ///
@@ -30,14 +31,13 @@ namespace ca { namespace fs {
 /// @note to_utf8_lossy 输出统一 '/' 分隔符（generic 格式）；to_os_string 输出
 ///       平台原生格式（Windows 反斜杠）。Windows 文件名含未配对代理等无法映射
 ///       到合法 UTF-8 的字符时，lossy 导出按 U+FFFD 替代（from_native 可无损承载）。
-class Path
-{
+class Path {
 public:
-    Path() noexcept = default;
-    ~Path() = default;
-    Path(const Path&) = default;
-    Path& operator=(const Path&) = default;
-    Path(Path&&) noexcept = default;
+    Path() noexcept                  = default;
+    ~Path()                          = default;
+    Path(const Path&)                = default;
+    Path& operator=(const Path&)     = default;
+    Path(Path&&) noexcept            = default;
     Path& operator=(Path&&) noexcept = default;
 
     // ==================== 构造 / 编码边界 ====================
@@ -131,16 +131,13 @@ private:
     std::filesystem::path path_;
 };
 
-}}  // namespace ca::fs
+}   // namespace fs
+}   // namespace ca
 
 /// 支持 std::hash，可用作 unordered 容器 key。
 namespace std {
-template <>
-struct hash<ca::fs::Path>
-{
-    size_t operator()(const ca::fs::Path& p) const noexcept
-    {
-        return hash<std::filesystem::path>()(p.native());
-    }
+template<>
+struct hash<ca::fs::Path> {
+    size_t operator()(const ca::fs::Path& p) const noexcept { return hash<std::filesystem::path>()(p.native()); }
 };
-}  // namespace std
+}   // namespace std

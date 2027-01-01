@@ -29,19 +29,16 @@ template<typename T>
 struct TypeOf;
 
 template<typename T>
-struct TypeOf<const T> : TypeOf<T>
-{};
+struct TypeOf<const T> : TypeOf<T> {};
 
 namespace detail {
 
 template<typename T>
-struct remove_star
-{
+struct remove_star {
     using type = T;
 };
 template<typename T>
-struct remove_star<T*>
-{
+struct remove_star<T*> {
     using type = T;
 };
 
@@ -58,16 +55,14 @@ using cleanup_t = std::remove_cv_t<typename remove_star<T>::type>;
 ///          先用 isa 守护或改用 dyn_cast。
 /// @return 以目标指针形态返回 ptr；保持实参 const 性；ptr 为空返回空。
 template<typename T, typename U>
-auto cast(U* ptr)
-{
+auto cast(U* ptr) {
     using RawT = detail::cleanup_t<T>;
     return static_cast<RawT*>(ptr);
 }
 
 /// @copydoc cast()
 template<typename T, typename U>
-auto cast(const U* ptr) -> const std::decay_t<detail::cleanup_t<T>>*
-{
+auto cast(const U* ptr) -> const std::decay_t<detail::cleanup_t<T>>* {
     using RawT = detail::cleanup_t<T>;
     return static_cast<const RawT*>(ptr);
 }
@@ -77,8 +72,7 @@ auto cast(const U* ptr) -> const std::decay_t<detail::cleanup_t<T>>*
 /// @return ptr 为空返回 false；否则返回 tag 比较结果。
 /// @note 仅提供 const 指针形参重载，可同时接受 const 与非 const 实参。
 template<typename T, typename U>
-bool isa(const U* ptr)
-{
+bool isa(const U* ptr) {
     using RawT = detail::cleanup_t<T>;
     return ptr && ptr->getType() == TypeOf<RawT>::value;
 }
@@ -89,8 +83,7 @@ bool isa(const U* ptr)
 /// @note 仅提供 const 指针重载，结果恒为 const 目标指针；需要可变指针时用
 ///       isa 守护后走 cast。
 template<typename T, typename U>
-auto dyn_cast(const U* ptr) -> decltype(cast<T>(ptr))
-{
+auto dyn_cast(const U* ptr) -> decltype(cast<T>(ptr)) {
     return isa<T>(ptr) ? cast<T>(ptr) : nullptr;
 }
 

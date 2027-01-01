@@ -35,4 +35,4 @@ core::StatusResult<std::u32string> wide_to_code_points(std::wstring_view wide);
 // 调用方保证 cp 是合法标量值（非代理项、≤U+10FFFF）。
 void wide_push_code_point(std::wstring& out, u32 cp);
 
-}  // namespace ca::str::detail
+}   // namespace ca::str::detail

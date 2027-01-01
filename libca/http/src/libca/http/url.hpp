@@ -10,17 +10,12 @@
 namespace ca::http {
 
 /// @brief HTTP URL scheme。
-enum class HttpScheme
-{
-    Http,
-    Https
-};
+enum class HttpScheme { Http, Https };
 
 /// @brief query 参数列表中的一项；key/value 已 percent-decode。
-struct HttpQueryParam
-{
-    std::string key;    ///< percent-decode 后的参数名。
-    std::string value;  ///< percent-decode 后的参数值；无 '=' 的项为空字符串。
+struct HttpQueryParam {
+    std::string key;     ///< percent-decode 后的参数名。
+    std::string value;   ///< percent-decode 后的参数值；无 '=' 的项为空字符串。
 };
 
 /// @brief percent-encode 任意字节串。
@@ -39,8 +34,7 @@ HttpResult<std::string> percent_decode(std::string_view value);
 HttpResult<std::vector<HttpQueryParam>> parse_query_params(std::string_view query);
 
 /// @brief 拥有 http/https absolute URL 全量分解结果的值类型。
-class HttpUrl
-{
+class HttpUrl {
 public:
     /// @brief 解析 absolute URL，拆分 scheme、userinfo、host、port、path、query 与 fragment。
     /// @details host 支持 IPv6 方括号形式；path 为空时规范化为 `/`。拒绝空 host、非法端口、
@@ -100,9 +94,8 @@ public:
     HttpUrl normalize() const;
 
 private:
-    HttpUrl(HttpScheme scheme, std::string userinfo, bool has_userinfo, std::string host,
-            u16 port, bool explicit_port, std::string path, bool has_query, std::string query,
-            bool has_fragment, std::string fragment) noexcept;
+    HttpUrl(HttpScheme scheme, std::string userinfo, bool has_userinfo, std::string host, u16 port, bool explicit_port,
+            std::string path, bool has_query, std::string query, bool has_fragment, std::string fragment) noexcept;
 
     HttpScheme  scheme_{HttpScheme::Http};
     std::string userinfo_;

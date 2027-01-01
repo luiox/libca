@@ -35,16 +35,14 @@ constexpr usize kSockWarmup   = 100;
 constexpr usize kSockMeasured = 1000;
 
 /// @brief 计算中位数（就地排序）。
-double median(std::vector<double>& values)
-{
+double median(std::vector<double>& values) {
     std::sort(values.begin(), values.end());
     return values[values.size() / 2];
 }
 
 /// @brief 热身后测量 fn 执行 measured 次的总耗时（秒）。
 template<typename Fn>
-double measure_seconds(Fn&& fn, usize warmup, usize measured)
-{
+double measure_seconds(Fn&& fn, usize warmup, usize measured) {
     for (usize i = 0; i < warmup; ++i)
         fn(i);
     ca::time::Stopwatch watch;
@@ -54,13 +52,10 @@ double measure_seconds(Fn&& fn, usize warmup, usize measured)
 }
 
 /// @brief 计数 resolver：原子统计调用次数并返回固定地址，供命中/未命中基准使用。
-class CountingResolver
-{
+class CountingResolver {
 public:
-    CountingResolver()
-    {
-        resolver_ = [this](
-                        const std::string&, ca::u16, ca::net::AddressFamily, ca::net::SocketKind) {
+    CountingResolver() {
+        resolver_ = [this](const std::string&, ca::u16, ca::net::AddressFamily, ca::net::SocketKind) {
             calls_.fetch_add(1, std::memory_order_relaxed);
             return ca::core::Ok(std::vector<ca::net::SocketAddress>{
                 ca::net::SocketAddress(ca::net::IpAddress::v4(93, 184, 216, 34), 80)});
@@ -77,11 +72,10 @@ private:
 
 /// @brief DNS 缓存命中：测量期间底层调用次数必须零增长。
 /// @return 单次操作纳秒数（多轮中位数）；校验失败返回 -1。
-double dns_cache_hit_benchmark()
-{
+double dns_cache_hit_benchmark() {
     CountingResolver counting;
-    auto             cache_result = ca::net::CachedDnsResolver::create(
-        counting.fn(), ca::net::CachedDnsResolverOptions{10min, 128});
+    auto             cache_result =
+        ca::net::CachedDnsResolver::create(counting.fn(), ca::net::CachedDnsResolverOptions{10min, 128});
     if (cache_result.is_err()) {
         std::fprintf(stderr, "dns hit: create cache failed\n");
         return -1.0;
@@ -98,10 +92,8 @@ double dns_cache_hit_benchmark()
     samples.reserve(kRounds);
     for (usize round = 0; round < kRounds; ++round) {
         const usize  calls_before = counting.calls();
-        const double seconds =
-            measure_seconds([&cache](usize) { return cache.resolve("perf.hit.test", 80).is_ok(); },
-                            kDnsWarmup,
-                            kDnsMeasured);
+        const double seconds      = measure_seconds(
+            [&cache](usize) { return cache.resolve("perf.hit.test", 80).is_ok(); }, kDnsWarmup, kDnsMeasured);
         if (!cache.resolve("perf.hit.test", 80).is_ok() || counting.calls() != calls_before) {
             std::fprintf(stderr, "dns hit: benchmark did not stay on cache\n");
             return -1.0;
@@ -115,11 +107,10 @@ double dns_cache_hit_benchmark()
 
 /// @brief DNS 缓存未命中：每次操作用全新 host，必须全部穿透到底层。
 /// @return 单次操作纳秒数（多轮中位数）；校验失败返回 -1。
-double dns_cache_miss_benchmark()
-{
+double dns_cache_miss_benchmark() {
     CountingResolver counting;
-    auto             cache_result = ca::net::CachedDnsResolver::create(
-        counting.fn(), ca::net::CachedDnsResolverOptions{10min, 128});
+    auto             cache_result =
+        ca::net::CachedDnsResolver::create(counting.fn(), ca::net::CachedDnsResolverOptions{10min, 128});
     if (cache_result.is_err()) {
         std::fprintf(stderr, "dns miss: create cache failed\n");
         return -1.0;
@@ -131,9 +122,7 @@ double dns_cache_miss_benchmark()
     for (usize round = 0; round < kRounds; ++round) {
         const usize  calls_before = counting.calls();
         const double seconds      = measure_seconds(
-            [&cache](usize i) {
-                return cache.resolve("perf.miss." + std::to_string(i) + ".test", 80).is_ok();
-            },
+            [&cache](usize i) { return cache.resolve("perf.miss." + std::to_string(i) + ".test", 80).is_ok(); },
             kDnsWarmup,
             kDnsMeasured);
         const usize expected_calls = calls_before + kDnsWarmup + kDnsMeasured;
@@ -150,13 +139,12 @@ double dns_cache_miss_benchmark()
 
 /// @brief interface_list 单次枚举延迟；结果必须非空。
 /// @return 单次操作纳秒数（多轮中位数）；校验失败返回 -1。
-double interface_list_benchmark()
-{
+double interface_list_benchmark() {
     std::vector<double> samples;
     samples.reserve(kRounds);
     for (usize round = 0; round < kRounds; ++round) {
-        const double seconds = measure_seconds(
-            [](usize) { return ca::net::interface_list().is_ok(); }, kEnumWarmup, kEnumMeasured);
+        const double seconds =
+            measure_seconds([](usize) { return ca::net::interface_list().is_ok(); }, kEnumWarmup, kEnumMeasured);
         auto interfaces = ca::net::interface_list();
         if (interfaces.is_err() || interfaces.unwrap().empty()) {
             std::fprintf(stderr, "interface_list: empty or failed result\n");
@@ -171,10 +159,8 @@ double interface_list_benchmark()
 
 /// @brief TCP keepalive 参数设置延迟；设置必须生效。
 /// @return 单次操作纳秒数（多轮中位数）；校验失败返回 -1。
-double keepalive_set_benchmark()
-{
-    auto listener_result =
-        ca::net::TcpListener::bind(ca::net::SocketAddress(ca::net::IpAddress::localhost_v4(), 0));
+double keepalive_set_benchmark() {
+    auto listener_result = ca::net::TcpListener::bind(ca::net::SocketAddress(ca::net::IpAddress::localhost_v4(), 0));
     if (listener_result.is_err()) {
         std::fprintf(stderr, "keepalive: bind listener failed\n");
         return -1.0;
@@ -200,9 +186,7 @@ double keepalive_set_benchmark()
     samples.reserve(kRounds);
     for (usize round = 0; round < kRounds; ++round) {
         const double seconds = measure_seconds(
-            [&client, &config](usize) { return client.set_keepalive(config).is_ok(); },
-            kSockWarmup,
-            kSockMeasured);
+            [&client, &config](usize) { return client.set_keepalive(config).is_ok(); }, kSockWarmup, kSockMeasured);
         auto enabled = client.keepalive_enabled();
         if (enabled.is_err() || !enabled.unwrap()) {
             std::fprintf(stderr, "keepalive: setting did not take effect\n");
@@ -217,8 +201,7 @@ double keepalive_set_benchmark()
 
 }   // namespace
 
-int main()
-{
+int main() {
     std::printf("libca_net sock perf (median of %zu rounds, warmup + measured ops)\n", kRounds);
 
     const double dns_hit  = dns_cache_hit_benchmark();

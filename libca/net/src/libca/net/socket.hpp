@@ -11,16 +11,14 @@ namespace ca::net {
 using RawSocket = std::uintptr_t;
 
 /// @brief 返回当前平台使用的无效原生 socket 值。
-constexpr RawSocket invalid_raw_socket() noexcept
-{
+constexpr RawSocket invalid_raw_socket() noexcept {
     return std::numeric_limits<RawSocket>::max();
 }
 
 /// @brief Windows SOCKET 或 POSIX socket fd 的 move-only RAII 唯一所有者。
 ///
 /// Windows 使用 closesocket()，不能使用 CloseHandle()。POSIX fd 0 是有效 socket。
-class OwnedSocket
-{
+class OwnedSocket {
 public:
     OwnedSocket() noexcept = default;
     ~OwnedSocket();
@@ -53,26 +51,12 @@ private:
 };
 
 /// @brief TCP shutdown 的方向。
-enum class Shutdown
-{
-    Read,
-    Write,
-    Both
-};
+enum class Shutdown { Read, Write, Both };
 
 /// @brief DNS 和 socket 创建使用的地址族筛选。
-enum class AddressFamily
-{
-    Unspecified,
-    Ipv4,
-    Ipv6
-};
+enum class AddressFamily { Unspecified, Ipv4, Ipv6 };
 
 /// @brief DNS 解析提示的 socket 类型。
-enum class SocketKind
-{
-    Stream,
-    Datagram
-};
+enum class SocketKind { Stream, Datagram };
 
 }   // namespace ca::net

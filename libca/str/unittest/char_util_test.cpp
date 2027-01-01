@@ -15,29 +15,29 @@ TEST(Utf8CharTest, FromRawAscii) {
 TEST(Utf8CharTest, FromRawMultiByte) {
     // '中' (U+4E2D) = 0xE4 0xB8 0xAD
     const u8 utf8[] = {0xE4, 0xB8, 0xAD};
-    auto ch = Utf8Char::from_raw(utf8);
+    auto     ch     = Utf8Char::from_raw(utf8);
     EXPECT_EQ(ch.code_point(), 0x4E2D);
 }
 
 TEST(Utf8CharTest, FromRawEmoji) {
     // '😀' (U+1F600) = 0xF0 0x9F 0x98 0x80
     const u8 utf8[] = {0xF0, 0x9F, 0x98, 0x80};
-    auto ch = Utf8Char::from_raw(utf8);
+    auto     ch     = Utf8Char::from_raw(utf8);
     EXPECT_EQ(ch.code_point(), 0x1F600);
 }
 
 TEST(Utf8CharTest, EncodeAscii) {
     Utf8Char ch(0x41);
-    u8 buf[4] = {};
-    auto n = ch.encode(buf);
+    u8       buf[4] = {};
+    auto     n      = ch.encode(buf);
     EXPECT_EQ(n, 1);
     EXPECT_EQ(buf[0], 0x41);
 }
 
 TEST(Utf8CharTest, EncodeMultiByte) {
-    Utf8Char ch(0x4E2D);  // '中'
-    u8 buf[4] = {};
-    auto n = ch.encode(buf);
+    Utf8Char ch(0x4E2D);   // '中'
+    u8       buf[4] = {};
+    auto     n      = ch.encode(buf);
     EXPECT_EQ(n, 3);
     EXPECT_EQ(buf[0], 0xE4);
     EXPECT_EQ(buf[1], 0xB8);
@@ -46,8 +46,8 @@ TEST(Utf8CharTest, EncodeMultiByte) {
 
 TEST(Utf8CharTest, EncodeEmoji) {
     Utf8Char ch(0x1F600);
-    u8 buf[4] = {};
-    auto n = ch.encode(buf);
+    u8       buf[4] = {};
+    auto     n      = ch.encode(buf);
     EXPECT_EQ(n, 4);
     EXPECT_EQ(buf[0], 0xF0);
     EXPECT_EQ(buf[3], 0x80);
@@ -105,13 +105,13 @@ TEST(Utf8CharTest, IsPunctAscii) {
 
 TEST(Utf8CharTest, IsPrintAscii) {
     EXPECT_TRUE(Utf8Char('A').is_print());
-    EXPECT_FALSE(Utf8Char(0x00).is_print());  // NUL
-    EXPECT_FALSE(Utf8Char(0x1F).is_print());  // 控制字符
+    EXPECT_FALSE(Utf8Char(0x00).is_print());   // NUL
+    EXPECT_FALSE(Utf8Char(0x1F).is_print());   // 控制字符
 }
 
 TEST(Utf8CharTest, IsCntrlAscii) {
     EXPECT_TRUE(Utf8Char(0x00).is_cntrl());
-    EXPECT_TRUE(Utf8Char(0x7F).is_cntrl());  // DEL
+    EXPECT_TRUE(Utf8Char(0x7F).is_cntrl());   // DEL
     EXPECT_FALSE(Utf8Char('A').is_cntrl());
 }
 
@@ -127,10 +127,10 @@ TEST(Utf8CharTest, IsXDigitAscii) {
 // ============================================================================
 
 TEST(Utf8CharTest, IsAlphaCjk) {
-    EXPECT_TRUE(Utf8Char(0x4E2D).is_alpha());  // '中'
-    EXPECT_TRUE(Utf8Char(0x4E16).is_alpha());  // '世'
-    EXPECT_TRUE(Utf8Char(0x3042).is_alpha());  // 平假名 'あ'
-    EXPECT_TRUE(Utf8Char(0x30A2).is_alpha());  // 片假名 'ア'
+    EXPECT_TRUE(Utf8Char(0x4E2D).is_alpha());   // '中'
+    EXPECT_TRUE(Utf8Char(0x4E16).is_alpha());   // '世'
+    EXPECT_TRUE(Utf8Char(0x3042).is_alpha());   // 平假名 'あ'
+    EXPECT_TRUE(Utf8Char(0x30A2).is_alpha());   // 片假名 'ア'
 }
 
 TEST(Utf8CharTest, IsAlphaExtendedLatin) {
@@ -188,11 +188,11 @@ TEST(Utf8CharTest, ToLowerUpperAscii) {
 // 返回 'A'（数据损坏）。全部按截断不可信处理：分类 false、转换不变。
 TEST(Utf8CharTest, AstralCodePointsNotTruncatedByWideCtype) {
     // 分类：一律 false（而非按截断值分类）
-    EXPECT_FALSE(Utf8Char(0x2000A).is_space());   // 截断值 U+000A 是空白
-    EXPECT_FALSE(Utf8Char(0x10061).is_lower());   // 截断值 'a' 是小写
-    EXPECT_FALSE(Utf8Char(0x10041).is_upper());   // 截断值 'A' 是大写
-    EXPECT_FALSE(Utf8Char(0x10030).is_digit());   // 截断值 '0' 是数字
-    EXPECT_FALSE(Utf8Char(0x10041).is_xdigit());  // 截断值 'A' 是十六进制
+    EXPECT_FALSE(Utf8Char(0x2000A).is_space());    // 截断值 U+000A 是空白
+    EXPECT_FALSE(Utf8Char(0x10061).is_lower());    // 截断值 'a' 是小写
+    EXPECT_FALSE(Utf8Char(0x10041).is_upper());    // 截断值 'A' 是大写
+    EXPECT_FALSE(Utf8Char(0x10030).is_digit());    // 截断值 '0' 是数字
+    EXPECT_FALSE(Utf8Char(0x10041).is_xdigit());   // 截断值 'A' 是十六进制
     EXPECT_FALSE(Utf8Char(0x10061).is_punct());
     EXPECT_FALSE(Utf8Char(0x10000).is_cntrl());
 
@@ -205,7 +205,7 @@ TEST(Utf8CharTest, AstralCodePointsNotTruncatedByWideCtype) {
 }
 
 TEST(Utf16CharTest, SurrogateDetection) {
-    Utf16Char lead(0xD83D);  // 😀 的高位代理
+    Utf16Char lead(0xD83D);   // 😀 的高位代理
     EXPECT_TRUE(lead.is_surrogate());
     EXPECT_TRUE(lead.is_lead_surrogate());
     EXPECT_FALSE(lead.is_trail_surrogate());
@@ -250,12 +250,12 @@ TEST(CharUtilFreeTest, FreeFunctions) {
     EXPECT_FALSE(is_alpha(' '));
 
     // 非 ASCII
-    EXPECT_TRUE(is_alpha(0x4E2D));  // '中'
-    EXPECT_TRUE(is_digit(0xFF10));  // 全角 ０
+    EXPECT_TRUE(is_alpha(0x4E2D));   // '中'
+    EXPECT_TRUE(is_digit(0xFF10));   // 全角 ０
 
     // 大小写转换
     EXPECT_EQ(to_lower('A'), 'a');
     EXPECT_EQ(to_upper('z'), 'Z');
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

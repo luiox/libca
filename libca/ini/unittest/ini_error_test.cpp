@@ -15,7 +15,7 @@ using ca::str::Utf8String;
 TEST(IniReaderTest, ErrorOnDuplicateSectionWhenConfigured) {
     IniReaderOptions opts;
     opts.on_duplicate_section = DuplicatePolicy::Error;
-    auto result = IniReader::read(ref("[s]\nx=1\n[s]\ny=2\n"), opts);
+    auto result               = IniReader::read(ref("[s]\nx=1\n[s]\ny=2\n"), opts);
     ASSERT_TRUE(result.is_err());
     auto err = std::move(result).unwrap_err();
     EXPECT_EQ(err.location.line, 3u);
@@ -24,7 +24,7 @@ TEST(IniReaderTest, ErrorOnDuplicateSectionWhenConfigured) {
 TEST(IniReaderTest, ErrorOnDuplicateKeyWhenConfigured) {
     IniReaderOptions opts;
     opts.on_duplicate_key = DuplicatePolicy::Error;
-    auto result = IniReader::read(ref("[s]\nx=1\nx=2\n"), opts);
+    auto result           = IniReader::read(ref("[s]\nx=1\nx=2\n"), opts);
     ASSERT_TRUE(result.is_err());
 }
 
@@ -43,10 +43,9 @@ TEST(IniReaderTest, ParseErrorOnMissingSeparator) {
 // 非法 UTF-8（GBK 常见字节）此前经 intern_std 的校验构造抛 std::runtime_error，
 // 逃出返回 Result 的 read()，调用方直接 terminate。
 TEST(IniReaderTest, InvalidUtf8ReportsParseErrorInsteadOfThrowing) {
-    const char gb[] = "[s]\nname=\xD5\xC5\xC8\xFD\n";  // GBK "张三"
-    auto raw = Utf8String::from_data_unchecked(
-        reinterpret_cast<const ca::u8*>(gb), sizeof(gb) - 1);
-    auto result = IniReader::read(raw.ref());
+    const char gb[]   = "[s]\nname=\xD5\xC5\xC8\xFD\n";   // GBK "张三"
+    auto       raw    = Utf8String::from_data_unchecked(reinterpret_cast<const ca::u8*>(gb), sizeof(gb) - 1);
+    auto       result = IniReader::read(raw.ref());
     ASSERT_TRUE(result.is_err());
     EXPECT_NE(std::move(result).unwrap_err().message.to_std_string().find("invalid UTF-8"), std::string::npos);
 }
@@ -59,12 +58,11 @@ TEST(IniReaderTest, InlineCommentDoesNotHijackSeparator) {
         EXPECT_EQ(get_ok(doc, "", "port").to_std_string(), "8080");
     }
     // 注释先于任何分隔符出现：分隔符查找限定在注释之前，无分隔符报错
-    //（而非把 "port  # default" 当 key）。
+    // （而非把 "port  # default" 当 key）。
     {
         auto result = IniReader::read(ref("port  # default: 8080\n"));
         ASSERT_TRUE(result.is_err());
-        EXPECT_NE(std::move(result).unwrap_err().message.to_std_string().find("misses '=' or ':'"),
-                  std::string::npos);
+        EXPECT_NE(std::move(result).unwrap_err().message.to_std_string().find("misses '=' or ':'"), std::string::npos);
     }
     // 分号注释同理。
     {
@@ -99,11 +97,9 @@ TEST(IniErrorTest, ReportsFileOpenFailures) {
 
     auto read = IniReader::read_file(path);
     ASSERT_TRUE(read.is_err());
-    EXPECT_NE(std::move(read).unwrap_err().message.to_std_string().find("failed to read INI file"),
-              std::string::npos);
+    EXPECT_NE(std::move(read).unwrap_err().message.to_std_string().find("failed to read INI file"), std::string::npos);
 
     auto write = IniWriter::write_file(path, IniDocument());
     ASSERT_TRUE(write.is_err());
-    EXPECT_NE(std::move(write).unwrap_err().to_std_string().find("failed to open INI file"),
-              std::string::npos);
+    EXPECT_NE(std::move(write).unwrap_err().to_std_string().find("failed to open INI file"), std::string::npos);
 }

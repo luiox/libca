@@ -38,8 +38,7 @@ TEST(CsvDocumentTest, MoveAssignmentPreservesArenaBackedFields) {
         EXPECT_TRUE(row.empty());
         {
             const std::string value(256, 'x');
-            row.push_back(source.intern_field(
-                reinterpret_cast<const ca::u8*>(value.data()), value.size()));
+            row.push_back(source.intern_field(reinterpret_cast<const ca::u8*>(value.data()), value.size()));
         }
         row.push_back(source.intern_field(reinterpret_cast<const ca::u8*>(""), 0));
         source.add_row(std::move(row));

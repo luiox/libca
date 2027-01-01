@@ -24,8 +24,7 @@ namespace {
 
 using namespace std::chrono_literals;
 
-TEST(SockUtilTest, GetLocalIpReturnsValidAddressAndFallsBackToLoopback)
-{
+TEST(SockUtilTest, GetLocalIpReturnsValidAddressAndFallsBackToLoopback) {
     // 默认探测地址（8.8.8.8:80）版本：有网时返回出口 IP，无网时回落 127.0.0.1。
     // 两种环境都只断言"合法的 IPv4 地址文本"，不断言非 loopback，保证离线 CI 可过。
     const auto local = get_local_ip(AddressFamily::Ipv4);
@@ -49,8 +48,7 @@ TEST(SockUtilTest, GetLocalIpReturnsValidAddressAndFallsBackToLoopback)
     EXPECT_EQ(parsed_v6.unwrap(), local_v6);
 }
 
-TEST(SockUtilTest, KeepaliveRoundTripReadsBackWhatPlatformSupports)
-{
+TEST(SockUtilTest, KeepaliveRoundTripReadsBackWhatPlatformSupports) {
     auto listener_result = TcpListener::bind(SocketAddress(IpAddress::localhost_v4(), 0));
     ASSERT_TRUE(listener_result.is_ok()) << listener_result.unwrap_err().to_string();
     auto listener      = std::move(listener_result).unwrap();
@@ -76,11 +74,11 @@ TEST(SockUtilTest, KeepaliveRoundTripReadsBackWhatPlatformSupports)
     // 参数做误报断言。
 #else
     // POSIX 三参数完整可回读，逐一与设置值比对。（RawSocket 是 uintptr_t，fd 转回 int）
-    const int native = static_cast<int>(client.native_socket());
-    int        idle     = 0;
-    int        interval = 0;
-    int        count    = 0;
-    socklen_t  length   = static_cast<socklen_t>(sizeof(idle));
+    const int native   = static_cast<int>(client.native_socket());
+    int       idle     = 0;
+    int       interval = 0;
+    int       count    = 0;
+    socklen_t length   = static_cast<socklen_t>(sizeof(idle));
     ASSERT_EQ(getsockopt(native, IPPROTO_TCP, TCP_KEEPIDLE, &idle, &length), 0);
     length = static_cast<socklen_t>(sizeof(interval));
     ASSERT_EQ(getsockopt(native, IPPROTO_TCP, TCP_KEEPINTVL, &interval, &length), 0);
@@ -92,8 +90,7 @@ TEST(SockUtilTest, KeepaliveRoundTripReadsBackWhatPlatformSupports)
 #endif
 }
 
-TEST(SockUtilTest, KeepaliveValidatesParameters)
-{
+TEST(SockUtilTest, KeepaliveValidatesParameters) {
     auto listener_result = TcpListener::bind(SocketAddress(IpAddress::localhost_v4(), 0));
     ASSERT_TRUE(listener_result.is_ok()) << listener_result.unwrap_err().to_string();
     auto listener      = std::move(listener_result).unwrap();
@@ -133,8 +130,7 @@ TEST(SockUtilTest, KeepaliveValidatesParameters)
     EXPECT_EQ(on_closed.unwrap_err().kind(), io::IoErrorKind::InvalidInput);
 }
 
-TEST(SockUtilTest, InterfaceListIsNotEmptyAndContainsLoopback)
-{
+TEST(SockUtilTest, InterfaceListIsNotEmptyAndContainsLoopback) {
     auto list_result = interface_list();
     ASSERT_TRUE(list_result.is_ok()) << list_result.unwrap_err().to_string();
     auto interfaces = std::move(list_result).unwrap();

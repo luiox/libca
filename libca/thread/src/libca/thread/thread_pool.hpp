@@ -17,8 +17,7 @@
 namespace ca::thread {
 
 /// @brief 线程池关闭策略。
-enum class ShutdownMode
-{
+enum class ShutdownMode {
     /// 拒绝新任务，并执行完所有已排队任务。
     Drain,
     /// 请求运行中任务协作停止，并取消尚未开始的任务。
@@ -26,8 +25,7 @@ enum class ShutdownMode
 };
 
 /// @brief ThreadPool 的创建参数。
-struct ThreadPoolOptions
-{
+struct ThreadPoolOptions {
     /// worker 数量；0 表示使用 hardware_concurrency，仍为 0 时回退到 1。
     usize thread_count{0};
     /// 待执行任务队列容量，必须大于 0。
@@ -36,8 +34,7 @@ struct ThreadPoolOptions
 
 /// @brief 等待任务被取消或周期注册因取消而终止时，通过 future 抛出的异常。
 /// @note ThreadPool 的 CancelPending 与 ScheduledExecutor 的取消协议共用此类型。
-class TaskCancelled : public std::exception
-{
+class TaskCancelled : public std::exception {
 public:
     /// @brief 返回稳定的取消原因文本。
     const char* what() const noexcept override;
@@ -45,8 +42,7 @@ public:
 
 namespace details {
 
-struct PoolTask
-{
+struct PoolTask {
     std::function<void()> run;
     std::function<void()> cancel;
 };
@@ -55,16 +51,13 @@ template<typename Callable, bool WithToken = std::is_invocable_v<Callable&, Stop
 struct TaskResult;
 
 template<typename Callable>
-struct TaskResult<Callable, true>
-{
+struct TaskResult<Callable, true> {
     using type = std::invoke_result_t<Callable&, StopToken>;
 };
 
 template<typename Callable>
-struct TaskResult<Callable, false>
-{
-    static_assert(std::is_invocable_v<Callable&>,
-                  "ThreadPool task must accept no arguments or one StopToken");
+struct TaskResult<Callable, false> {
+    static_assert(std::is_invocable_v<Callable&>, "ThreadPool task must accept no arguments or one StopToken");
     using type = std::invoke_result_t<Callable&>;
 };
 
@@ -72,16 +65,14 @@ template<typename Callable>
 using TaskResultT = typename TaskResult<Callable>::type;
 
 template<typename Result>
-struct PreparedTask
-{
+struct PreparedTask {
     PoolTask            task;
     std::future<Result> future;
 };
 
 template<typename Result, typename Callable>
-void execute_task(const std::shared_ptr<std::promise<Result>>& promise,
-                  const std::shared_ptr<Callable>& callable, const StopToken& token) noexcept
-{
+void execute_task(const std::shared_ptr<std::promise<Result>>& promise, const std::shared_ptr<Callable>& callable,
+                  const StopToken& token) noexcept {
     try {
         if constexpr (std::is_void_v<Result>) {
             if constexpr (std::is_invocable_v<Callable&, StopToken>)
@@ -89,62 +80,48 @@ void execute_task(const std::shared_ptr<std::promise<Result>>& promise,
             else
                 std::invoke(*callable);
             promise->set_value();
-        }
-        else {
+        } else {
             if constexpr (std::is_invocable_v<Callable&, StopToken>)
                 promise->set_value(std::invoke(*callable, token));
             else
                 promise->set_value(std::invoke(*callable));
         }
-    }
-    catch (...) {
+    } catch (...) {
         try {
             promise->set_exception(std::current_exception());
-        }
-        catch (...) {
-        }
+        } catch (...) {}
     }
 }
 
 template<typename Function, typename Callable = std::decay_t<Function>>
-PreparedTask<TaskResultT<Callable>> prepare_task(Function&& function, const StopToken& token)
-{
+PreparedTask<TaskResultT<Callable>> prepare_task(Function&& function, const StopToken& token) {
     using Result            = TaskResultT<Callable>;
     auto promise            = std::make_shared<std::promise<Result>>();
     auto callable           = std::make_shared<Callable>(std::forward<Function>(function));
     auto cancellation_error = std::make_exception_ptr(TaskCancelled{});
 
     PreparedTask<Result> prepared;
-    prepared.future   = promise->get_future();
-    prepared.task.run = [promise, callable, token]() noexcept {
-        execute_task<Result>(promise, callable, token);
-    };
+    prepared.future      = promise->get_future();
+    prepared.task.run    = [promise, callable, token]() noexcept { execute_task<Result>(promise, callable, token); };
     prepared.task.cancel = [promise, cancellation_error]() noexcept {
         try {
             promise->set_exception(cancellation_error);
-        }
-        catch (...) {
-        }
+        } catch (...) {}
     };
     return prepared;
 }
 
-inline ca::core::Status task_allocation_error(const std::bad_alloc& error)
-{
+inline ca::core::Status task_allocation_error(const std::bad_alloc& error) {
     return ca::core::ErrStatus(ca::core::StatusCode::RESOURCE_EXHAUSTED,
                                std::string("task setup failed: ") + error.what());
 }
 
-inline ca::core::Status task_setup_error(const std::exception& error)
-{
-    return ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
-                               std::string("task setup failed: ") + error.what());
+inline ca::core::Status task_setup_error(const std::exception& error) {
+    return ca::core::ErrStatus(ca::core::StatusCode::INTERNAL, std::string("task setup failed: ") + error.what());
 }
 
-inline ca::core::Status task_setup_error()
-{
-    return ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
-                               "task setup failed with a non-standard exception");
+inline ca::core::Status task_setup_error() {
+    return ca::core::ErrStatus(ca::core::StatusCode::INTERNAL, "task setup failed with a non-standard exception");
 }
 
 }   // namespace details
@@ -154,8 +131,7 @@ inline ca::core::Status task_setup_error()
 /// submit() 在队列满时阻塞，try_submit() 立即返回，submit_for() 限时等待。任务异常被
 /// 保存在各自 future 中，worker 会继续运行。析构函数执行 Drain shutdown 和 join 作为
 /// 兜底；调用方应显式关闭并检查 join() 返回状态。
-class ThreadPool
-{
+class ThreadPool {
 public:
     ThreadPool(const ThreadPool&)            = delete;
     ThreadPool& operator=(const ThreadPool&) = delete;
@@ -171,16 +147,14 @@ public:
 
     /// @brief 创建固定大小线程池。
     /// @return 队列容量无效或 worker 创建失败时返回错误。
-    static ca::core::StatusResult<ThreadPool> create(
-        const ThreadPoolOptions& options = ThreadPoolOptions{});
+    static ca::core::StatusResult<ThreadPool> create(const ThreadPoolOptions& options = ThreadPoolOptions{});
 
     /// @brief 提交任务，队列满时阻塞形成背压。
     ///
     /// callable 可以无参或接受一个 StopToken。任务返回值和原始异常通过 future 传播。
     template<typename Function, typename Callable = std::decay_t<Function>,
              typename Result = details::TaskResultT<Callable>>
-    ca::core::StatusResult<std::future<Result>> submit(Function&& function)
-    {
+    ca::core::StatusResult<std::future<Result>> submit(Function&& function) {
         static_assert(std::is_invocable_v<Callable&> || std::is_invocable_v<Callable&, StopToken>,
                       "ThreadPool task must accept no arguments or one StopToken");
         try {
@@ -189,14 +163,11 @@ public:
             if (status.is_err())
                 return ca::core::Err(status);
             return ca::core::Ok(std::move(prepared.future));
-        }
-        catch (const std::bad_alloc& error) {
+        } catch (const std::bad_alloc& error) {
             return ca::core::Err(details::task_allocation_error(error));
-        }
-        catch (const std::exception& error) {
+        } catch (const std::exception& error) {
             return ca::core::Err(details::task_setup_error(error));
-        }
-        catch (...) {
+        } catch (...) {
             return ca::core::Err(details::task_setup_error());
         }
     }
@@ -205,8 +176,7 @@ public:
     /// @return 提交成功返回 future，队列已满返回空 optional，关闭后返回错误。
     template<typename Function, typename Callable = std::decay_t<Function>,
              typename Result = details::TaskResultT<Callable>>
-    ca::core::StatusResult<std::optional<std::future<Result>>> try_submit(Function&& function)
-    {
+    ca::core::StatusResult<std::optional<std::future<Result>>> try_submit(Function&& function) {
         static_assert(std::is_invocable_v<Callable&> || std::is_invocable_v<Callable&, StopToken>,
                       "ThreadPool task must accept no arguments or one StopToken");
         try {
@@ -217,14 +187,11 @@ public:
             if (!enqueued.unwrap())
                 return ca::core::Ok(std::optional<std::future<Result>>{});
             return ca::core::Ok(std::optional<std::future<Result>>(std::move(prepared.future)));
-        }
-        catch (const std::bad_alloc& error) {
+        } catch (const std::bad_alloc& error) {
             return ca::core::Err(details::task_allocation_error(error));
-        }
-        catch (const std::exception& error) {
+        } catch (const std::exception& error) {
             return ca::core::Err(details::task_setup_error(error));
-        }
-        catch (...) {
+        } catch (...) {
             return ca::core::Err(details::task_setup_error());
         }
     }
@@ -233,9 +200,8 @@ public:
     /// @return 提交成功返回 future，超时返回空 optional，关闭后返回错误。
     template<typename Function, typename Callable = std::decay_t<Function>,
              typename Result = details::TaskResultT<Callable>>
-    ca::core::StatusResult<std::optional<std::future<Result>>>
-    submit_for(Function&& function, std::chrono::milliseconds timeout)
-    {
+    ca::core::StatusResult<std::optional<std::future<Result>>> submit_for(Function&&                function,
+                                                                          std::chrono::milliseconds timeout) {
         static_assert(std::is_invocable_v<Callable&> || std::is_invocable_v<Callable&, StopToken>,
                       "ThreadPool task must accept no arguments or one StopToken");
         try {
@@ -246,14 +212,11 @@ public:
             if (!enqueued.unwrap())
                 return ca::core::Ok(std::optional<std::future<Result>>{});
             return ca::core::Ok(std::optional<std::future<Result>>(std::move(prepared.future)));
-        }
-        catch (const std::bad_alloc& error) {
+        } catch (const std::bad_alloc& error) {
             return ca::core::Err(details::task_allocation_error(error));
-        }
-        catch (const std::exception& error) {
+        } catch (const std::exception& error) {
             return ca::core::Err(details::task_setup_error(error));
-        }
-        catch (...) {
+        } catch (...) {
             return ca::core::Err(details::task_setup_error());
         }
     }
@@ -292,8 +255,7 @@ private:
 
     ca::core::Status             enqueue(details::PoolTask task);
     ca::core::StatusResult<bool> try_enqueue(details::PoolTask task);
-    ca::core::StatusResult<bool> enqueue_for(details::PoolTask         task,
-                                             std::chrono::milliseconds timeout);
+    ca::core::StatusResult<bool> enqueue_for(details::PoolTask task, std::chrono::milliseconds timeout);
     void                         finish_noexcept() noexcept;
 
     std::unique_ptr<Impl> impl_;

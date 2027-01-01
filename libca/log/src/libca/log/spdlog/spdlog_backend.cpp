@@ -18,26 +18,20 @@ constexpr std::array<spdlog::level::level_enum, 7> kSpdlogLevelMap = {
     spdlog::level::off,
 };
 
-spdlog::level::level_enum to_spdlog_level(Level level)
-{
+spdlog::level::level_enum to_spdlog_level(Level level) {
     const auto index = static_cast<std::size_t>(level);
     if (index >= kSpdlogLevelMap.size())
         return spdlog::level::off;
     return kSpdlogLevelMap[index];
 }
 
-}  // namespace
+}   // namespace
 
 SpdlogBackend::SpdlogBackend(std::shared_ptr<spdlog::logger> logger)
-    : logger_(std::move(logger))
-{}
+    : logger_(std::move(logger)) {}
 
-void SpdlogBackend::log(Level              level,
-                        std::string_view   /*target*/,
-                        std::string_view   file,
-                        int                line,
-                        const OpaqueFormat& message)
-{
+void SpdlogBackend::log(Level level, std::string_view /*target*/, std::string_view file, int line,
+                        const OpaqueFormat& message) {
     if (!logger_)
         return;
 
@@ -46,9 +40,7 @@ void SpdlogBackend::log(Level              level,
     std::string rendered;
     message.render_to(rendered);
 
-    logger_->log(spdlog::source_loc{file.data(), line, ""},
-                 to_spdlog_level(level),
-                 rendered);
+    logger_->log(spdlog::source_loc{file.data(), line, ""}, to_spdlog_level(level), rendered);
 }
 
-}  // namespace ca::log
+}   // namespace ca::log

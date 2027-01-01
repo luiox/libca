@@ -59,17 +59,15 @@ public:
     /// @param input CSV 文本（须在使用期内有效）。
     /// @param options 解析选项。
     /// @return 成功返回 CsvDocument；格式错误返回 ParseError。
-    static ca::Result<CsvDocument, ParseError> read(
-        const ca::str::Utf8StringRef& input,
-        const CsvReaderOptions& options = CsvReaderOptions());
+    static ca::Result<CsvDocument, ParseError> read(const ca::str::Utf8StringRef& input,
+                                                    const CsvReaderOptions&       options = CsvReaderOptions());
 
     /// @brief 从文件解析 CSV。
     /// @param path 文件路径。
     /// @param options 解析选项。
     /// @return 成功返回 CsvDocument；打开失败或格式错误返回 ParseError。
-    static ca::Result<CsvDocument, ParseError> read_file(
-        const ca::str::Utf8StringRef& path,
-        const CsvReaderOptions& options = CsvReaderOptions());
+    static ca::Result<CsvDocument, ParseError> read_file(const ca::str::Utf8StringRef& path,
+                                                         const CsvReaderOptions&       options = CsvReaderOptions());
 };
 
-}  // namespace ca::csv
+}   // namespace ca::csv

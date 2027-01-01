@@ -10,8 +10,7 @@ namespace ca::io {
 ///
 /// read() 成功返回实际读取字节数，返回 0 表示 EOF。实现允许短读；非阻塞资源暂时无数据
 /// 必须返回 WouldBlock，而不是返回 0。
-class Reader
-{
+class Reader {
 public:
     virtual ~Reader() = default;
 

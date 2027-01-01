@@ -7,24 +7,27 @@ namespace ca::json {
 
 namespace {
 using ObjectMember = JsonValue::ObjectMember;
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // 构造 / 析构 / 移动
 // ============================================================================
 
-JsonValue::JsonValue() noexcept : type_(JsonType::Null), data_(std::monostate{}) {}
+JsonValue::JsonValue() noexcept
+    : type_(JsonType::Null)
+    , data_(std::monostate{}) {}
 
 JsonValue::JsonValue(JsonValue&& other) noexcept
-    : type_(other.type_), data_(std::move(other.data_)) {
+    : type_(other.type_)
+    , data_(std::move(other.data_)) {
     other.type_ = JsonType::Null;
     other.data_ = std::monostate{};
 }
 
 JsonValue& JsonValue::operator=(JsonValue&& other) noexcept {
     if (this != &other) {
-        type_ = other.type_;
-        data_ = std::move(other.data_);
+        type_       = other.type_;
+        data_       = std::move(other.data_);
         other.type_ = JsonType::Null;
         other.data_ = std::monostate{};
     }
@@ -37,29 +40,30 @@ JsonValue JsonValue::clone() const {
     JsonValue copy;
     copy.type_ = type_;
     switch (type_) {
-        case JsonType::Null:    copy.data_ = std::monostate{}; break;
-        case JsonType::Bool:    copy.data_ = std::get<bool>(data_); break;
-        case JsonType::Int:     copy.data_ = std::get<i64>(data_); break;
-        case JsonType::Float:   copy.data_ = std::get<f64>(data_); break;
-        case JsonType::String:  copy.data_ = std::get<ca::str::Utf8StringRef>(data_); break;
-        case JsonType::Array: {
-            ArrayStorage dup;
-            const auto& src = std::get<ArrayStorage>(data_);
-            dup.reserve(src.size());
-            for (const auto& v : src) dup.push_back(v.clone());
-            copy.data_ = std::move(dup);
-            break;
+    case JsonType::Null: copy.data_ = std::monostate{}; break;
+    case JsonType::Bool: copy.data_ = std::get<bool>(data_); break;
+    case JsonType::Int: copy.data_ = std::get<i64>(data_); break;
+    case JsonType::Float: copy.data_ = std::get<f64>(data_); break;
+    case JsonType::String: copy.data_ = std::get<ca::str::Utf8StringRef>(data_); break;
+    case JsonType::Array: {
+        ArrayStorage dup;
+        const auto&  src = std::get<ArrayStorage>(data_);
+        dup.reserve(src.size());
+        for (const auto& v : src)
+            dup.push_back(v.clone());
+        copy.data_ = std::move(dup);
+        break;
+    }
+    case JsonType::Object: {
+        ObjectStorage dup;
+        const auto&   src = std::get<ObjectStorage>(data_);
+        dup.reserve(src.size());
+        for (const auto& m : src) {
+            dup.push_back(ObjectMember{m.first, m.second.clone()});
         }
-        case JsonType::Object: {
-            ObjectStorage dup;
-            const auto& src = std::get<ObjectStorage>(data_);
-            dup.reserve(src.size());
-            for (const auto& m : src) {
-                dup.push_back(ObjectMember{m.first, m.second.clone()});
-            }
-            copy.data_ = std::move(dup);
-            break;
-        }
+        copy.data_ = std::move(dup);
+        break;
+    }
     }
     return copy;
 }
@@ -68,7 +72,9 @@ JsonValue JsonValue::clone() const {
 // 工厂
 // ============================================================================
 
-JsonValue JsonValue::make_null() noexcept { return JsonValue{}; }
+JsonValue JsonValue::make_null() noexcept {
+    return JsonValue{};
+}
 
 JsonValue JsonValue::make_bool(bool v) noexcept {
     JsonValue j;
@@ -130,15 +136,33 @@ JsonValue JsonValue::make_object_from(ObjectStorage&& members) noexcept {
 // 类型查询
 // ============================================================================
 
-JsonType JsonValue::type() const noexcept { return type_; }
-bool JsonValue::is_null() const noexcept   { return type_ == JsonType::Null; }
-bool JsonValue::is_bool() const noexcept   { return type_ == JsonType::Bool; }
-bool JsonValue::is_int() const noexcept    { return type_ == JsonType::Int; }
-bool JsonValue::is_float() const noexcept  { return type_ == JsonType::Float; }
-bool JsonValue::is_number() const noexcept { return type_ == JsonType::Int || type_ == JsonType::Float; }
-bool JsonValue::is_string() const noexcept { return type_ == JsonType::String; }
-bool JsonValue::is_array() const noexcept  { return type_ == JsonType::Array; }
-bool JsonValue::is_object() const noexcept { return type_ == JsonType::Object; }
+JsonType JsonValue::type() const noexcept {
+    return type_;
+}
+bool JsonValue::is_null() const noexcept {
+    return type_ == JsonType::Null;
+}
+bool JsonValue::is_bool() const noexcept {
+    return type_ == JsonType::Bool;
+}
+bool JsonValue::is_int() const noexcept {
+    return type_ == JsonType::Int;
+}
+bool JsonValue::is_float() const noexcept {
+    return type_ == JsonType::Float;
+}
+bool JsonValue::is_number() const noexcept {
+    return type_ == JsonType::Int || type_ == JsonType::Float;
+}
+bool JsonValue::is_string() const noexcept {
+    return type_ == JsonType::String;
+}
+bool JsonValue::is_array() const noexcept {
+    return type_ == JsonType::Array;
+}
+bool JsonValue::is_object() const noexcept {
+    return type_ == JsonType::Object;
+}
 
 // ============================================================================
 // 严格访问
@@ -179,14 +203,18 @@ const JsonValue::ObjectStorage& JsonValue::as_object() const noexcept {
 // ============================================================================
 
 f64 JsonValue::as_float_or(f64 fallback) const noexcept {
-    if (type_ == JsonType::Float) return std::get<f64>(data_);
-    if (type_ == JsonType::Int)   return static_cast<f64>(std::get<i64>(data_));
+    if (type_ == JsonType::Float)
+        return std::get<f64>(data_);
+    if (type_ == JsonType::Int)
+        return static_cast<f64>(std::get<i64>(data_));
     return fallback;
 }
 
 i64 JsonValue::as_int_or(i64 fallback) const noexcept {
-    if (type_ == JsonType::Int)   return std::get<i64>(data_);
-    if (type_ == JsonType::Float) return static_cast<i64>(std::get<f64>(data_));
+    if (type_ == JsonType::Int)
+        return std::get<i64>(data_);
+    if (type_ == JsonType::Float)
+        return static_cast<i64>(std::get<f64>(data_));
     return fallback;
 }
 
@@ -238,7 +266,8 @@ const JsonValue* JsonValue::find(const ca::str::Utf8StringRef& key) const noexce
     assert(type_ == JsonType::Object && "JsonValue::find on non-Object");
     const auto& obj = std::get<ObjectStorage>(data_);
     for (const auto& m : obj) {
-        if (m.first == key) return &m.second;
+        if (m.first == key)
+            return &m.second;
     }
     return nullptr;
 }
@@ -247,7 +276,8 @@ JsonValue* JsonValue::find(const ca::str::Utf8StringRef& key) noexcept {
     assert(type_ == JsonType::Object && "JsonValue::find on non-Object");
     auto& obj = std::get<ObjectStorage>(data_);
     for (auto& m : obj) {
-        if (m.first == key) return &m.second;
+        if (m.first == key)
+            return &m.second;
     }
     return nullptr;
 }
@@ -264,4 +294,4 @@ bool JsonValue::remove(const ca::str::Utf8StringRef& key) noexcept {
     return false;
 }
 
-}  // namespace ca::json
+}   // namespace ca::json

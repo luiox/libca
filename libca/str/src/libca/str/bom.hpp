@@ -16,12 +16,12 @@ namespace ca::str {
 /// @note FF FE（Utf16Le）与 FF FE 00 00（Utf32Le）前缀重叠：detect_bom 按**最长匹配优先**
 ///       判别，输入不足 4 字节时不会判为 Utf32Le。
 enum class BomType {
-    None,     ///< 无 BOM
-    Utf8,     ///< EF BB BF
-    Utf16Le,  ///< FF FE
-    Utf16Be,  ///< FE FF
-    Utf32Le,  ///< FF FE 00 00
-    Utf32Be,  ///< 00 00 FE FF
+    None,      ///< 无 BOM
+    Utf8,      ///< EF BB BF
+    Utf16Le,   ///< FF FE
+    Utf16Be,   ///< FE FF
+    Utf32Le,   ///< FF FE 00 00
+    Utf32Be,   ///< 00 00 FE FF
 };
 
 /// @brief 检测字节序列开头的 BOM 类型，最长匹配优先。
@@ -41,4 +41,4 @@ usize bom_byte_length(BomType type) noexcept;
 /// @note 返回视图的生命周期与输入底层数据一致，输入数据须在使用期内保持有效。
 std::string_view strip_bom(std::string_view bytes) noexcept;
 
-}  // namespace ca::str
+}   // namespace ca::str

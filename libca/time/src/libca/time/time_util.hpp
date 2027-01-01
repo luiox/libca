@@ -19,4 +19,4 @@ public:
     static ca::i64 nano_time() noexcept;
 };
 
-}  // namespace ca::time
+}   // namespace ca::time

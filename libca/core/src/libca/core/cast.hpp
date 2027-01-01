@@ -15,13 +15,13 @@ namespace ca::core {
 class Polymorphic {
 public:
     virtual const void* type_tag() const noexcept = 0;
-    virtual ~Polymorphic() = default;
+    virtual ~Polymorphic()                        = default;
 };
 
 /// 在派生类体内展开，实现 type_tag()。用法：`CA_TYPE_TAG(MyType)`。
-#define CA_TYPE_TAG(T)                                         \
-    const void* type_tag() const noexcept override {           \
-        return ca::core::type_id<T>();                         \
+#define CA_TYPE_TAG(T)                               \
+    const void* type_tag() const noexcept override { \
+        return ca::core::type_id<T>();               \
     }
 
 /// @brief 精确类型检查（匹配 exact dynamic type，非层级）。空指针返回 false。
@@ -60,4 +60,4 @@ auto dyn_cast(const U* ptr) noexcept -> const std::decay_t<T>* {
     return isa<RawT>(ptr) ? static_cast<const RawT*>(ptr) : nullptr;
 }
 
-} // namespace ca::core
+}   // namespace ca::core

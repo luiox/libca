@@ -23,8 +23,8 @@ ca::core::Bytes hkdf_sha1_extract(ca::core::ByteSlice salt, ca::core::ByteSlice 
 /// @return length 字节 OKM。
 /// @note 错误：prk 长度不足 HashLen 或 length > 255 * HashLen 时返回
 ///       Err(CryptoError::INVALID_ARGUMENT)。
-ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha1_expand(
-    ca::core::ByteSlice prk, ca::core::ByteSlice info, ca::usize length);
+ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha1_expand(ca::core::ByteSlice prk, ca::core::ByteSlice info,
+                                                                ca::usize length);
 
 /// @brief 一次性 HKDF（SHA-1）：derive = extract + expand。
 /// @param salt 盐值，允许为空。
@@ -32,29 +32,29 @@ ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha1_expand(
 /// @param info 上下文信息，允许为空。
 /// @param length 期望输出字节数。
 /// @return length 字节 OKM；错误条件同 hkdf_sha1_expand。
-ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha1_derive(
-    ca::core::ByteSlice salt, ca::core::ByteSlice ikm, ca::core::ByteSlice info, ca::usize length);
+ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha1_derive(ca::core::ByteSlice salt, ca::core::ByteSlice ikm,
+                                                                ca::core::ByteSlice info, ca::usize length);
 
 /// @brief HKDF-Extract（SHA-256 版本），语义同 hkdf_sha1_extract。
 ca::core::Bytes hkdf_sha256_extract(ca::core::ByteSlice salt, ca::core::ByteSlice ikm);
 
 /// @brief HKDF-Expand（SHA-256 版本），语义同 hkdf_sha1_expand。
-ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha256_expand(
-    ca::core::ByteSlice prk, ca::core::ByteSlice info, ca::usize length);
+ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha256_expand(ca::core::ByteSlice prk, ca::core::ByteSlice info,
+                                                                  ca::usize length);
 
 /// @brief 一次性 HKDF（SHA-256 版本），语义同 hkdf_sha1_derive。
-ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha256_derive(
-    ca::core::ByteSlice salt, ca::core::ByteSlice ikm, ca::core::ByteSlice info, ca::usize length);
+ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha256_derive(ca::core::ByteSlice salt, ca::core::ByteSlice ikm,
+                                                                  ca::core::ByteSlice info, ca::usize length);
 
 /// @brief HKDF-Extract（SHA-512 版本），语义同 hkdf_sha1_extract。
 ca::core::Bytes hkdf_sha512_extract(ca::core::ByteSlice salt, ca::core::ByteSlice ikm);
 
 /// @brief HKDF-Expand（SHA-512 版本），语义同 hkdf_sha1_expand。
-ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha512_expand(
-    ca::core::ByteSlice prk, ca::core::ByteSlice info, ca::usize length);
+ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha512_expand(ca::core::ByteSlice prk, ca::core::ByteSlice info,
+                                                                  ca::usize length);
 
 /// @brief 一次性 HKDF（SHA-512 版本），语义同 hkdf_sha1_derive。
-ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha512_derive(
-    ca::core::ByteSlice salt, ca::core::ByteSlice ikm, ca::core::ByteSlice info, ca::usize length);
+ca::core::Result<ca::core::Bytes, CryptoError> hkdf_sha512_derive(ca::core::ByteSlice salt, ca::core::ByteSlice ikm,
+                                                                  ca::core::ByteSlice info, ca::usize length);
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

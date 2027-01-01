@@ -16,4 +16,4 @@ struct ParseError {
     ca::str::Utf8String message;
 };
 
-}  // namespace ca::csv
+}   // namespace ca::csv

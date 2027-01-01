@@ -14,8 +14,7 @@ using RawHandle = std::intptr_t;
 ///
 /// Windows 资源必须可由 CloseHandle() 关闭；SOCKET 不适用本类型。POSIX fd 由 close()
 /// 关闭，数值 0 是有效 fd。adopt() 明确接管调用方已有资源的关闭责任。
-class OwnedHandle
-{
+class OwnedHandle {
 public:
     /// @brief 构造空所有者。
     OwnedHandle() noexcept = default;

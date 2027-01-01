@@ -10,7 +10,7 @@ namespace {
 WStringRef wref(const wchar_t* s) {
     return WStringRef(s, std::wcslen(s));
 }
-}  // namespace
+}   // namespace
 
 TEST(WStringRefTest, Default) {
     WStringRef ref;
@@ -18,14 +18,14 @@ TEST(WStringRefTest, Default) {
 }
 
 TEST(WStringRefTest, FromData) {
-    wchar_t d[] = L"ABC";
+    wchar_t    d[] = L"ABC";
     WStringRef ref(d, 3);
     EXPECT_EQ(ref.length(), 3);
     EXPECT_EQ(ref.at(0), L'A');
 }
 
 TEST(WStringRefTest, Slice) {
-    wchar_t d[] = L"Hello World";
+    wchar_t    d[] = L"Hello World";
     WStringRef ref(d, 11);
     EXPECT_EQ(ref.slice(0, 5).length(), 5);
 }
@@ -80,20 +80,20 @@ TEST(WStringBuilderTest, AppendChar) {
 // ============================================================================
 
 TEST(WStringRefTest, StartsWithAndEndsWith) {
-    WString s(L"Hello World");
+    WString    s(L"Hello World");
     WStringRef ref = s.ref();
     EXPECT_TRUE(ref.starts_with(wref(L"Hello")));
     EXPECT_TRUE(ref.starts_with(wref(L"Hello World")));
     EXPECT_FALSE(ref.starts_with(wref(L"world")));
-    EXPECT_FALSE(ref.starts_with(wref(L"Hello World!")));  // 比自身长
-    EXPECT_TRUE(ref.starts_with(wref(L"")));               // 空前缀恒真
+    EXPECT_FALSE(ref.starts_with(wref(L"Hello World!")));   // 比自身长
+    EXPECT_TRUE(ref.starts_with(wref(L"")));                // 空前缀恒真
     EXPECT_TRUE(ref.ends_with(wref(L"World")));
     EXPECT_FALSE(ref.ends_with(wref(L"Hello")));
     EXPECT_TRUE(ref.ends_with(wref(L"")));
 }
 
 TEST(WStringRefTest, TrimFamily) {
-    wchar_t buf[] = L" \t\r\n Hello World \t ";
+    wchar_t    buf[] = L" \t\r\n Hello World \t ";
     WStringRef ref(buf, 19);
 
     WStringRef both = ref.trim();
@@ -114,18 +114,18 @@ TEST(WStringRefTest, TrimFamily) {
 }
 
 TEST(WStringRefTest, Split) {
-    WString s(L"a,b,,c,");
+    WString                 s(L"a,b,,c,");
     std::vector<WStringRef> parts = s.ref().split(wref(L","));
     ASSERT_EQ(parts.size(), 5u);
     EXPECT_TRUE(parts[0] == wref(L"a"));
     EXPECT_TRUE(parts[1] == wref(L"b"));
-    EXPECT_TRUE(parts[2].is_empty());  // 连续分隔符产生空片段
+    EXPECT_TRUE(parts[2].is_empty());   // 连续分隔符产生空片段
     EXPECT_TRUE(parts[3] == wref(L"c"));
-    EXPECT_TRUE(parts[4].is_empty());  // 结尾分隔符产生空片段
+    EXPECT_TRUE(parts[4].is_empty());   // 结尾分隔符产生空片段
 
-    EXPECT_TRUE(s.ref().split(wref(L"")).size() == 1u);   // 空分隔符返回自身
-    EXPECT_TRUE(WString().ref().split(wref(L",")).empty());  // 空串返回空列表
-    EXPECT_TRUE(s.ref().split(wref(L";")).size() == 1u);  // 无命中返回整串
+    EXPECT_TRUE(s.ref().split(wref(L"")).size() == 1u);       // 空分隔符返回自身
+    EXPECT_TRUE(WString().ref().split(wref(L",")).empty());   // 空串返回空列表
+    EXPECT_TRUE(s.ref().split(wref(L";")).size() == 1u);      // 无命中返回整串
 
     // 自由函数等价
     std::vector<WStringRef> via_free = split(s.ref(), wref(L","));
@@ -192,7 +192,7 @@ TEST(WStringTest, ToLowerAndToUpperAndReplaceAll) {
     EXPECT_TRUE(s.to_lower() == wref(L"mix ed"));
     EXPECT_TRUE(s.to_upper() == wref(L"MIX ED"));
     EXPECT_TRUE(s.replace_all(wref(L" "), wref(L"_")) == wref(L"Mix_Ed"));
-    EXPECT_TRUE(s == wref(L"Mix Ed"));  // 原串不变
+    EXPECT_TRUE(s == wref(L"Mix Ed"));   // 原串不变
 }
 
 TEST(WStringBuilderTest, Clear) {
@@ -202,4 +202,4 @@ TEST(WStringBuilderTest, Clear) {
     EXPECT_TRUE(b.is_empty());
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

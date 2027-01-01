@@ -27,16 +27,14 @@ public:
     /// @brief 解析 XML 文本。
     /// @param input 输入视图（零拷贝，使用期内须有效）。
     /// @return 成功返回持有 DOM 的 XmlDocument；失败返回首个 ParseError。
-    static ca::Result<XmlDocument, ParseError> read(
-        const ca::str::Utf8StringRef& input,
-        const XmlReaderOptions& options = XmlReaderOptions());
+    static ca::Result<XmlDocument, ParseError> read(const ca::str::Utf8StringRef& input,
+                                                    const XmlReaderOptions&       options = XmlReaderOptions());
 
     /// @brief 读取并解析 XML 文件。
     /// @param path 文件路径（UTF-8）。
     /// @return 成功返回 XmlDocument；打开失败或解析失败返回 ParseError。
-    static ca::Result<XmlDocument, ParseError> read_file(
-        const ca::str::Utf8StringRef& path,
-        const XmlReaderOptions& options = XmlReaderOptions());
+    static ca::Result<XmlDocument, ParseError> read_file(const ca::str::Utf8StringRef& path,
+                                                         const XmlReaderOptions&       options = XmlReaderOptions());
 };
 
-}  // namespace ca::xml
+}   // namespace ca::xml

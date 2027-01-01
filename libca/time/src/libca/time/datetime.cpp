@@ -18,7 +18,8 @@ bool is_ascii_digit(char c) {
 // 解析定长十进制字段（调用方已保证每个字符是数字）。
 int digits_to_int(const char* s, int count) {
     int value = 0;
-    for (int i = 0; i < count; ++i) value = value * 10 + (s[i] - '0');
+    for (int i = 0; i < count; ++i)
+        value = value * 10 + (s[i] - '0');
     return value;
 }
 
@@ -28,18 +29,21 @@ bool is_leap_year(int year) {
 
 int days_in_month(int year, int month) {
     static const int kDays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    if (month == 2 && is_leap_year(year)) return 29;
+    if (month == 2 && is_leap_year(year))
+        return 29;
     return kDays[month - 1];
 }
 
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // Date
 // ============================================================================
 
 Date::Date(int year, int month, int day)
-    : year_(year), month_(month), day_(day) {}
+    : year_(year)
+    , month_(month)
+    , day_(day) {}
 
 ca::core::Result<Date, std::string> Date::from_string(const std::string& date) {
     // 严格校验 "YYYY-MM-DD"：恰好 10 字符（不接受尾部脏字符），字段形状
@@ -47,11 +51,10 @@ ca::core::Result<Date, std::string> Date::from_string(const std::string& date) {
     if (date.length() != 10) {
         return ca::core::Err(std::string("Date: invalid format, expected YYYY-MM-DD"));
     }
-    const char* s = date.c_str();
-    const bool shape_ok = is_ascii_digit(s[0]) && is_ascii_digit(s[1]) &&
-                          is_ascii_digit(s[2]) && is_ascii_digit(s[3]) && s[4] == '-' &&
-                          is_ascii_digit(s[5]) && is_ascii_digit(s[6]) && s[7] == '-' &&
-                          is_ascii_digit(s[8]) && is_ascii_digit(s[9]);
+    const char* s        = date.c_str();
+    const bool  shape_ok = is_ascii_digit(s[0]) && is_ascii_digit(s[1]) && is_ascii_digit(s[2]) &&
+                          is_ascii_digit(s[3]) && s[4] == '-' && is_ascii_digit(s[5]) && is_ascii_digit(s[6]) &&
+                          s[7] == '-' && is_ascii_digit(s[8]) && is_ascii_digit(s[9]);
     if (!shape_ok) {
         return ca::core::Err(std::string("Date: invalid format, expected YYYY-MM-DD"));
     }
@@ -78,17 +81,18 @@ std::string Date::to_string() const {
 // ============================================================================
 
 Time::Time(int hour, int minute, int second)
-    : hour_(hour), minute_(minute), second_(second) {}
+    : hour_(hour)
+    , minute_(minute)
+    , second_(second) {}
 
 ca::core::Result<Time, std::string> Time::from_string(const std::string& time) {
     // 严格校验 "HH:MM:SS"：恰好 8 字符 + 字段范围（时 0-23、分/秒 0-59）。
     if (time.length() != 8) {
         return ca::core::Err(std::string("Time: invalid format, expected HH:MM:SS"));
     }
-    const char* s = time.c_str();
-    const bool shape_ok = is_ascii_digit(s[0]) && is_ascii_digit(s[1]) && s[2] == ':' &&
-                          is_ascii_digit(s[3]) && is_ascii_digit(s[4]) && s[5] == ':' &&
-                          is_ascii_digit(s[6]) && is_ascii_digit(s[7]);
+    const char* s        = time.c_str();
+    const bool  shape_ok = is_ascii_digit(s[0]) && is_ascii_digit(s[1]) && s[2] == ':' && is_ascii_digit(s[3]) &&
+                          is_ascii_digit(s[4]) && s[5] == ':' && is_ascii_digit(s[6]) && is_ascii_digit(s[7]);
     if (!shape_ok) {
         return ca::core::Err(std::string("Time: invalid format, expected HH:MM:SS"));
     }
@@ -118,7 +122,7 @@ std::tuple<Date, Time> DateTime::now() {
     std::time_t t = std::time(nullptr);
     // std::localtime 返回共享静态存储（非线程安全）且可能返回 nullptr，
     // 改用平台的可重入版本写入栈上 tm；极端失败时兜底返回 epoch。
-    struct tm now {};
+    struct tm now{};
 #if defined(_WIN32)
     const bool ok = localtime_s(&now, &t) == 0;
 #else
@@ -127,10 +131,8 @@ std::tuple<Date, Time> DateTime::now() {
     if (!ok) {
         return std::make_tuple(Date(1970, 1, 1), Time(0, 0, 0));
     }
-    return std::make_tuple(
-        Date(now.tm_year + 1900, now.tm_mon + 1, now.tm_mday),
-        Time(now.tm_hour, now.tm_min, now.tm_sec)
-    );
+    return std::make_tuple(Date(now.tm_year + 1900, now.tm_mon + 1, now.tm_mday),
+                           Time(now.tm_hour, now.tm_min, now.tm_sec));
 }
 
-} // namespace ca::time
+}   // namespace ca::time

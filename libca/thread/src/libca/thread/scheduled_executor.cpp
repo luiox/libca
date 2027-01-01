@@ -96,8 +96,8 @@ void worker_loop(const std::shared_ptr<details::ScheduleState>& state) {
                 const auto now      = Clock::now();
                 if (deadline > now) {
                     // 限制单次等待，避免条件变量后端把极远时间点转换为平台时长时溢出。
-                    const auto distance     = static_cast<std::uint64_t>(deadline.time_since_epoch().count()) -
-                                              static_cast<std::uint64_t>(now.time_since_epoch().count());
+                    const auto distance = static_cast<std::uint64_t>(deadline.time_since_epoch().count()) -
+                                          static_cast<std::uint64_t>(now.time_since_epoch().count());
                     const auto maximum_wait = std::chrono::duration_cast<Clock::duration>(std::chrono::hours(24));
                     const auto wait =
                         Clock::duration(std::min(distance, static_cast<std::uint64_t>(maximum_wait.count())));

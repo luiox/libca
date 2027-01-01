@@ -85,9 +85,9 @@ Result<std::unique_ptr<ZipEntry>, ZipErrorInfo> ZipInputStream::get_next_entry()
     size_t& pos  = impl_->cursor;
 
     if (pos + 30 > data.size())
-        return Ok(std::unique_ptr<ZipEntry> {});
+        return Ok(std::unique_ptr<ZipEntry>{});
     if (read_u32(&data[pos]) != kLocSig)
-        return Ok(std::unique_ptr<ZipEntry> {});
+        return Ok(std::unique_ptr<ZipEntry>{});
 
     const ca::u16 flags            = read_u16(&data[pos + 6]);
     impl_->entry_method            = read_u16(&data[pos + 8]);
@@ -98,7 +98,7 @@ Result<std::unique_ptr<ZipEntry>, ZipErrorInfo> ZipInputStream::get_next_entry()
     const ca::u16 extraLen         = read_u16(&data[pos + 28]);
 
     if (pos + 30 + nameLen + extraLen > data.size())
-        return Ok(std::unique_ptr<ZipEntry> {});
+        return Ok(std::unique_ptr<ZipEntry>{});
 
     impl_->entry_name.assign(reinterpret_cast<const char*>(&data[pos + 30]), nameLen);
     pos += 30 + nameLen + extraLen;

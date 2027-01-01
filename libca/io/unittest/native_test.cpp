@@ -20,14 +20,12 @@
 namespace ca::io::test {
 namespace {
 
-struct RawPipe
-{
+struct RawPipe {
     RawHandle reader{-1};
     RawHandle writer{-1};
 };
 
-RawPipe create_raw_pipe()
-{
+RawPipe create_raw_pipe() {
 #if defined(_WIN32)
     HANDLE reader = nullptr;
     HANDLE writer = nullptr;
@@ -42,8 +40,7 @@ RawPipe create_raw_pipe()
 #endif
 }
 
-bool raw_handle_is_open(RawHandle handle)
-{
+bool raw_handle_is_open(RawHandle handle) {
 #if defined(_WIN32)
     DWORD flags = 0;
     return GetHandleInformation(reinterpret_cast<HANDLE>(handle), &flags) != 0;
@@ -53,8 +50,7 @@ bool raw_handle_is_open(RawHandle handle)
 #endif
 }
 
-void close_raw_handle(RawHandle handle)
-{
+void close_raw_handle(RawHandle handle) {
 #if defined(_WIN32)
     if (handle != -1)
         CloseHandle(reinterpret_cast<HANDLE>(handle));
@@ -64,8 +60,7 @@ void close_raw_handle(RawHandle handle)
 #endif
 }
 
-RawHandle create_temporary_file()
-{
+RawHandle create_temporary_file() {
 #if defined(_WIN32)
     wchar_t directory[MAX_PATH]{};
     wchar_t path[MAX_PATH]{};
@@ -92,16 +87,14 @@ RawHandle create_temporary_file()
 #endif
 }
 
-OwnedHandle adopt_or_fail(RawHandle handle)
-{
+OwnedHandle adopt_or_fail(RawHandle handle) {
     auto adopted = OwnedHandle::adopt(handle);
     if (adopted.is_err())
         throw std::runtime_error(adopted.unwrap_err().to_string());
     return std::move(adopted).unwrap();
 }
 
-TEST(OwnedHandleTest, RejectsInvalidHandle)
-{
+TEST(OwnedHandleTest, RejectsInvalidHandle) {
     auto invalid = OwnedHandle::adopt(-1);
 
     ASSERT_TRUE(invalid.is_err());
@@ -109,8 +102,7 @@ TEST(OwnedHandleTest, RejectsInvalidHandle)
 }
 
 #if !defined(_WIN32)
-TEST(OwnedHandleTest, PosixFileDescriptorZeroIsValid)
-{
+TEST(OwnedHandleTest, PosixFileDescriptorZeroIsValid) {
     auto adopted = OwnedHandle::adopt(0);
 
     ASSERT_TRUE(adopted.is_ok()) << adopted.unwrap_err().to_string();
@@ -119,8 +111,7 @@ TEST(OwnedHandleTest, PosixFileDescriptorZeroIsValid)
 }
 #endif
 
-TEST(OwnedHandleTest, MoveReleaseAndCloseTransferOwnership)
-{
+TEST(OwnedHandleTest, MoveReleaseAndCloseTransferOwnership) {
     auto raw = create_raw_pipe();
     ASSERT_NE(raw.reader, -1);
     auto            source = adopt_or_fail(raw.reader);
@@ -140,8 +131,7 @@ TEST(OwnedHandleTest, MoveReleaseAndCloseTransferOwnership)
     close_raw_handle(raw.writer);
 }
 
-TEST(OwnedHandleTest, DuplicateHasIndependentLifetime)
-{
+TEST(OwnedHandleTest, DuplicateHasIndependentLifetime) {
     auto raw = create_raw_pipe();
     ASSERT_NE(raw.reader, -1);
     auto original          = adopt_or_fail(raw.reader);
@@ -157,8 +147,7 @@ TEST(OwnedHandleTest, DuplicateHasIndependentLifetime)
     close_raw_handle(raw.writer);
 }
 
-TEST(OwnedHandleTest, DestructorClosesOwnedResource)
-{
+TEST(OwnedHandleTest, DestructorClosesOwnedResource) {
     auto raw = create_raw_pipe();
     ASSERT_NE(raw.reader, -1);
     const RawHandle saved = raw.reader;
@@ -170,8 +159,7 @@ TEST(OwnedHandleTest, DestructorClosesOwnedResource)
     close_raw_handle(raw.writer);
 }
 
-TEST(NativeStreamTest, AnonymousPipeTransfersDataAndReportsEof)
-{
+TEST(NativeStreamTest, AnonymousPipeTransfersDataAndReportsEof) {
     auto raw = create_raw_pipe();
     ASSERT_NE(raw.reader, -1);
     NativeStream      reader(adopt_or_fail(raw.reader));
@@ -186,8 +174,7 @@ TEST(NativeStreamTest, AnonymousPipeTransfersDataAndReportsEof)
     EXPECT_EQ(reader.read(buffer.data(), buffer.size()).unwrap(), 0U);
 }
 
-TEST(NativeStreamTest, PipeSeekIsUnsupported)
-{
+TEST(NativeStreamTest, PipeSeekIsUnsupported) {
     auto raw = create_raw_pipe();
     ASSERT_NE(raw.reader, -1);
     NativeStream reader(adopt_or_fail(raw.reader));
@@ -199,8 +186,7 @@ TEST(NativeStreamTest, PipeSeekIsUnsupported)
     EXPECT_EQ(result.unwrap_err().kind(), IoErrorKind::Unsupported);
 }
 
-TEST(NativeStreamTest, TemporaryFileSupportsReadWriteAndSeek)
-{
+TEST(NativeStreamTest, TemporaryFileSupportsReadWriteAndSeek) {
     const RawHandle raw = create_temporary_file();
     ASSERT_NE(raw, -1);
     NativeStream      file(adopt_or_fail(raw));
@@ -216,8 +202,7 @@ TEST(NativeStreamTest, TemporaryFileSupportsReadWriteAndSeek)
     EXPECT_EQ(file.stream_position().unwrap(), 0U);
 }
 
-TEST(NativeStreamTest, IntoHandleEmptiesStream)
-{
+TEST(NativeStreamTest, IntoHandleEmptiesStream) {
     auto raw = create_raw_pipe();
     ASSERT_NE(raw.reader, -1);
     NativeStream stream(adopt_or_fail(raw.reader));

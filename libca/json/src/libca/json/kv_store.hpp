@@ -125,15 +125,15 @@ private:
 
     /// 共享状态：std::mutex 不可移动，包一层让 KvStore 本体可移动。
     struct State {
-        std::mutex mutex;
-        std::map<std::string, KvValue> values;  ///< 按 key 字节序，序列化顺序确定
+        std::mutex                     mutex;
+        std::map<std::string, KvValue> values;   ///< 按 key 字节序，序列化顺序确定
     };
 
     /// 按 key 查值；未找到或类型不符返回 nullptr。调用方须已持锁。
     const KvValue* find_locked(const std::string& key) const;
 
-    std::string path_;                ///< 保存目标路径（构造后不可变）
-    std::unique_ptr<State> state_;    ///< 互斥锁 + 键值表；经指针间接持有以支持移动
+    std::string            path_;    ///< 保存目标路径（构造后不可变）
+    std::unique_ptr<State> state_;   ///< 互斥锁 + 键值表；经指针间接持有以支持移动
 };
 
-}  // namespace ca::json
+}   // namespace ca::json

@@ -9,14 +9,10 @@ using namespace ca::csv;
 TEST(CsvWriterTest, WritesEscapedCsvText) {
     CsvDocument document;
     document.set_header({"id", "note"});
-    document.add_row(CsvRow({document.intern_field(
-                            reinterpret_cast<const ca::u8*>("1"), 1),
-                        document.intern_field(
-                            reinterpret_cast<const ca::u8*>("hello, \"csv\""), 12)}));
-    document.add_row(CsvRow({document.intern_field(
-                            reinterpret_cast<const ca::u8*>("2"), 1),
-                        document.intern_field(
-                            reinterpret_cast<const ca::u8*>("line1\nline2"), 11)}));
+    document.add_row(CsvRow({document.intern_field(reinterpret_cast<const ca::u8*>("1"), 1),
+                             document.intern_field(reinterpret_cast<const ca::u8*>("hello, \"csv\""), 12)}));
+    document.add_row(CsvRow({document.intern_field(reinterpret_cast<const ca::u8*>("2"), 1),
+                             document.intern_field(reinterpret_cast<const ca::u8*>("line1\nline2"), 11)}));
 
     CsvWriterOptions options;
     options.line_ending = "\r\n";
@@ -50,8 +46,8 @@ TEST(CsvWriterTest, AlwaysQuoteUsesConfiguredQuoteForPlainAndEmptyFields) {
         document.intern_field(reinterpret_cast<const ca::u8*>("it's"), 4),
         document.intern_field(reinterpret_cast<const ca::u8*>(""), 0),
     }));
-    auto options = CsvWriterOptions::delimited(';');
-    options.quote = '\'';
+    auto options         = CsvWriterOptions::delimited(';');
+    options.quote        = '\'';
     options.always_quote = true;
 
     auto result = CsvWriter::write(document, options);

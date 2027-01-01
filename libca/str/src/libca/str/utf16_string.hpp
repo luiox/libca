@@ -20,13 +20,15 @@ struct Char16 {
     /// @brief 原始 UTF-16 code unit。
     ca::u16 value;
 
-    constexpr Char16() noexcept : value(0) {}
+    constexpr Char16() noexcept
+        : value(0) {}
 
     /// @brief 用原始 UTF-16 code unit 构造。
-    constexpr explicit Char16(ca::u16 unit) noexcept : value(unit) {}
+    constexpr explicit Char16(ca::u16 unit) noexcept
+        : value(unit) {}
 
     /// @brief 返回原始 UTF-16 code unit。
-    constexpr ca::u16 unit() const noexcept { return value; }
+    constexpr ca::u16  unit() const noexcept { return value; }
     constexpr explicit operator ca::u16() const noexcept { return value; }
 
     /// @brief 判断是否位于 UTF-16 surrogate 区间。
@@ -63,9 +65,12 @@ public:
     /// @brief 查找失败时返回的哨兵值。
     static constexpr ca::usize npos = ca::usize(-1);
 
-    constexpr Utf16StringRef() noexcept : data_(nullptr), length_(0) {}
+    constexpr Utf16StringRef() noexcept
+        : data_(nullptr)
+        , length_(0) {}
     constexpr Utf16StringRef(const Char16* data, ca::usize length) noexcept
-        : data_(data), length_(length) {}
+        : data_(data)
+        , length_(length) {}
     Utf16StringRef(const Utf16String& str) noexcept;
 
     /// @brief 从原始 u16 数组创建非拥有视图。
@@ -75,10 +80,10 @@ public:
     static Utf16StringRef from_std_u16string(const std::u16string& str) noexcept;
 
     /// @brief 返回 UTF-16 code unit 数量。
-    constexpr ca::usize length() const noexcept { return length_; }
-    constexpr ca::usize size() const noexcept { return length_; }
-    constexpr bool is_empty() const noexcept { return length_ == 0; }
-    constexpr bool empty() const noexcept { return length_ == 0; }
+    constexpr ca::usize     length() const noexcept { return length_; }
+    constexpr ca::usize     size() const noexcept { return length_; }
+    constexpr bool          is_empty() const noexcept { return length_ == 0; }
+    constexpr bool          empty() const noexcept { return length_ == 0; }
     constexpr const Char16* data() const noexcept { return data_; }
     /// @brief 返回原始 code unit 指针。
     const ca::u16* raw_data() const noexcept;
@@ -147,7 +152,7 @@ public:
 
 private:
     const Char16* data_;
-    ca::usize length_;
+    ca::usize     length_;
 };
 
 /// @brief 拥有所有权、不可变的 UTF-16 字符串。
@@ -161,7 +166,7 @@ public:
     Utf16String(const ca::u16* data, ca::usize length);
     explicit Utf16String(const std::u16string& str);
 
-    Utf16String(const Utf16String&) = delete;
+    Utf16String(const Utf16String&)            = delete;
     Utf16String& operator=(const Utf16String&) = delete;
 
     Utf16String(Utf16String&& other) noexcept;
@@ -190,42 +195,48 @@ public:
     static Utf16String value_of(const Utf8StringRef& utf8);
     static Utf16String value_of(const Utf16StringRef& value);
 
-    ca::usize length() const noexcept { return length_; }
-    ca::usize size() const noexcept { return length_; }
-    bool is_empty() const noexcept { return length_ == 0; }
-    bool empty() const noexcept { return length_ == 0; }
-    const Char16* data() const noexcept { return data_; }
+    ca::usize      length() const noexcept { return length_; }
+    ca::usize      size() const noexcept { return length_; }
+    bool           is_empty() const noexcept { return length_ == 0; }
+    bool           empty() const noexcept { return length_ == 0; }
+    const Char16*  data() const noexcept { return data_; }
     const ca::u16* raw_data() const noexcept;
 
-    Char16 char_at(ca::usize index) const noexcept { return ref().char_at(index); }
+    Char16  char_at(ca::usize index) const noexcept { return ref().char_at(index); }
     ca::u32 code_point_at(ca::usize index) const noexcept { return ref().code_point_at(index); }
 
     Utf16StringRef ref() const noexcept { return Utf16StringRef(data_, length_); }
     Utf16StringRef slice(ca::usize begin, ca::usize end) const noexcept { return ref().slice(begin, end); }
-    Utf16String substring(ca::usize begin, ca::usize end) const { return ref().substring(begin, end); }
+    Utf16String    substring(ca::usize begin, ca::usize end) const { return ref().substring(begin, end); }
 
     ca::usize index_of(Char16 ch) const noexcept { return ref().index_of(ch); }
     ca::usize index_of(Char16 ch, ca::usize from) const noexcept { return ref().index_of(ch, from); }
     ca::usize index_of(const Utf16StringRef& needle) const noexcept { return ref().index_of(needle); }
-    ca::usize index_of(const Utf16StringRef& needle, ca::usize from) const noexcept { return ref().index_of(needle, from); }
+    ca::usize index_of(const Utf16StringRef& needle, ca::usize from) const noexcept {
+        return ref().index_of(needle, from);
+    }
     ca::usize last_index_of(Char16 ch) const noexcept { return ref().last_index_of(ch); }
     ca::usize last_index_of(Char16 ch, ca::usize from) const noexcept { return ref().last_index_of(ch, from); }
     ca::usize last_index_of(const Utf16StringRef& needle) const noexcept { return ref().last_index_of(needle); }
-    ca::usize last_index_of(const Utf16StringRef& needle, ca::usize from) const noexcept { return ref().last_index_of(needle, from); }
+    ca::usize last_index_of(const Utf16StringRef& needle, ca::usize from) const noexcept {
+        return ref().last_index_of(needle, from);
+    }
     bool starts_with(const Utf16StringRef& prefix) const noexcept { return ref().starts_with(prefix); }
-    bool starts_with(const Utf16StringRef& prefix, ca::usize offset) const noexcept { return ref().starts_with(prefix, offset); }
+    bool starts_with(const Utf16StringRef& prefix, ca::usize offset) const noexcept {
+        return ref().starts_with(prefix, offset);
+    }
     bool ends_with(const Utf16StringRef& suffix) const noexcept { return ref().ends_with(suffix); }
     bool contains(const Utf16StringRef& needle) const noexcept { return ref().contains(needle); }
 
-    int compare(const Utf16StringRef& other) const noexcept { return ref().compare(other); }
-    int compare_to(const Utf16StringRef& other) const noexcept { return compare(other); }
-    bool equals(const Utf16StringRef& other) const noexcept { return ref().equals(other); }
+    int     compare(const Utf16StringRef& other) const noexcept { return ref().compare(other); }
+    int     compare_to(const Utf16StringRef& other) const noexcept { return compare(other); }
+    bool    equals(const Utf16StringRef& other) const noexcept { return ref().equals(other); }
     ca::i32 hash_code() const noexcept { return ref().hash_code(); }
 
-    Utf16String concat(const Utf16StringRef& other) const { return ref().concat(other); }
-    Utf16String to_string() const { return clone(); }
+    Utf16String    concat(const Utf16StringRef& other) const { return ref().concat(other); }
+    Utf16String    to_string() const { return clone(); }
     std::u16string to_std_u16_string() const { return ref().to_std_u16_string(); }
-    Utf8String to_utf8_string() const { return ref().to_utf8_string(); }
+    Utf8String     to_utf8_string() const { return ref().to_utf8_string(); }
 
     bool operator==(const Utf16StringRef& other) const noexcept { return equals(other); }
     bool operator!=(const Utf16StringRef& other) const noexcept { return !equals(other); }
@@ -233,7 +244,7 @@ public:
     bool operator!=(const Utf16String& other) const noexcept { return !equals(other.ref()); }
 
 private:
-    Char16* data_;
+    Char16*   data_;
     ca::usize length_;
 };
 
@@ -302,7 +313,7 @@ public:
     /// @brief 返回当前 UTF-16 code unit 数量。
     ca::usize length() const noexcept { return static_cast<ca::usize>(buffer_.size()); }
     ca::usize capacity() const noexcept { return static_cast<ca::usize>(buffer_.capacity()); }
-    bool is_empty() const noexcept { return buffer_.empty(); }
+    bool      is_empty() const noexcept { return buffer_.empty(); }
     /// @brief 清空 builder 内容。
     void clear() noexcept { buffer_.clear(); }
 
@@ -327,23 +338,23 @@ std::ostream& operator<<(std::ostream& os, Char16 ch);
 std::ostream& operator<<(std::ostream& os, const Utf16StringRef& str);
 std::ostream& operator<<(std::ostream& os, const Utf16String& str);
 
-}  // namespace ca::str
+}   // namespace ca::str
 
 namespace std {
 
-template <>
+template<>
 struct hash<ca::str::Char16> {
     size_t operator()(ca::str::Char16 ch) const noexcept;
 };
 
-template <>
+template<>
 struct hash<ca::str::Utf16StringRef> {
     size_t operator()(const ca::str::Utf16StringRef& str) const noexcept;
 };
 
-template <>
+template<>
 struct hash<ca::str::Utf16String> {
     size_t operator()(const ca::str::Utf16String& str) const noexcept;
 };
 
-}  // namespace std
+}   // namespace std

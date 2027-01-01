@@ -10,16 +10,14 @@
 namespace ca::sync::test {
 namespace {
 
-TEST(OnceCellTest, UninitializedReportsEmpty)
-{
+TEST(OnceCellTest, UninitializedReportsEmpty) {
     OnceCell<int> cell;
 
     EXPECT_FALSE(cell.is_initialized());
     EXPECT_EQ(cell.get(), nullptr);
 }
 
-TEST(OnceCellTest, GetOrInitRunsFactoryOnce)
-{
+TEST(OnceCellTest, GetOrInitRunsFactoryOnce) {
     OnceCell<int> cell;
     int           factory_calls = 0;
 
@@ -39,8 +37,7 @@ TEST(OnceCellTest, GetOrInitRunsFactoryOnce)
     EXPECT_EQ(&first, &second);
 }
 
-TEST(OnceCellTest, TakeResetsToUninitialized)
-{
+TEST(OnceCellTest, TakeResetsToUninitialized) {
     OnceCell<int> cell;
     cell.get_or_init([] { return 7; });
 
@@ -51,8 +48,7 @@ TEST(OnceCellTest, TakeResetsToUninitialized)
     EXPECT_EQ(cell.take(), std::nullopt);
 }
 
-TEST(OnceCellTest, HoldsMovableOnlyType)
-{
+TEST(OnceCellTest, HoldsMovableOnlyType) {
     OnceCell<std::unique_ptr<int>> cell;
 
     auto& value = cell.get_or_init([] { return std::make_unique<int>(5); });
@@ -61,9 +57,8 @@ TEST(OnceCellTest, HoldsMovableOnlyType)
     EXPECT_TRUE(cell.is_initialized());
 }
 
-TEST(OnceLockTest, ConcurrentGetOrInitRunsFactoryOnce)
-{
-    OnceLock<int>  lock;
+TEST(OnceLockTest, ConcurrentGetOrInitRunsFactoryOnce) {
+    OnceLock<int>    lock;
     std::atomic<int> factory_calls{0};
     constexpr int    thread_count = 8;
 
@@ -89,16 +84,14 @@ TEST(OnceLockTest, ConcurrentGetOrInitRunsFactoryOnce)
     EXPECT_EQ(*lock.get(), 123);
 }
 
-TEST(OnceLockTest, GetBeforeInitReturnsNull)
-{
+TEST(OnceLockTest, GetBeforeInitReturnsNull) {
     OnceLock<int> lock;
 
     EXPECT_FALSE(lock.is_initialized());
     EXPECT_EQ(lock.get(), nullptr);
 }
 
-TEST(OnceLockTest, HoldsGlobalSingleton)
-{
+TEST(OnceLockTest, HoldsGlobalSingleton) {
     // 模拟 issue 描述的全局单例用法：规避 static initialization order fiasco。
     static OnceLock<std::string> g_logger;
 
@@ -110,5 +103,5 @@ TEST(OnceLockTest, HoldsGlobalSingleton)
     EXPECT_EQ(&logger, &again);
 }
 
-}  // namespace
-}  // namespace ca::sync::test
+}   // namespace
+}   // namespace ca::sync::test

@@ -10,29 +10,30 @@ using namespace ca;
 using namespace ca::core;
 
 namespace {
-    constexpr char kBase32Chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+constexpr char kBase32Chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-    constexpr char kBase32Pad = '=';
+constexpr char kBase32Pad = '=';
 
-    // 256 项反查表：字符 → 5bit 值，非法字符为 -1。编译期生成，解码 O(1) 查找。
-    struct Base32ReverseTable {
-        i8 map[256];
-        constexpr Base32ReverseTable() : map{} {
-            for (i32 i = 0; i < 256; ++i) map[i] = -1;
-            for (i32 i = 0; i < 32; ++i) map[static_cast<u8>(kBase32Chars[i])] = static_cast<i8>(i);
-        }
-    };
-    constexpr Base32ReverseTable kReverse{};
-
-    inline i32 base32_char_index(char c)
-    {
-        return kReverse.map[static_cast<u8>(c)];
+// 256 项反查表：字符 → 5bit 值，非法字符为 -1。编译期生成，解码 O(1) 查找。
+struct Base32ReverseTable {
+    i8 map[256];
+    constexpr Base32ReverseTable()
+        : map{} {
+        for (i32 i = 0; i < 256; ++i)
+            map[i] = -1;
+        for (i32 i = 0; i < 32; ++i)
+            map[static_cast<u8>(kBase32Chars[i])] = static_cast<i8>(i);
     }
-}
+};
+constexpr Base32ReverseTable kReverse{};
 
-std::string base32_encode(ByteSlice data, bool padding)
-{
-    const u8* src = data.data();
+inline i32 base32_char_index(char c) {
+    return kReverse.map[static_cast<u8>(c)];
+}
+}   // namespace
+
+std::string base32_encode(ByteSlice data, bool padding) {
+    const u8*   src = data.data();
     const usize len = data.size();
     std::string ret;
     ret.reserve((len * 8 + 7) / 5 + 8);
@@ -40,10 +41,8 @@ std::string base32_encode(ByteSlice data, bool padding)
     usize i = 0;
     // 整组：5 字节 → 8 字符
     for (; i + 5 <= len; i += 5) {
-        const u64 acc = (static_cast<u64>(src[i]) << 32) |
-                        (static_cast<u64>(src[i + 1]) << 24) |
-                        (static_cast<u64>(src[i + 2]) << 16) |
-                        (static_cast<u64>(src[i + 3]) << 8) |
+        const u64 acc = (static_cast<u64>(src[i]) << 32) | (static_cast<u64>(src[i + 1]) << 24) |
+                        (static_cast<u64>(src[i + 2]) << 16) | (static_cast<u64>(src[i + 3]) << 8) |
                         static_cast<u64>(src[i + 4]);
         for (i32 j = 7; j >= 0; --j)
             ret += kBase32Chars[(acc >> (5 * j)) & 0x1F];
@@ -67,8 +66,7 @@ std::string base32_encode(ByteSlice data, bool padding)
     return ret;
 }
 
-Result<Bytes, CryptoError> base32_decode(const std::string& src)
-{
+Result<Bytes, CryptoError> base32_decode(const std::string& src) {
     const usize len = src.size();
 
     // 定位 padding 起点，data_len 为数据部分长度
@@ -115,8 +113,8 @@ Result<Bytes, CryptoError> base32_decode(const std::string& src)
 
     // 尾组：2/4/5/7 字符 → 1/2/3/4 字节
     if (i < data_len) {
-        const usize n = data_len - i;
-        u64 acc = 0;
+        const usize n   = data_len - i;
+        u64         acc = 0;
         for (usize j = 0; j < n; ++j) {
             const i32 v = base32_char_index(src[i + j]);
             if (v < 0)
@@ -124,7 +122,7 @@ Result<Bytes, CryptoError> base32_decode(const std::string& src)
             acc = (acc << 5) | static_cast<u64>(v);
         }
         // 尾组末尾不足一个字节的剩余数据位必须为 0（canonical 编码，与 base64 解码一致）
-        const usize total_bits = n * 5;
+        const usize total_bits  = n * 5;
         const usize unused_bits = total_bits % 8;
         if (unused_bits != 0 && (acc & ((static_cast<u64>(1) << unused_bits) - 1)) != 0)
             return Err(CryptoError::INVALID_BASE32);
@@ -138,4 +136,4 @@ Result<Bytes, CryptoError> base32_decode(const std::string& src)
     return Ok(output.freeze());
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

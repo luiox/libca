@@ -2,7 +2,8 @@
 
 #include "libca/core/stacktrace.hpp"
 
-namespace ca::core { namespace test {
+namespace ca::core {
+namespace test {
 
 using namespace testing;
 
@@ -25,4 +26,5 @@ TEST(StacktraceTest, LargeMaxFramesClamped) {
     EXPECT_FALSE(trace.empty());
 }
 
-}} // namespace ca::core::test
+}   // namespace test
+}   // namespace ca::core

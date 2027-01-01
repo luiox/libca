@@ -15,8 +15,7 @@ namespace {
 using namespace std::chrono_literals;
 
 // 验收标准：单生产者单消费者基本收发。
-TEST(ChannelTest, SingleProducerSingleConsumer)
-{
+TEST(ChannelTest, SingleProducerSingleConsumer) {
     auto [tx, rx] = channel<int>();
 
     EXPECT_TRUE(tx.send(1));
@@ -29,10 +28,9 @@ TEST(ChannelTest, SingleProducerSingleConsumer)
 }
 
 // 验收标准：多生产者单消费者（克隆 Sender）。
-TEST(ChannelTest, MultipleProducersOneConsumer)
-{
-    auto [tx, rx] = channel<int>();
-    Sender<int> tx2 = tx;  // 克隆 Sender
+TEST(ChannelTest, MultipleProducersOneConsumer) {
+    auto [tx, rx]   = channel<int>();
+    Sender<int> tx2 = tx;   // 克隆 Sender
     Sender<int> tx3 = tx;
 
     EXPECT_TRUE(tx.send(10));
@@ -48,8 +46,7 @@ TEST(ChannelTest, MultipleProducersOneConsumer)
     EXPECT_THAT(received, ::testing::UnorderedElementsAre(10, 20, 30));
 }
 
-TEST(ChannelTest, TryRecvReturnsNulloptWhenEmpty)
-{
+TEST(ChannelTest, TryRecvReturnsNulloptWhenEmpty) {
     auto [tx, rx] = channel<int>();
 
     EXPECT_EQ(rx.try_recv(), std::nullopt);
@@ -60,8 +57,7 @@ TEST(ChannelTest, TryRecvReturnsNulloptWhenEmpty)
 }
 
 // 验收标准：阻塞 recv 在无数据时等待。
-TEST(ChannelTest, RecvBlocksUntilDataArrives)
-{
+TEST(ChannelTest, RecvBlocksUntilDataArrives) {
     auto [tx, rx] = channel<int>();
 
     auto producer = std::async(std::launch::async, [&]() {
@@ -75,21 +71,17 @@ TEST(ChannelTest, RecvBlocksUntilDataArrives)
     producer.get();
 }
 
-TEST(ChannelTest, RecvTimeoutReturnsNullopt)
-{
+TEST(ChannelTest, RecvTimeoutReturnsNullopt) {
     auto [tx, rx] = channel<int>();
 
     auto value = rx.recv_timeout(10ms);
     EXPECT_FALSE(value.has_value());
 }
 
-TEST(ChannelTest, RecvTimeoutReturnsValue)
-{
+TEST(ChannelTest, RecvTimeoutReturnsValue) {
     auto [tx, rx] = channel<int>();
 
-    auto producer = std::async(std::launch::async, [&]() {
-        tx.send(7);
-    });
+    auto producer = std::async(std::launch::async, [&]() { tx.send(7); });
 
     auto value = rx.recv_timeout(100ms);
     ASSERT_TRUE(value.has_value());
@@ -98,8 +90,7 @@ TEST(ChannelTest, RecvTimeoutReturnsValue)
 }
 
 // 验收标准：Sender 全析构后 Receiver 收到空信号。
-TEST(ChannelTest, AllSendersDroppedReturnsNullopt)
-{
+TEST(ChannelTest, AllSendersDroppedReturnsNullopt) {
     auto [tx, rx] = channel<int>();
     {
         Sender<int> tx2 = tx;
@@ -118,9 +109,8 @@ TEST(ChannelTest, AllSendersDroppedReturnsNullopt)
 // 验收标准(5) 的真析构路径：不调用 close()，让唯一一个 Sender 自然析构
 // （sender_count 归 0 → release() 中的 producers_alive() 为假 → notify 消费者）。
 // 覆盖与上面 close() 路径不同的分支。
-TEST(ChannelTest, LastSenderDtorWithoutCloseSignalsReceiver)
-{
-    Receiver<int> rx = Receiver<int>{};  // 先占位，下面作用域内绑定
+TEST(ChannelTest, LastSenderDtorWithoutCloseSignalsReceiver) {
+    Receiver<int> rx = Receiver<int>{};   // 先占位，下面作用域内绑定
     {
         auto [tx, rx_local] = channel<int>();
         tx.send(42);
@@ -134,19 +124,17 @@ TEST(ChannelTest, LastSenderDtorWithoutCloseSignalsReceiver)
     EXPECT_EQ(rx.recv(), std::nullopt);
 }
 
-TEST(ChannelTest, ExplicitCloseMakesRecvDrainAndReturnNullopt)
-{
+TEST(ChannelTest, ExplicitCloseMakesRecvDrainAndReturnNullopt) {
     auto [tx, rx] = channel<int>();
     tx.send(10);
-    tx.close();  // 显式关闭，Sender 仍在
+    tx.close();   // 显式关闭，Sender 仍在
 
     EXPECT_EQ(rx.recv(), std::optional<int>(10));
-    EXPECT_EQ(rx.recv(), std::nullopt);  // 关闭后排空 -> nullopt
+    EXPECT_EQ(rx.recv(), std::nullopt);   // 关闭后排空 -> nullopt
 }
 
 // 验收标准：有界通道在满时阻塞 send。
-TEST(ChannelTest, BoundedChannelBlocksSendWhenFull)
-{
+TEST(ChannelTest, BoundedChannelBlocksSendWhenFull) {
     auto [tx, rx] = channel<int>(2);
 
     EXPECT_TRUE(tx.send(1));
@@ -157,26 +145,24 @@ TEST(ChannelTest, BoundedChannelBlocksSendWhenFull)
         rx.recv();
     });
 
-    EXPECT_TRUE(tx.send(3));  // 阻塞直到消费者取走 1
+    EXPECT_TRUE(tx.send(3));   // 阻塞直到消费者取走 1
     consumer.get();
 }
 
-TEST(ChannelTest, BoundedChannelSendFailsWhenReceiverDropped)
-{
+TEST(ChannelTest, BoundedChannelSendFailsWhenReceiverDropped) {
     auto [tx, rx] = channel<int>(1);
-    tx.send(1);  // 填满有界队列
+    tx.send(1);   // 填满有界队列
 
     // 销毁 Receiver：有界 send 不应死锁，应立即返回 false。
-    Receiver<int> rx_moved = std::move(rx);  // rx 置空
+    Receiver<int> rx_moved = std::move(rx);   // rx 置空
     // rx_moved 析构 -> receiver_alive=false，唤醒阻塞的生产者。
-    rx_moved = Receiver<int>{};              // 强制销毁接收端状态
+    rx_moved = Receiver<int>{};   // 强制销毁接收端状态
 
     EXPECT_FALSE(tx.send(2));
 }
 
-TEST(ChannelTest, UnboundedChannelAcceptsMany)
-{
-    auto [tx, rx] = channel<int>(0);  // 无界
+TEST(ChannelTest, UnboundedChannelAcceptsMany) {
+    auto [tx, rx] = channel<int>(0);   // 无界
 
     for (int i = 0; i < 1000; ++i)
         ASSERT_TRUE(tx.send(i));
@@ -185,21 +171,18 @@ TEST(ChannelTest, UnboundedChannelAcceptsMany)
         EXPECT_EQ(*rx.recv(), i);
 }
 
-TEST(ChannelTest, EmptySenderSendReturnsFalse)
-{
-    Sender<int> tx;  // 空发送端
+TEST(ChannelTest, EmptySenderSendReturnsFalse) {
+    Sender<int> tx;   // 空发送端
     EXPECT_FALSE(tx.send(1));
 }
 
-TEST(ChannelTest, EmptyReceiverRecvReturnsNullopt)
-{
-    Receiver<int> rx;  // 空接收端
+TEST(ChannelTest, EmptyReceiverRecvReturnsNullopt) {
+    Receiver<int> rx;   // 空接收端
     EXPECT_EQ(rx.recv(), std::nullopt);
 }
 
 // 并发压测：多生产者并发 send，单消费者收齐全。
-TEST(ChannelTest, ConcurrentProducersDeliverAll)
-{
+TEST(ChannelTest, ConcurrentProducersDeliverAll) {
     constexpr int producer_count = 4;
     constexpr int per_producer   = 100;
 
@@ -229,5 +212,5 @@ TEST(ChannelTest, ConcurrentProducersDeliverAll)
     EXPECT_EQ(received, expected);
 }
 
-}  // namespace
-}  // namespace ca::thread::test
+}   // namespace
+}   // namespace ca::thread::test

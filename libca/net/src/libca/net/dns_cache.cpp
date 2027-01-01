@@ -9,25 +9,20 @@ namespace ca::net {
 namespace {
 
 /// @brief 缓存键：与 resolve() 全部影响结果的入参一一对应。
-struct CacheKey
-{
+struct CacheKey {
     std::string   host;
     u16           port{0};
     AddressFamily family{AddressFamily::Unspecified};
     SocketKind    kind{SocketKind::Stream};
 
-    bool operator==(const CacheKey& other) const noexcept
-    {
-        return port == other.port && family == other.family && kind == other.kind &&
-               host == other.host;
+    bool operator==(const CacheKey& other) const noexcept {
+        return port == other.port && family == other.family && kind == other.kind && host == other.host;
     }
 };
 
 /// @brief 缓存键哈希：字符串哈希为种子，整数键逐步混合。
-struct CacheKeyHash
-{
-    usize operator()(const CacheKey& key) const noexcept
-    {
+struct CacheKeyHash {
+    usize operator()(const CacheKey& key) const noexcept {
         usize      seed = std::hash<std::string>()(key.host);
         const auto mix  = [&seed](usize value) {
             constexpr usize golden = static_cast<usize>(0x9e3779b97f4a7c15ULL);
@@ -41,14 +36,12 @@ struct CacheKeyHash
 };
 
 /// @brief 缓存条目：解析结果与过期时刻。
-struct CacheEntry
-{
+struct CacheEntry {
     std::vector<SocketAddress>            addresses;
     std::chrono::steady_clock::time_point expires_at{};
 };
 
-DnsResolveFn default_resolver()
-{
+DnsResolveFn default_resolver() {
     return [](const std::string& host, u16 port, AddressFamily family, SocketKind kind) {
         return DnsResolver::resolve(host, port, family, kind);
     };
@@ -57,22 +50,18 @@ DnsResolveFn default_resolver()
 }   // namespace
 
 /// @brief 缓存全部状态；互斥锁保护 LruCache（其本身不线程安全）与计数器。
-class CachedDnsResolver::Impl
-{
+class CachedDnsResolver::Impl {
 public:
     Impl(DnsResolveFn resolver, DnsTimeSource now, std::chrono::milliseconds ttl, usize capacity)
         : cache_(capacity)
         , resolver_(std::move(resolver))
         , now_(std::move(now))
-        , ttl_(ttl)
-    {}
+        , ttl_(ttl) {}
 
-    io::IoResult<std::vector<SocketAddress>> resolve(const std::string& host, u16 port,
-                                                     AddressFamily family, SocketKind kind)
-    {
+    io::IoResult<std::vector<SocketAddress>> resolve(const std::string& host, u16 port, AddressFamily family,
+                                                     SocketKind kind) {
         if (host.empty())
-            return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::InvalidInput,
-                                                        "DNS host must not be empty"));
+            return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::InvalidInput, "DNS host must not be empty"));
 
         const CacheKey key{host, port, family, kind};
         {
@@ -109,8 +98,7 @@ public:
         return result;
     }
 
-    DnsCacheStats stats() const
-    {
+    DnsCacheStats stats() const {
         std::lock_guard<std::mutex> guard(mutex_);
         DnsCacheStats               snapshot;
         snapshot.hits           = hits_;
@@ -134,34 +122,29 @@ private:
     usize resolver_calls_{0};
 };
 
-std::chrono::steady_clock::time_point default_dns_time_source() noexcept
-{
+std::chrono::steady_clock::time_point default_dns_time_source() noexcept {
     return std::chrono::steady_clock::now();
 }
 
 CachedDnsResolver::CachedDnsResolver() noexcept = default;
 
-io::IoResult<CachedDnsResolver> CachedDnsResolver::create(const CachedDnsResolverOptions& options)
-{
+io::IoResult<CachedDnsResolver> CachedDnsResolver::create(const CachedDnsResolverOptions& options) {
     return create(default_resolver(), options, default_dns_time_source);
 }
 
 io::IoResult<CachedDnsResolver> CachedDnsResolver::create(DnsResolveFn                    resolver,
-                                                          const CachedDnsResolverOptions& options,
-                                                          DnsTimeSource                   now)
-{
+                                                          const CachedDnsResolverOptions& options, DnsTimeSource now) {
     if (options.ttl.count() <= 0 || options.capacity == 0)
-        return ca::core::Err(io::IoError::from_kind(
-            io::IoErrorKind::InvalidInput, "DNS cache ttl and capacity must be greater than zero"));
+        return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::InvalidInput,
+                                                    "DNS cache ttl and capacity must be greater than zero"));
     if (!resolver)
-        return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::InvalidInput,
-                                                    "DNS cache resolver must not be empty"));
+        return ca::core::Err(
+            io::IoError::from_kind(io::IoErrorKind::InvalidInput, "DNS cache resolver must not be empty"));
     if (!now)
-        return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::InvalidInput,
-                                                    "DNS cache time source must not be empty"));
+        return ca::core::Err(
+            io::IoError::from_kind(io::IoErrorKind::InvalidInput, "DNS cache time source must not be empty"));
     CachedDnsResolver created;
-    created.impl_ =
-        std::make_unique<Impl>(std::move(resolver), std::move(now), options.ttl, options.capacity);
+    created.impl_ = std::make_unique<Impl>(std::move(resolver), std::move(now), options.ttl, options.capacity);
     return ca::core::Ok(std::move(created));
 }
 
@@ -171,18 +154,14 @@ CachedDnsResolver& CachedDnsResolver::operator=(CachedDnsResolver&& other) noexc
 
 CachedDnsResolver::~CachedDnsResolver() = default;
 
-io::IoResult<std::vector<SocketAddress>> CachedDnsResolver::resolve(const std::string& host,
-                                                                    u16 port, AddressFamily family,
-                                                                    SocketKind kind)
-{
+io::IoResult<std::vector<SocketAddress>> CachedDnsResolver::resolve(const std::string& host, u16 port,
+                                                                    AddressFamily family, SocketKind kind) {
     if (impl_ == nullptr)
-        return ca::core::Err(
-            io::IoError::from_kind(io::IoErrorKind::InvalidInput, "DNS cache is not initialized"));
+        return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::InvalidInput, "DNS cache is not initialized"));
     return impl_->resolve(host, port, family, kind);
 }
 
-DnsCacheStats CachedDnsResolver::stats() const
-{
+DnsCacheStats CachedDnsResolver::stats() const {
     if (impl_ == nullptr)
         return DnsCacheStats{};
     return impl_->stats();

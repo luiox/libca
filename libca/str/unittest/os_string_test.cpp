@@ -10,8 +10,7 @@ namespace ca::str::test {
 namespace {
 
 // ASCII 在所有平台都应正确往返。
-TEST(OsStringTest, AsciiRoundtrip)
-{
+TEST(OsStringTest, AsciiRoundtrip) {
     OsString os = OsString::from_utf8("hello world");
     EXPECT_FALSE(os.is_empty());
 
@@ -19,8 +18,7 @@ TEST(OsStringTest, AsciiRoundtrip)
     EXPECT_EQ(static_cast<std::string_view>(back), "hello world");
 }
 
-TEST(OsStringTest, EmptyString)
-{
+TEST(OsStringTest, EmptyString) {
     OsString os;
     EXPECT_TRUE(os.is_empty());
 
@@ -32,11 +30,10 @@ TEST(OsStringTest, EmptyString)
 #if defined(_WIN32)
 
 // 验收标准：Windows 上 OsString ↔ std::wstring 零拷贝互转。
-TEST(OsStringTest, WideStringZeroCopyInterop)
-{
-    std::wstring original = L"path/to/file";
-    const wchar_t* src_ptr = original.data();
-    OsString     os       = OsString::from_wstring(std::move(original));
+TEST(OsStringTest, WideStringZeroCopyInterop) {
+    std::wstring   original = L"path/to/file";
+    const wchar_t* src_ptr  = original.data();
+    OsString       os       = OsString::from_wstring(std::move(original));
 
     // as_wide 返回的视图应与原数据一致，且指针稳定（move 而非 copy）。
     std::wstring_view view = os.as_wide();
@@ -50,9 +47,8 @@ TEST(OsStringTest, WideStringZeroCopyInterop)
 }
 
 // 验收标准：Windows 上含中文往返无损。
-TEST(OsStringTest, ChineseRoundtripViaUtf16)
-{
-    const char*    utf8_in = "你好世界";  // NOLINT: 故意使用 UTF-8 字面量
+TEST(OsStringTest, ChineseRoundtripViaUtf16) {
+    const char*    utf8_in  = "你好世界";   // NOLINT: 故意使用 UTF-8 字面量
     std::u16string expected = u"你好世界";
 
     OsString os = OsString::from_utf8(utf8_in);
@@ -66,16 +62,13 @@ TEST(OsStringTest, ChineseRoundtripViaUtf16)
     EXPECT_EQ(static_cast<std::string_view>(back), std::string_view(utf8_in));
 }
 
-TEST(OsStringTest, FromUtf8StrictThrowsOnInvalid)
-{
-    EXPECT_THROW({ OsString::from_utf8(std::string_view("\xff\xfe", 2)); },
-                 std::runtime_error);
+TEST(OsStringTest, FromUtf8StrictThrowsOnInvalid) {
+    EXPECT_THROW({ OsString::from_utf8(std::string_view("\xff\xfe", 2)); }, std::runtime_error);
 }
 
 // to_utf8_lossy 对非法 UTF-16（未配对代理）应替换为 U+FFFD，绝不抛异常
 // （修复前该路径抛 runtime_error，与 "lossy" 语义矛盾）。
-TEST(OsStringTest, ToUtf8LossyReplacesUnpairedSurrogate)
-{
+TEST(OsStringTest, ToUtf8LossyReplacesUnpairedSurrogate) {
     const std::wstring invalid{static_cast<wchar_t>(0xD800)};
     OsString           os = OsString::from_wstring(std::wstring(invalid));
 
@@ -85,12 +78,11 @@ TEST(OsStringTest, ToUtf8LossyReplacesUnpairedSurrogate)
     });
 }
 
-#else  // POSIX
+#else   // POSIX
 
 // 验收标准：POSIX 上 OsString ↔ Utf8String 零拷贝互转。
-TEST(OsStringTest, Utf8ZeroCopyInterop)
-{
-    Utf8String original = Utf8String::from_cstr("hello");
+TEST(OsStringTest, Utf8ZeroCopyInterop) {
+    Utf8String original   = Utf8String::from_cstr("hello");
     const u8*  ptr_before = original.data();
 
     OsString os = OsString::from_utf8_string(std::move(original));
@@ -105,9 +97,8 @@ TEST(OsStringTest, Utf8ZeroCopyInterop)
     EXPECT_EQ(static_cast<std::string_view>(taken), "hello");
 }
 
-TEST(OsStringTest, ChineseRoundtripNativeUtf8)
-{
-    const char* utf8_in = "你好世界";  // NOLINT
+TEST(OsStringTest, ChineseRoundtripNativeUtf8) {
+    const char* utf8_in = "你好世界";   // NOLINT
     OsString    os      = OsString::from_utf8(utf8_in);
 
     // POSIX 下 as_utf8 直接返回内部 UTF-8，无转换开销。
@@ -117,25 +108,22 @@ TEST(OsStringTest, ChineseRoundtripNativeUtf8)
 #endif
 
 // from_utf8_lossy 在所有平台都应把非法字节替换为 U+FFFD，合法部分原样保留。
-TEST(OsStringTest, FromUtf8LossyReplacesInvalid)
-{
+TEST(OsStringTest, FromUtf8LossyReplacesInvalid) {
     // 合法 ASCII 后跟两个孤立高位字节（非法）。
-    OsString os = OsString::from_utf8_lossy(std::string_view("ab\xff\xfe", 4));
-    Utf8String back = os.to_utf8_lossy();
+    OsString         os   = OsString::from_utf8_lossy(std::string_view("ab\xff\xfe", 4));
+    Utf8String       back = os.to_utf8_lossy();
     std::string_view out(back);
     // "ab" 保留，两个非法字节各替换为一个 U+FFFD（0xEF 0xBF 0xBD）。
     EXPECT_EQ(out, std::string_view("ab\xef\xbf\xbd\xef\xbf\xbd", 8));
 }
 
 // from_utf8_lossy 对合法 UTF-8 应原样往返。
-TEST(OsStringTest, FromUtf8LossyPreservesValid)
-{
+TEST(OsStringTest, FromUtf8LossyPreservesValid) {
     OsString os = OsString::from_utf8_lossy(std::string_view("hello"));
     EXPECT_EQ(static_cast<std::string_view>(os.to_utf8_lossy()), "hello");
 }
 
-TEST(OsStringTest, MoveSemantics)
-{
+TEST(OsStringTest, MoveSemantics) {
     OsString a = OsString::from_utf8("content");
     OsString b = std::move(a);
 
@@ -143,14 +131,13 @@ TEST(OsStringTest, MoveSemantics)
     EXPECT_FALSE(b.is_empty());
 }
 
-TEST(OsStrTest, ViewReflectsSource)
-{
-    OsString os  = OsString::from_utf8("test");
+TEST(OsStrTest, ViewReflectsSource) {
+    OsString os   = OsString::from_utf8("test");
     OsStr    view = os.as_view();
 
     EXPECT_FALSE(view.is_empty());
     EXPECT_GT(view.size(), 0u);
 }
 
-}  // namespace
-}  // namespace ca::str::test
+}   // namespace
+}   // namespace ca::str::test

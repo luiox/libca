@@ -36,23 +36,20 @@
 namespace ca::i18n {
 
 /// 单条消息：key → 译文。key 须满足 ^[a-z0-9_]+(\.[a-z0-9_]+)*$（构建期校验）。
-struct Entry
-{
+struct Entry {
     const char* key;
     const char* val;
 };
 
 /// 一种语言的全部消息。生成端保证 entries 按 key 字典序排列，查找走二分。
-struct LangTable
-{
+struct LangTable {
     const char*  lang;
     const Entry* entries;
     ca::usize    count;
 };
 
 /// 一次注册的一组语言表（生成头对每个 target 产出一个）。
-struct TableSet
-{
+struct TableSet {
     const LangTable* tables;
     ca::usize        count;
 };
@@ -62,54 +59,51 @@ namespace detail {
 constexpr const char* kFallbackLang = "zh_CN";
 
 /// 每种语言的合并索引：注册后按 key 字典序，重复 key 后注册者胜。
-struct LangIndex
-{
+struct LangIndex {
     std::string               lang;
     std::vector<const Entry*> entries;   // 按 key 字典序有序
 };
 
-inline std::vector<LangIndex>& lang_registry()
-{
+inline std::vector<LangIndex>& lang_registry() {
     static std::vector<LangIndex> registry;
     return registry;
 }
 
-inline std::string& current_lang()
-{
+inline std::string& current_lang() {
     static std::string current = kFallbackLang;
     return current;
 }
 
-inline LangIndex* find_lang(const char* lang)
-{
+inline LangIndex* find_lang(const char* lang) {
     for (auto& index : lang_registry()) {
-        if (index.lang == lang) return &index;
+        if (index.lang == lang)
+            return &index;
     }
     return nullptr;
 }
 
-inline bool entry_key_less(const Entry* a, const Entry* b)
-{
+inline bool entry_key_less(const Entry* a, const Entry* b) {
     return std::strcmp(a->key, b->key) < 0;
 }
 
-inline const Entry* lookup_in(const LangIndex& index, const char* key)
-{
-    auto it = std::lower_bound(
-        index.entries.begin(), index.entries.end(), key,
-        [](const Entry* e, const char* k) { return std::strcmp(e->key, k) < 0; });
-    if (it == index.entries.end() || std::strcmp((*it)->key, key) != 0) return nullptr;
+inline const Entry* lookup_in(const LangIndex& index, const char* key) {
+    auto it = std::lower_bound(index.entries.begin(), index.entries.end(), key, [](const Entry* e, const char* k) {
+        return std::strcmp(e->key, k) < 0;
+    });
+    if (it == index.entries.end() || std::strcmp((*it)->key, key) != 0)
+        return nullptr;
     return *it;
 }
 
-inline const char* lookup(const char* key)
-{
+inline const char* lookup(const char* key) {
     if (const LangIndex* index = find_lang(current_lang().c_str())) {
-        if (const Entry* hit = lookup_in(*index, key)) return hit->val;
+        if (const Entry* hit = lookup_in(*index, key))
+            return hit->val;
     }
     if (std::strcmp(current_lang().c_str(), kFallbackLang) != 0) {
         if (const LangIndex* fallback = find_lang(kFallbackLang)) {
-            if (const Entry* hit = lookup_in(*fallback, key)) return hit->val;
+            if (const Entry* hit = lookup_in(*fallback, key))
+                return hit->val;
         }
     }
     return key;
@@ -118,16 +112,16 @@ inline const char* lookup(const char* key)
 }   // namespace detail
 
 /// 是否已注册过至少一组翻译表（即已调用过 init）。未初始化时 tr/trf 直接返回 key 原样。
-inline bool initialized()
-{
+inline bool initialized() {
     return !detail::lang_registry().empty();
 }
 
 /// 显式切换语言；未注册的语言忽略并返回 false。
-inline bool set_lang(const char* lang)
-{
-    if (lang == nullptr || lang[0] == '\0') return false;
-    if (detail::find_lang(lang) == nullptr) return false;
+inline bool set_lang(const char* lang) {
+    if (lang == nullptr || lang[0] == '\0')
+        return false;
+    if (detail::find_lang(lang) == nullptr)
+        return false;
     detail::current_lang() = lang;
     return true;
 }
@@ -137,9 +131,7 @@ inline bool set_lang(const char* lang)
 /// @param sets 全部来源的表组（如共享框架表 + 产品线表）；可多次调用追加，
 ///             重复 key 后注册者胜（产品线可覆盖共享层文案）。
 /// @param env_names 按序取第一个非空且命中已注册语言的环境变量；全空用 zh_CN。
-inline void init(std::initializer_list<TableSet> sets,
-                 std::initializer_list<const char*> env_names)
-{
+inline void init(std::initializer_list<TableSet> sets, std::initializer_list<const char*> env_names) {
     auto& registry = detail::lang_registry();
     for (const TableSet& set : sets) {
         for (ca::usize t = 0; t < set.count; ++t) {
@@ -171,15 +163,17 @@ inline void init(std::initializer_list<TableSet> sets,
     // 环境变量按序取第一个非空且已注册的语言。
     for (const char* name : env_names) {
 #if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4996)   // getenv 触发 MSVC C4996 去弃用告警
+#    pragma warning(push)
+#    pragma warning(disable : 4996)   // getenv 触发 MSVC C4996 去弃用告警
 #endif
         const char* value = std::getenv(name);
 #if defined(_MSC_VER)
-#pragma warning(pop)
+#    pragma warning(pop)
 #endif
-        if (value == nullptr || value[0] == '\0') continue;
-        if (set_lang(value)) break;
+        if (value == nullptr || value[0] == '\0')
+            continue;
+        if (set_lang(value))
+            break;
     }
 }
 
@@ -187,56 +181,53 @@ inline void init(std::initializer_list<TableSet> sets,
 ///
 /// 各入口 main 应在 i18n::init 之后、正式参数解析之前调用，保证解析期错误/help
 /// 已按目标语言渲染。值未注册时忽略并返回 false。
-inline bool apply_lang_from_argv(int argc, char** argv)
-{
+inline bool apply_lang_from_argv(int argc, char** argv) {
     constexpr std::string_view kFlag   = "--lang";
     constexpr std::string_view kInline = "--lang=";
     for (int i = 1; i < argc; ++i) {
         std::string_view arg(argv[i]);
         std::string_view value;
         if (arg == kFlag) {
-            if (i + 1 >= argc) return false;
+            if (i + 1 >= argc)
+                return false;
             value = argv[i + 1];
-        }
-        else if (arg.substr(0, kInline.size()) == kInline) {
+        } else if (arg.substr(0, kInline.size()) == kInline) {
             value = arg.substr(kInline.size());
-        }
-        else {
+        } else {
             continue;
         }
         std::string lang(value);
-        if (!lang.empty() && set_lang(lang.c_str())) return true;
+        if (!lang.empty() && set_lang(lang.c_str()))
+            return true;
     }
     return false;
 }
 
 /// 当前语言代码；init 之前为 "zh_CN"。
-inline const char* lang()
-{
+inline const char* lang() {
     return detail::current_lang().c_str();
 }
 
 /// 查询当前语言消息；回退 zh_CN；未命中返回 key 原样。
-inline const char* tr(const char* key)
-{
+inline const char* tr(const char* key) {
     return detail::lookup(key);
 }
 
 /// 查询并做 {0} {1} 位置参数替换（译文内可乱序/重复）。
 /// 缺参的占位符原样保留；多余 args 忽略。
-inline ca::str::Utf8String trf(const char* key, std::initializer_list<std::string_view> args)
-{
-    const char*                 text    = detail::lookup(key);
-    ca::str::Utf8StringBuilder  builder;
-    const char*                 literal = text;   // 当前连续字面量段起点
+inline ca::str::Utf8String trf(const char* key, std::initializer_list<std::string_view> args) {
+    const char*                text = detail::lookup(key);
+    ca::str::Utf8StringBuilder builder;
+    const char*                literal = text;   // 当前连续字面量段起点
     for (const char* p = text; *p != '\0'; ++p) {
-        if (*p != '{') continue;
+        if (*p != '{')
+            continue;
         // {N}：N 为十进制数字串，占位符仅支持 ASCII 数字，与 UTF-8 多字节不冲突。
         const char* q     = p + 1;
         std::size_t n     = 0;
         bool        valid = false;
         while (*q >= '0' && *q <= '9') {
-            n = n * 10 + static_cast<std::size_t>(*q - '0');
+            n     = n * 10 + static_cast<std::size_t>(*q - '0');
             valid = true;
             ++q;
         }
@@ -254,8 +245,7 @@ inline ca::str::Utf8String trf(const char* key, std::initializer_list<std::strin
 }
 
 /// 已注册的全部语言代码（调试/测试用）。
-inline std::vector<const char*> registered_langs()
-{
+inline std::vector<const char*> registered_langs() {
     std::vector<const char*> langs;
     for (const auto& index : detail::lang_registry()) {
         langs.push_back(index.lang.c_str());

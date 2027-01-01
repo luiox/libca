@@ -24,7 +24,7 @@ namespace {
 std::atomic<unsigned long long> g_probe_alloc_count{0};
 std::atomic<unsigned long long> g_probe_alloc_bytes{0};
 
-}  // namespace
+}   // namespace
 
 void* operator new(std::size_t size) {
     if (void* p = std::malloc(size ? size : 1)) {
@@ -44,10 +44,18 @@ void* operator new[](std::size_t size) {
     throw std::bad_alloc{};
 }
 
-void operator delete(void* p) noexcept { std::free(p); }
-void operator delete[](void* p) noexcept { std::free(p); }
-void operator delete(void* p, std::size_t) noexcept { std::free(p); }
-void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+void operator delete(void* p) noexcept {
+    std::free(p);
+}
+void operator delete[](void* p) noexcept {
+    std::free(p);
+}
+void operator delete(void* p, std::size_t) noexcept {
+    std::free(p);
+}
+void operator delete[](void* p, std::size_t) noexcept {
+    std::free(p);
+}
 
 namespace ca::str {
 
@@ -57,7 +65,7 @@ namespace ca::str {
 
 TEST(Utf8UtilTest, CodePointBytes_Ascii) {
     EXPECT_EQ(utf8_code_point_bytes(0x00), 1);
-    EXPECT_EQ(utf8_code_point_bytes(0x41), 1);  // 'A'
+    EXPECT_EQ(utf8_code_point_bytes(0x41), 1);   // 'A'
     EXPECT_EQ(utf8_code_point_bytes(0x7F), 1);
 }
 
@@ -71,7 +79,7 @@ TEST(Utf8UtilTest, CodePointBytes_MultiByte) {
 }
 
 TEST(Utf8UtilTest, CodePointBytes_Invalid) {
-    EXPECT_EQ(utf8_code_point_bytes(0xF8), 0);  // 11111xxx 非法
+    EXPECT_EQ(utf8_code_point_bytes(0xF8), 0);   // 11111xxx 非法
     EXPECT_EQ(utf8_code_point_bytes(0xFC), 0);
     EXPECT_EQ(utf8_code_point_bytes(0xFE), 0);
     EXPECT_EQ(utf8_code_point_bytes(0xFF), 0);
@@ -96,8 +104,8 @@ TEST(Utf8UtilTest, DecodeCodePoint) {
 }
 
 TEST(Utf8UtilTest, EncodeCodePoint_Ascii) {
-    u8 buf[4] = {};
-    auto len = utf8_encode_code_point(0x41, buf);
+    u8   buf[4] = {};
+    auto len    = utf8_encode_code_point(0x41, buf);
     EXPECT_EQ(len, 1);
     EXPECT_EQ(buf[0], 0x41);
 }
@@ -140,18 +148,18 @@ TEST(Utf8UtilTest, EncodeCodePoint_Invalid) {
 
 TEST(Utf8UtilTest, CountCodePoints) {
     // "A中😀" = 0x41 + 3 + 4 = 8 bytes, 3 code points
-    u8 utf8[] = {0x41, 0xE4, 0xB8, 0xAD, 0xF0, 0x9F, 0x98, 0x80};
+    u8    utf8[]      = {0x41, 0xE4, 0xB8, 0xAD, 0xF0, 0x9F, 0x98, 0x80};
     usize invalid_pos = 999;
     EXPECT_EQ(utf8_count_code_points(utf8, 8, &invalid_pos), 3);
-    EXPECT_EQ(invalid_pos, 999);  // 未修改
+    EXPECT_EQ(invalid_pos, 999);   // 未修改
 }
 
 TEST(Utf8UtilTest, CountCodePoints_Invalid) {
     // 非法续字节
-    u8 bad[] = {0xE4, 0x00, 0xAD};
+    u8    bad[]       = {0xE4, 0x00, 0xAD};
     usize invalid_pos = 999;
     EXPECT_EQ(utf8_count_code_points(bad, 3, &invalid_pos), 0);
-    EXPECT_EQ(invalid_pos, 1);  // 第二个字节非法
+    EXPECT_EQ(invalid_pos, 1);   // 第二个字节非法
 }
 
 TEST(Utf8UtilTest, IsValid) {
@@ -192,9 +200,9 @@ TEST(Utf8UtilTest, IsValid_RejectsBeyondU10FFFF) {
 TEST(Utf8UtilTest, IteratorTerminatesOnTruncatedTail) {
     // 回归：from_data 不校验输入，截断的尾序列（0xC3 声称 2 字节但只剩 1）
     // 会让迭代器步进越过 end；钳制后 range-for 必须有界终止。
-    u8 data[] = {0x41, 0xC3};
+    u8            data[] = {0x41, 0xC3};
     Utf8StringRef ref(data, 2, 2);
-    usize count = 0;
+    usize         count = 0;
     for (u32 cp [[maybe_unused]] : ref) {
         ++count;
         ASSERT_LT(count, 16u) << "iterator failed to terminate";
@@ -215,7 +223,7 @@ TEST(Utf8StringRefTest, DefaultConstructor) {
 }
 
 TEST(Utf8StringRefTest, ConstructFromData) {
-    u8 data[] = {0x41, 0x42, 0x43};
+    u8            data[] = {0x41, 0x42, 0x43};
     Utf8StringRef ref(data, 3, 3);
     EXPECT_EQ(ref.length(), 3);
     EXPECT_EQ(ref.byte_length(), 3);
@@ -224,7 +232,7 @@ TEST(Utf8StringRefTest, ConstructFromData) {
 }
 
 TEST(Utf8StringRefTest, ByteAt) {
-    u8 data[] = {0x41, 0xE4, 0xB8, 0xAD};
+    u8            data[] = {0x41, 0xE4, 0xB8, 0xAD};
     Utf8StringRef ref(data, 4, 2);
     EXPECT_EQ(ref.byte_at(0), 0x41);
     EXPECT_EQ(ref.byte_at(1), 0xE4);
@@ -232,15 +240,15 @@ TEST(Utf8StringRefTest, ByteAt) {
 
 TEST(Utf8StringRefTest, CodePointAt) {
     // "A中" = 0x41 (1B) + 0xE4 0xB8 0xAD (3B)
-    u8 data[] = {0x41, 0xE4, 0xB8, 0xAD};
+    u8            data[] = {0x41, 0xE4, 0xB8, 0xAD};
     Utf8StringRef ref(data, 4, 2);
-    EXPECT_EQ(ref.code_point_at(0), 0x41);       // 'A'
-    EXPECT_EQ(ref.code_point_at(1), 0x4E2D);     // '中'
+    EXPECT_EQ(ref.code_point_at(0), 0x41);     // 'A'
+    EXPECT_EQ(ref.code_point_at(1), 0x4E2D);   // '中'
 }
 
 TEST(Utf8StringRefTest, SliceByBytes) {
     // "AB中" = 0x41 0x42 0xE4 0xB8 0xAD
-    u8 data[] = {0x41, 0x42, 0xE4, 0xB8, 0xAD};
+    u8            data[] = {0x41, 0x42, 0xE4, 0xB8, 0xAD};
     Utf8StringRef ref(data, 5, 3);
 
     // 取字节 [0..2) → "AB"
@@ -258,7 +266,7 @@ TEST(Utf8StringRefTest, SliceByBytes) {
 }
 
 TEST(Utf8StringRefTest, SliceByCp) {
-    u8 data[] = {0x41, 0x42, 0xE4, 0xB8, 0xAD};  // "AB中"
+    u8            data[] = {0x41, 0x42, 0xE4, 0xB8, 0xAD};   // "AB中"
     Utf8StringRef ref(data, 5, 3);
 
     // 取第 1~2 码点 → "B中"
@@ -270,8 +278,8 @@ TEST(Utf8StringRefTest, SliceByCp) {
 }
 
 TEST(Utf8StringRefTest, Compare) {
-    u8 abc[] = {0x41, 0x42, 0x43};  // "ABC"
-    u8 abd[] = {0x41, 0x42, 0x44};  // "ABD"
+    u8 abc[] = {0x41, 0x42, 0x43};   // "ABC"
+    u8 abd[] = {0x41, 0x42, 0x44};   // "ABD"
 
     Utf8StringRef r1(abc, 3, 3);
     Utf8StringRef r2(abd, 3, 3);
@@ -282,8 +290,8 @@ TEST(Utf8StringRefTest, Compare) {
 }
 
 TEST(Utf8StringRefTest, OrderingOperators) {
-    auto abc = Utf8StringRef::from_cstr("ABC");
-    auto abd = Utf8StringRef::from_cstr("ABD");
+    auto abc    = Utf8StringRef::from_cstr("ABC");
+    auto abd    = Utf8StringRef::from_cstr("ABD");
     auto longer = Utf8StringRef::from_cstr("ABCD");
 
     EXPECT_TRUE(abc < abd);
@@ -366,7 +374,7 @@ TEST(Utf8StringTest, DefaultConstructor) {
 }
 
 TEST(Utf8StringTest, ConstructFromBytes) {
-    u8 hello[] = {0xE4, 0xBD, 0xA0, 0xE5, 0xA5, 0xBD};  // "你好"
+    u8         hello[] = {0xE4, 0xBD, 0xA0, 0xE5, 0xA5, 0xBD};   // "你好"
     Utf8String s(hello, 6);
     EXPECT_EQ(s.length(), 2);
     EXPECT_EQ(s.byte_length(), 6);
@@ -397,7 +405,7 @@ TEST(Utf8StringTest, Clone) {
 
 TEST(Utf8StringTest, MoveConstructor) {
     Utf8String s1("ABC");
-    auto* original_data = s1.data();
+    auto*      original_data = s1.data();
     Utf8String s2(std::move(s1));
     EXPECT_EQ(s2.length(), 3);
     EXPECT_EQ(s2.data(), original_data);
@@ -414,23 +422,23 @@ TEST(Utf8StringTest, CloneAssignment) {
 TEST(Utf8StringTest, MoveAssignment) {
     Utf8String s1("Hello");
     Utf8String s2;
-    auto* original_data = s1.data();
-    s2 = std::move(s1);
+    auto*      original_data = s1.data();
+    s2                       = std::move(s1);
     EXPECT_EQ(s2.data(), original_data);
     EXPECT_TRUE(s1.is_empty());
 }
 
 // moved-from 对象 data_ 为 nullptr，转 string_view 须回落空视图而非 UB。
 TEST(Utf8StringTest, MovedFromConvertsToEmptyStringView) {
-    Utf8String s1("ABC");
-    Utf8String s2(std::move(s1));
+    Utf8String       s1("ABC");
+    Utf8String       s2(std::move(s1));
     std::string_view view = static_cast<std::string_view>(s1);
     EXPECT_TRUE(view.empty());
     EXPECT_EQ(view.data(), nullptr);
 
     Utf8String s3;
     Utf8String s4("xyz");
-    s4 = std::move(s3);  // s3 成为 moved-from
+    s4                     = std::move(s3);   // s3 成为 moved-from
     std::string_view view2 = static_cast<std::string_view>(s3);
     EXPECT_TRUE(view2.empty());
     EXPECT_EQ(view2.data(), nullptr);
@@ -443,7 +451,7 @@ TEST(Utf8StringTest, MoveSelfAssignment) {
 }
 
 TEST(Utf8StringTest, FromCodePoint) {
-    auto s = Utf8String::from_code_point(0x4E2D);  // '中'
+    auto s = Utf8String::from_code_point(0x4E2D);   // '中'
     EXPECT_EQ(s.length(), 1);
     EXPECT_EQ(s.byte_length(), 3);
     EXPECT_STREQ(s.c_str(), "中");
@@ -455,16 +463,16 @@ TEST(Utf8StringTest, FromCodePoint_Invalid) {
 }
 
 TEST(Utf8StringTest, FromData) {
-    u8 data[] = {0xE4, 0xB8, 0xAD, 0xE5, 0x9B, 0xBD};  // "中国"
-    auto s = Utf8String::from_data(data, 6);
+    u8   data[] = {0xE4, 0xB8, 0xAD, 0xE5, 0x9B, 0xBD};   // "中国"
+    auto s      = Utf8String::from_data(data, 6);
     EXPECT_EQ(s.length(), 2);
     EXPECT_STREQ(s.c_str(), "中国");
 }
 
 TEST(Utf8StringTest, FromDataUnchecked_PreservesInvalidUtf8) {
     // 0xFF 不是合法 UTF-8 首字节；from_data_unchecked 不抛异常，原样保留字节。
-    u8 bad[] = {0xFF, 0x41, 0x42};
-    auto s = Utf8String::from_data_unchecked(bad, 3);
+    u8   bad[] = {0xFF, 0x41, 0x42};
+    auto s     = Utf8String::from_data_unchecked(bad, 3);
     EXPECT_FALSE(s.is_empty());
     EXPECT_EQ(s.byte_length(), 3u);
     // 码点数取保守值 = 字节长度
@@ -476,10 +484,10 @@ TEST(Utf8StringTest, FromDataUnchecked_PreservesInvalidUtf8) {
 
 TEST(Utf8StringTest, FromDataUnchecked_AcceptsValidUtf8) {
     // 合法 UTF-8 字节也走原样保留路径（码点数仍是字节长度，与 intern_raw 语义一致）
-    u8 data[] = {0xE4, 0xB8, 0xAD};  // "中"
-    auto s = Utf8String::from_data_unchecked(data, 3);
+    u8   data[] = {0xE4, 0xB8, 0xAD};   // "中"
+    auto s      = Utf8String::from_data_unchecked(data, 3);
     EXPECT_EQ(s.byte_length(), 3u);
-    EXPECT_EQ(s.length(), 3u);  // 保守值
+    EXPECT_EQ(s.length(), 3u);   // 保守值
     EXPECT_EQ(s.data()[0], 0xE4);
 }
 
@@ -511,9 +519,9 @@ TEST(Utf8StringTest, ByteAt) {
 
 TEST(Utf8StringTest, CodePointAt) {
     Utf8String s("A中😀");
-    EXPECT_EQ(s.code_point_at(0), 0x41);     // 'A'
-    EXPECT_EQ(s.code_point_at(1), 0x4E2D);   // '中'
-    EXPECT_EQ(s.code_point_at(2), 0x1F600);  // '😀'
+    EXPECT_EQ(s.code_point_at(0), 0x41);      // 'A'
+    EXPECT_EQ(s.code_point_at(1), 0x4E2D);    // '中'
+    EXPECT_EQ(s.code_point_at(2), 0x1F600);   // '😀'
 }
 
 TEST(Utf8StringTest, CStr_NullTerminated) {
@@ -525,7 +533,7 @@ TEST(Utf8StringTest, CStr_NullTerminated) {
 
 TEST(Utf8StringTest, Ref) {
     Utf8String s("Test");
-    auto ref = s.ref();
+    auto       ref = s.ref();
     EXPECT_EQ(ref.length(), s.length());
     EXPECT_EQ(ref.byte_length(), s.byte_length());
     EXPECT_EQ(ref.data(), s.data());
@@ -534,7 +542,7 @@ TEST(Utf8StringTest, Ref) {
 TEST(Utf8StringTest, Slice) {
     // "AB中" → slice(2,5) → "中"
     Utf8String s("AB中");
-    auto ref = s.slice(2, 5);
+    auto       ref = s.slice(2, 5);
     EXPECT_EQ(ref.length(), 1);
     EXPECT_EQ(ref.byte_length(), 3);
     EXPECT_EQ(ref.code_point_at(0), 0x4E2D);
@@ -583,9 +591,9 @@ TEST(Utf8StringRefTest, ToLowerUpperEmpty) {
 TEST(Utf8StringRefTest, ToLowerMixedAsciiAndNonAscii) {
     // 非 ASCII 段落回 locale 感知路径；ASCII 段走快路径。二者拼接须正确。
     Utf8String s("AbC世界XyZ");
-    auto lower = s.ref().to_lower();
+    auto       lower = s.ref().to_lower();
     EXPECT_STREQ(lower.c_str(), "abc世界xyz");
-    EXPECT_EQ(lower.length(), 8);  // 6 ASCII + 2 CJK 码点
+    EXPECT_EQ(lower.length(), 8);   // 6 ASCII + 2 CJK 码点
 }
 
 TEST(Utf8StringRefTest, ToUpperMixedAsciiAndNonAscii) {
@@ -596,8 +604,8 @@ TEST(Utf8StringRefTest, ToUpperMixedAsciiAndNonAscii) {
 TEST(Utf8StringRefTest, ToLowerLongCrossesBatchBoundary) {
     // 超过 ASCII 快路径内部 256 字节缓冲的边界，验证分段追加无遗漏。
     std::string src(1000, 'X');
-    Utf8String s(src.c_str());
-    auto lower = s.ref().to_lower();
+    Utf8String  s(src.c_str());
+    auto        lower = s.ref().to_lower();
     EXPECT_EQ(lower.byte_length(), 1000u);
     EXPECT_EQ(lower.c_str()[0], 'x');
     EXPECT_EQ(lower.c_str()[999], 'x');
@@ -620,7 +628,7 @@ TEST(Utf8StringTest, Compare) {
 TEST(Utf8StringTest, OrderingOperators) {
     Utf8String abc("ABC");
     Utf8String abd("ABD");
-    auto ref_abd = abd.ref();
+    auto       ref_abd = abd.ref();
 
     EXPECT_TRUE(abc < abd);
     EXPECT_TRUE(abd > abc);
@@ -697,17 +705,23 @@ TEST(Utf8StringTest, InvalidUtf8_Throws) {
     EXPECT_THROW(Utf8String(bad2, 3), std::runtime_error);
 
     // 截断的序列
-    u8 bad3[] = {0xF0, 0x9F, 0x98};  // 4 字节序列缺 1 字节
+    u8 bad3[] = {0xF0, 0x9F, 0x98};   // 4 字节序列缺 1 字节
     EXPECT_THROW(Utf8String(bad3, 3), std::runtime_error);
 }
 
 TEST(Utf8StringTest, UnicodeMixed) {
     // 混合 ASCII、2 字节、3 字节、4 字节
     const u8 mixed[] = {
-        0x48,                               // 'H' (1B)
-        0xC3, 0xA9,                         // 'é' (2B) U+00E9
-        0xE4, 0xB8, 0x96,                   // '世' (3B) U+4E16
-        0xF0, 0x9F, 0x8C, 0x8D             // '🌍' (4B) U+1F30D
+        0x48,   // 'H' (1B)
+        0xC3,
+        0xA9,   // 'é' (2B) U+00E9
+        0xE4,
+        0xB8,
+        0x96,   // '世' (3B) U+4E16
+        0xF0,
+        0x9F,
+        0x8C,
+        0x8D   // '🌍' (4B) U+1F30D
     };
     Utf8String s(mixed, 10);
     EXPECT_EQ(s.length(), 4);
@@ -754,8 +768,8 @@ TEST(Utf8StringTest, LargeString) {
 
 TEST(Utf8IteratorTest, RangeForLoop) {
     Utf8String s("A中😀");
-    u32 expected[] = {0x41, 0x4E2D, 0x1F600};
-    usize idx = 0;
+    u32        expected[] = {0x41, 0x4E2D, 0x1F600};
+    usize      idx        = 0;
     for (u32 cp : s) {
         EXPECT_EQ(cp, expected[idx]);
         ++idx;
@@ -765,7 +779,7 @@ TEST(Utf8IteratorTest, RangeForLoop) {
 
 TEST(Utf8IteratorTest, EmptyString) {
     Utf8String empty;
-    usize count = 0;
+    usize      count = 0;
     for (u32 cp : empty) {
         (void)cp;
         ++count;
@@ -774,10 +788,10 @@ TEST(Utf8IteratorTest, EmptyString) {
 }
 
 TEST(Utf8IteratorTest, RefRangeForLoop) {
-    u8 data[] = {0x41, 0xE4, 0xB8, 0xAD, 0xF0, 0x9F, 0x98, 0x80};
+    u8            data[] = {0x41, 0xE4, 0xB8, 0xAD, 0xF0, 0x9F, 0x98, 0x80};
     Utf8StringRef ref(data, 8, 3);
-    u32 expected[] = {0x41, 0x4E2D, 0x1F600};
-    usize idx = 0;
+    u32           expected[] = {0x41, 0x4E2D, 0x1F600};
+    usize         idx        = 0;
     for (u32 cp : ref) {
         EXPECT_EQ(cp, expected[idx]);
         ++idx;
@@ -787,8 +801,8 @@ TEST(Utf8IteratorTest, RefRangeForLoop) {
 
 TEST(Utf8IteratorTest, IteratorComparison) {
     Utf8String s("ABC");
-    auto it = s.begin();
-    auto end = s.end();
+    auto       it  = s.begin();
+    auto       end = s.end();
     EXPECT_NE(it, end);
     EXPECT_EQ(*it, 0x41);
     ++it;
@@ -801,14 +815,14 @@ TEST(Utf8IteratorTest, IteratorComparison) {
 
 TEST(Utf8IteratorTest, BytePtr) {
     Utf8String s("AB");
-    auto it = s.begin();
+    auto       it = s.begin();
     EXPECT_NE(it.byte_ptr(), nullptr);
     EXPECT_EQ(*it.byte_ptr(), 0x41);
 }
 
 TEST(Utf8IteratorTest, UnicodeMixedWithBuilder) {
     // for-range 配合 Utf8StringBuilder 使用
-    Utf8String s("Hello世界");
+    Utf8String        s("Hello世界");
     Utf8StringBuilder b;
     for (u32 cp : s) {
         b.append_code_point(cp);
@@ -840,16 +854,16 @@ TEST(Utf8StringRefTest, IndexOfWithStart) {
 
 TEST(Utf8StringRefTest, IndexOfCodePoint) {
     auto ref = Utf8StringRef::from_cstr("A中😀");
-    EXPECT_EQ(ref.index_of(0x41), 0);       // 'A'
-    EXPECT_EQ(ref.index_of(0x4E2D), 1);     // '中'
-    EXPECT_EQ(ref.index_of(0x1F600), 2);    // '😀'
+    EXPECT_EQ(ref.index_of(0x41), 0);      // 'A'
+    EXPECT_EQ(ref.index_of(0x4E2D), 1);    // '中'
+    EXPECT_EQ(ref.index_of(0x1F600), 2);   // '😀'
     EXPECT_EQ(ref.index_of(0x9999), Utf8StringRef::npos);
 }
 
 TEST(Utf8StringRefTest, IndexOfCodePointWithStart) {
     auto ref = Utf8StringRef::from_cstr("ABA");
-    EXPECT_EQ(ref.index_of(0x41, 0), 0);    // 第一个 'A'
-    EXPECT_EQ(ref.index_of(0x41, 1), 2);    // 从码点 1 开始找 'A'
+    EXPECT_EQ(ref.index_of(0x41, 0), 0);   // 第一个 'A'
+    EXPECT_EQ(ref.index_of(0x41, 1), 2);   // 从码点 1 开始找 'A'
 }
 
 TEST(Utf8StringRefTest, Contains) {
@@ -905,7 +919,7 @@ TEST(Utf8StringBuilderTest, BuildOrEmpty_Valid) {
 }
 
 TEST(Utf8StringBuilderTest, AppendCharBufferWithExplicitLength) {
-    const char data[] = {'A', '\0', 'B', 'X'};
+    const char        data[] = {'A', '\0', 'B', 'X'};
     Utf8StringBuilder b;
 
     EXPECT_EQ(&b.append(data, 3), &b);
@@ -918,7 +932,7 @@ TEST(Utf8StringBuilderTest, AppendCharBufferWithExplicitLength) {
 
 TEST(Utf8StringBuilderTest, BuildOrEmpty_Invalid) {
     // 通过 append raw bytes 放入非法序列
-    u8 bad[] = {0xFF, 0xFE};
+    u8                bad[] = {0xFF, 0xFE};
     Utf8StringBuilder b;
     b.append(bad, 2);
     auto s = b.build_or_empty();
@@ -930,14 +944,14 @@ TEST(Utf8StringBuilderTest, BuildOrEmpty_Invalid) {
 // ============================================================================
 
 TEST(Utf8StringTest, StreamOutput) {
-    Utf8String s("Hello世界");
+    Utf8String         s("Hello世界");
     std::ostringstream oss;
     oss << s;
     EXPECT_EQ(oss.str(), "Hello世界");
 }
 
 TEST(Utf8StringRefTest, StreamOutput) {
-    auto ref = Utf8StringRef::from_cstr("Test");
+    auto               ref = Utf8StringRef::from_cstr("Test");
     std::ostringstream oss;
     oss << ref;
     EXPECT_EQ(oss.str(), "Test");
@@ -948,14 +962,14 @@ TEST(Utf8StringRefTest, StreamOutput) {
 // ============================================================================
 
 TEST(Utf8StringRefTest, ToStdString) {
-    auto ref = Utf8StringRef::from_cstr("Hello");
+    auto ref     = Utf8StringRef::from_cstr("Hello");
     auto std_str = ref.to_std_string();
     EXPECT_EQ(std_str, "Hello");
     EXPECT_EQ(std_str.size(), 5);
 }
 
 TEST(Utf8StringRefTest, ToStdString_Unicode) {
-    auto ref = Utf8StringRef::from_cstr("你好😀");
+    auto ref     = Utf8StringRef::from_cstr("你好😀");
     auto std_str = ref.to_std_string();
     EXPECT_EQ(std_str, "你好😀");
     EXPECT_EQ(std_str.size(), 10);
@@ -963,27 +977,27 @@ TEST(Utf8StringRefTest, ToStdString_Unicode) {
 
 TEST(Utf8StringRefTest, ToStdString_Empty) {
     Utf8StringRef ref;
-    auto std_str = ref.to_std_string();
+    auto          std_str = ref.to_std_string();
     EXPECT_TRUE(std_str.empty());
 }
 
 TEST(Utf8StringTest, ToStdString) {
     Utf8String s("Hello");
-    auto std_str = s.to_std_string();
+    auto       std_str = s.to_std_string();
     EXPECT_EQ(std_str, "Hello");
     EXPECT_EQ(std_str.size(), 5);
 }
 
 TEST(Utf8StringTest, ToStdString_Unicode) {
     Utf8String s("你好😀");
-    auto std_str = s.to_std_string();
+    auto       std_str = s.to_std_string();
     EXPECT_EQ(std_str, "你好😀");
     EXPECT_EQ(std_str.size(), 10);
 }
 
 TEST(Utf8StringTest, ToStdString_Empty) {
     Utf8String s;
-    auto std_str = s.to_std_string();
+    auto       std_str = s.to_std_string();
     EXPECT_TRUE(std_str.empty());
 }
 
@@ -1001,15 +1015,14 @@ TEST(Utf8StringTest, MovedFromStringRemainsUsableAsEmpty) {
 
 TEST(Utf8StringTest, ToStdString_FromCStrRoundtrip) {
     Utf8String s("Hello世界");
-    auto std_str = s.to_std_string();
+    auto       std_str = s.to_std_string();
     EXPECT_EQ(std_str, "Hello世界");
     // 验证可重新构造 Utf8String
     Utf8String roundtrip(std_str.c_str());
     EXPECT_EQ(roundtrip, s);
 }
 
-TEST(ZUtf8StringRef, SimpleTest)
-{
+TEST(ZUtf8StringRef, SimpleTest) {
     ZUtf8StringRef CONSTANT_RAW_STR = ZUtf8StringRef::from_static("CONSTANT_RAW_STR");
     // 不可用 EXPECT_EQ 比两个 const char*:那是地址比较,依赖编译器字面量合并
     // (release /GF 恰好同址,debug 必不同址)，按内容断言用 EXPECT_STREQ。
@@ -1018,26 +1031,23 @@ TEST(ZUtf8StringRef, SimpleTest)
     // ...
 }
 
-TEST(ZUtf8StringRef, FromStdStringCountsUtf8CodePoints)
-{
+TEST(ZUtf8StringRef, FromStdStringCountsUtf8CodePoints) {
     std::string value = "你好😀";
-    auto ref = ZUtf8StringRef::from_std_string(value);
+    auto        ref   = ZUtf8StringRef::from_std_string(value);
     EXPECT_EQ(ref.byte_length(), value.size());
     EXPECT_EQ(ref.length(), 3);
     EXPECT_EQ(ref.c_str(), value.c_str());
 }
 
-TEST(ZUtf8StringRef, ConvertsToUtf8StringRef)
-{
-    auto z = ZUtf8StringRef::from_static("你好");
+TEST(ZUtf8StringRef, ConvertsToUtf8StringRef) {
+    auto          z   = ZUtf8StringRef::from_static("你好");
     Utf8StringRef ref = z;
     EXPECT_EQ(ref.byte_length(), 6);
     EXPECT_EQ(ref.length(), 2);
     EXPECT_TRUE(ref == "你好");
 }
 
-TEST(ZUtf8StringRef, EqualityWithCStrWithoutOwningString)
-{
+TEST(ZUtf8StringRef, EqualityWithCStrWithoutOwningString) {
     auto z = ZUtf8StringRef::from_static("你好");
     EXPECT_EQ(z.compare("你好"), 0);
     EXPECT_TRUE(z.equals("你好"));
@@ -1054,81 +1064,70 @@ TEST(ZUtf8StringRef, EqualityWithCStrWithoutOwningString)
 // string_view 互操作（issue #113 第一档）
 // ============================================================================
 
-TEST(Utf8StringRefStringViewTest, ConvertsToStringViewAscii)
-{
-    Utf8StringRef ref = Utf8StringRef::from_cstr("hello");
-    std::string_view sv = ref;  // 隐式转换，零拷贝
+TEST(Utf8StringRefStringViewTest, ConvertsToStringViewAscii) {
+    Utf8StringRef    ref = Utf8StringRef::from_cstr("hello");
+    std::string_view sv  = ref;   // 隐式转换，零拷贝
     EXPECT_EQ(sv, "hello");
     EXPECT_EQ(sv.size(), 5u);
 }
 
-TEST(Utf8StringRefStringViewTest, ConvertsToStringViewMultibyte)
-{
-    Utf8StringRef ref = Utf8StringRef::from_cstr("你好😀");
-    std::string_view sv = ref;
-    EXPECT_EQ(sv.size(), ref.byte_length());  // 字节数，非码点数
-    EXPECT_EQ(sv.size(), 10u);                // 3 + 3 + 4
+TEST(Utf8StringRefStringViewTest, ConvertsToStringViewMultibyte) {
+    Utf8StringRef    ref = Utf8StringRef::from_cstr("你好😀");
+    std::string_view sv  = ref;
+    EXPECT_EQ(sv.size(), ref.byte_length());   // 字节数，非码点数
+    EXPECT_EQ(sv.size(), 10u);                 // 3 + 3 + 4
     EXPECT_EQ(sv, "你好😀");
 }
 
-TEST(Utf8StringRefStringViewTest, EmptyRefConvertsToEmptyView)
-{
-    Utf8StringRef ref;
+TEST(Utf8StringRefStringViewTest, EmptyRefConvertsToEmptyView) {
+    Utf8StringRef    ref;
     std::string_view sv = ref;
     EXPECT_TRUE(sv.empty());
     // 默认构造的 ref 内部 data 为 nullptr；nullptr 传 string_view 是 UB，须安全回落空视图。
     EXPECT_EQ(sv.data(), nullptr);
 }
 
-TEST(Utf8StringRefStringViewTest, NullPtrBackedRefIsSafe)
-{
+TEST(Utf8StringRefStringViewTest, NullPtrBackedRefIsSafe) {
     // 明确覆盖 nullptr 后端：from_data 传入空输入也产生空视图，确保转换无 UB。
-    Utf8StringRef ref = Utf8StringRef::from_cstr(nullptr);
-    std::string_view sv = ref;
+    Utf8StringRef    ref = Utf8StringRef::from_cstr(nullptr);
+    std::string_view sv  = ref;
     EXPECT_TRUE(sv.empty());
 }
 
-TEST(Utf8StringRefStringViewTest, SliceProducesIndependentView)
-{
+TEST(Utf8StringRefStringViewTest, SliceProducesIndependentView) {
     // Utf8StringRef 不保证 \0，但 string_view 只看 [data, data+size)，无需 \0
-    Utf8StringRef whole = Utf8StringRef::from_cstr("hello world");
-    Utf8StringRef mid   = whole.slice(6, 11);  // "world"
-    std::string_view sv = mid;
+    Utf8StringRef    whole = Utf8StringRef::from_cstr("hello world");
+    Utf8StringRef    mid   = whole.slice(6, 11);   // "world"
+    std::string_view sv    = mid;
     EXPECT_EQ(sv, "world");
     EXPECT_EQ(sv.size(), 5u);
 }
 
-TEST(Utf8StringRefStringViewTest, FromStringViewRoundtrip)
-{
-    std::string original = "测试test";
+TEST(Utf8StringRefStringViewTest, FromStringViewRoundtrip) {
+    std::string      original = "测试test";
     std::string_view sv(original);
-    Utf8StringRef ref = Utf8StringRef::from_string_view(sv);
+    Utf8StringRef    ref = Utf8StringRef::from_string_view(sv);
     EXPECT_EQ(ref.byte_length(), original.size());
-    EXPECT_EQ(ref.length(), 6u);  // 2 中文 + 4 ASCII
+    EXPECT_EQ(ref.length(), 6u);   // 2 中文 + 4 ASCII
     EXPECT_TRUE(ref == "测试test");
     // 数据指针指向同一块内存（零拷贝）
     EXPECT_EQ(ref.data(), reinterpret_cast<const u8*>(sv.data()));
 }
 
-TEST(Utf8StringRefStringViewTest, FromEmptyStringView)
-{
+TEST(Utf8StringRefStringViewTest, FromEmptyStringView) {
     std::string_view sv;
-    Utf8StringRef ref = Utf8StringRef::from_string_view(sv);
+    Utf8StringRef    ref = Utf8StringRef::from_string_view(sv);
     EXPECT_TRUE(ref.is_empty());
 }
 
-TEST(Utf8StringRefStringViewTest, UsableWithStdStringViewConsumer)
-{
+TEST(Utf8StringRefStringViewTest, UsableWithStdStringViewConsumer) {
     // 证明可作为接受 string_view 的标准库/用户 API 的实参
-    Utf8StringRef ref = Utf8StringRef::from_cstr("hello");
-    auto find_in_view = [](std::string_view v, char c) {
-        return v.find(c);
-    };
+    Utf8StringRef ref          = Utf8StringRef::from_cstr("hello");
+    auto          find_in_view = [](std::string_view v, char c) { return v.find(c); };
     EXPECT_EQ(find_in_view(ref, 'l'), 2u);
 }
 
-TEST(Utf8StringStringViewTest, ConvertsToStringViewExplicitly)
-{
+TEST(Utf8StringStringViewTest, ConvertsToStringViewExplicitly) {
     Utf8String s = Utf8String::from_cstr("hello");
     // 到 string_view 为显式转换：Utf8String 的唯一隐式视图出口是 Utf8StringRef
     // （与 ZUtf8StringRef 同口径，避免双隐式出口在重载调用点二义）。
@@ -1137,22 +1136,18 @@ TEST(Utf8StringStringViewTest, ConvertsToStringViewExplicitly)
     EXPECT_EQ(sv.size(), 5u);
 }
 
-TEST(Utf8StringStringViewTest, ConvertsToStringViewMultibyte)
-{
-    Utf8String s = Utf8String::from_cstr("你好😀");
+TEST(Utf8StringStringViewTest, ConvertsToStringViewMultibyte) {
+    Utf8String       s  = Utf8String::from_cstr("你好😀");
     std::string_view sv = static_cast<std::string_view>(s);
     EXPECT_EQ(sv.size(), s.byte_length());
     EXPECT_EQ(sv, "你好😀");
 }
 
-TEST(Utf8StringStringViewTest, UsableWithStdStringViewConsumer)
-{
+TEST(Utf8StringStringViewTest, UsableWithStdStringViewConsumer) {
     Utf8String s = Utf8String::from_cstr("abcabc");
 
     // 传 string_view 形参的规范写法：经 ref() 一跳（Ref→string_view 仍隐式）
-    auto find_in_view = [](std::string_view v, char c) {
-        return v.find(c);
-    };
+    auto find_in_view = [](std::string_view v, char c) { return v.find(c); };
     EXPECT_EQ(find_in_view(s.ref(), 'b'), 1u);
 
     std::string_view sv = static_cast<std::string_view>(s);
@@ -1160,26 +1155,23 @@ TEST(Utf8StringStringViewTest, UsableWithStdStringViewConsumer)
     EXPECT_EQ(sv.substr(3), "abc");
 }
 
-TEST(ZUtf8StringRefStringViewTest, ConvertsToStringView)
-{
-    auto z = ZUtf8StringRef::from_static("hello");
+TEST(ZUtf8StringRefStringViewTest, ConvertsToStringView) {
+    auto             z  = ZUtf8StringRef::from_static("hello");
     std::string_view sv = static_cast<std::string_view>(z);
     EXPECT_EQ(sv, "hello");
     EXPECT_EQ(sv.size(), 5u);
 }
 
-TEST(ZUtf8StringRefStringViewTest, ConvertsToStringViewMultibyte)
-{
-    auto z = ZUtf8StringRef::from_static("你好");
+TEST(ZUtf8StringRefStringViewTest, ConvertsToStringViewMultibyte) {
+    auto             z  = ZUtf8StringRef::from_static("你好");
     std::string_view sv = static_cast<std::string_view>(z);
     EXPECT_EQ(sv.size(), 6u);
     EXPECT_EQ(sv, "你好");
 }
 
-TEST(ZUtf8StringRefStringViewTest, NullPtrBackedIsSafe)
-{
+TEST(ZUtf8StringRefStringViewTest, NullPtrBackedIsSafe) {
     // from_static(nullptr) 产生 data_ 为 nullptr 的句柄；转换须安全回落，不能触发 UB。
-    auto z = ZUtf8StringRef::from_static(nullptr);
+    auto             z  = ZUtf8StringRef::from_static(nullptr);
     std::string_view sv = static_cast<std::string_view>(z);
     EXPECT_TRUE(sv.empty());
 }
@@ -1204,7 +1196,7 @@ std::string to_std(const Utf8StringRef& s) {
     return std::string(reinterpret_cast<const char*>(s.data()), s.byte_length());
 }
 
-}  // namespace
+}   // namespace
 
 // ---- starts_with / ends_with ----
 
@@ -1252,7 +1244,7 @@ TEST(Utf8StringOpsTest, StringStartsAndEndsWith) {
 // ---- trim 家族 ----
 
 TEST(Utf8StringOpsTest, RefTrimFamily) {
-    auto s      = Utf8StringRef::from_cstr("  \t 你好 \t ");
+    auto s       = Utf8StringRef::from_cstr("  \t 你好 \t ");
     auto trimmed = s.trim();
     EXPECT_EQ(to_std(trimmed), "你好");
 
@@ -1272,7 +1264,7 @@ TEST(Utf8StringOpsTest, RefTrimFamily) {
 
 TEST(Utf8StringOpsTest, StringTrimFamilyReturnsViewOfSelf) {
     Utf8String s("  hello  ");
-    auto trimmed = s.trim();
+    auto       trimmed = s.trim();
     EXPECT_EQ(to_std(trimmed), "hello");
     // trim 返回视图：指向原字符串缓冲内部（可能带偏移），不做拷贝分配。
     EXPECT_GE(trimmed.data(), s.data());
@@ -1282,8 +1274,7 @@ TEST(Utf8StringOpsTest, StringTrimFamilyReturnsViewOfSelf) {
 // ---- split ----
 
 TEST(Utf8StringOpsTest, RefSplitBasics) {
-    auto parts = Utf8StringRef::from_cstr("a,b,c")
-                     .split(Utf8StringRef::from_cstr(","));
+    auto parts = Utf8StringRef::from_cstr("a,b,c").split(Utf8StringRef::from_cstr(","));
     EXPECT_EQ(to_std_vector(parts), (std::vector<std::string>{"a", "b", "c"}));
 
     // 连续分隔符保留空段。
@@ -1305,14 +1296,13 @@ TEST(Utf8StringOpsTest, RefSplitBasics) {
 }
 
 TEST(Utf8StringOpsTest, RefSplitMultibyteDelimiter) {
-    auto parts = Utf8StringRef::from_cstr("a，b，c")
-                     .split(Utf8StringRef::from_cstr("，"));  // 全角逗号 U+FF0C
+    auto parts = Utf8StringRef::from_cstr("a，b，c").split(Utf8StringRef::from_cstr("，"));   // 全角逗号 U+FF0C
     EXPECT_EQ(to_std_vector(parts), (std::vector<std::string>{"a", "b", "c"}));
 }
 
 TEST(Utf8StringOpsTest, StringSplit) {
     Utf8String s("one::two::three");
-    auto parts = s.split(Utf8StringRef::from_cstr("::"));
+    auto       parts = s.split(Utf8StringRef::from_cstr("::"));
     ASSERT_EQ(parts.size(), 3u);
     EXPECT_EQ(to_std(parts[0]), "one");
     EXPECT_EQ(to_std(parts[1]), "two");
@@ -1322,43 +1312,37 @@ TEST(Utf8StringOpsTest, StringSplit) {
 // ---- replace_all ----
 
 TEST(Utf8StringOpsTest, RefReplaceAll) {
-    auto r = Utf8StringRef::from_cstr("a-b-c").replace_all(
-        Utf8StringRef::from_cstr("-"), Utf8StringRef::from_cstr("+"));
+    auto r =
+        Utf8StringRef::from_cstr("a-b-c").replace_all(Utf8StringRef::from_cstr("-"), Utf8StringRef::from_cstr("+"));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("a+b+c"));
 
     // 无命中返回原文。
-    r = Utf8StringRef::from_cstr("abc").replace_all(Utf8StringRef::from_cstr("x"),
-                                                    Utf8StringRef::from_cstr("y"));
+    r = Utf8StringRef::from_cstr("abc").replace_all(Utf8StringRef::from_cstr("x"), Utf8StringRef::from_cstr("y"));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("abc"));
 
     // 空查找串返回原文拷贝（契约：不做任何替换）。
-    r = Utf8StringRef::from_cstr("abc").replace_all(Utf8StringRef::from_cstr(""),
-                                                    Utf8StringRef::from_cstr("X"));
+    r = Utf8StringRef::from_cstr("abc").replace_all(Utf8StringRef::from_cstr(""), Utf8StringRef::from_cstr("X"));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("abc"));
 
     // 替换串比原串长 / 短。
-    r = Utf8StringRef::from_cstr("aa").replace_all(Utf8StringRef::from_cstr("a"),
-                                                   Utf8StringRef::from_cstr("xyz"));
+    r = Utf8StringRef::from_cstr("aa").replace_all(Utf8StringRef::from_cstr("a"), Utf8StringRef::from_cstr("xyz"));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("xyzxyz"));
-    r = Utf8StringRef::from_cstr("xyzxyz").replace_all(Utf8StringRef::from_cstr("xyz"),
-                                                       Utf8StringRef::from_cstr("a"));
+    r = Utf8StringRef::from_cstr("xyzxyz").replace_all(Utf8StringRef::from_cstr("xyz"), Utf8StringRef::from_cstr("a"));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("aa"));
 
     // 替换结果不递归替换（新插入内容不再匹配）。
-    r = Utf8StringRef::from_cstr("ab").replace_all(Utf8StringRef::from_cstr("a"),
-                                                   Utf8StringRef::from_cstr("ba"));
+    r = Utf8StringRef::from_cstr("ab").replace_all(Utf8StringRef::from_cstr("a"), Utf8StringRef::from_cstr("ba"));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("bab"));
 
     // 多字节内容替换。
-    r = Utf8StringRef::from_cstr("你好，世界，!").replace_all(
-        Utf8StringRef::from_cstr("，"), Utf8StringRef::from_cstr(", "));
+    r = Utf8StringRef::from_cstr("你好，世界，!")
+            .replace_all(Utf8StringRef::from_cstr("，"), Utf8StringRef::from_cstr(", "));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("你好, 世界, !"));
 }
 
 TEST(Utf8StringOpsTest, StringReplaceAll) {
     Utf8String s("path\\to\\file");
-    auto r = s.replace_all(Utf8StringRef::from_cstr("\\"),
-                           Utf8StringRef::from_cstr("/"));
+    auto       r = s.replace_all(Utf8StringRef::from_cstr("\\"), Utf8StringRef::from_cstr("/"));
     EXPECT_EQ(r, Utf8StringRef::from_cstr("path/to/file"));
     // 原 string 不被修改。
     EXPECT_EQ(s, Utf8StringRef::from_cstr("path\\to\\file"));
@@ -1367,8 +1351,8 @@ TEST(Utf8StringOpsTest, StringReplaceAll) {
 // ---- try_from_data / try_from_cstr（Result 错误通道）----
 
 TEST(Utf8StringTest, TryFromDataValidInput) {
-    const u8 valid[] = "h\xE4\xB8\xAD";  // "h中"
-    auto result = Utf8String::try_from_data(valid, sizeof(valid) - 1);
+    const u8 valid[] = "h\xE4\xB8\xAD";   // "h中"
+    auto     result  = Utf8String::try_from_data(valid, sizeof(valid) - 1);
     ASSERT_TRUE(result.is_ok());
     auto s = std::move(result).unwrap();
     EXPECT_EQ(s.byte_length(), 4u);
@@ -1376,8 +1360,8 @@ TEST(Utf8StringTest, TryFromDataValidInput) {
 }
 
 TEST(Utf8StringTest, TryFromDataInvalidReturnsErr) {
-    const u8 invalid[] = "\xC3\x28";  // 非法首字节+续字节组合
-    auto result = Utf8String::try_from_data(invalid, sizeof(invalid) - 1);
+    const u8 invalid[] = "\xC3\x28";   // 非法首字节+续字节组合
+    auto     result    = Utf8String::try_from_data(invalid, sizeof(invalid) - 1);
     ASSERT_TRUE(result.is_err());
     EXPECT_EQ(result.unwrap_err().code(), ca::core::StatusCode::INVALID_ARGUMENT);
 }
@@ -1388,7 +1372,7 @@ TEST(Utf8StringTest, TryFromDataEmptyAndNull) {
     EXPECT_TRUE(std::move(r1).unwrap().is_empty());
 
     const u8 dummy[] = "x";
-    auto r2 = Utf8String::try_from_data(dummy, 0);
+    auto     r2      = Utf8String::try_from_data(dummy, 0);
     ASSERT_TRUE(r2.is_ok());
     EXPECT_TRUE(std::move(r2).unwrap().is_empty());
 }
@@ -1405,7 +1389,7 @@ TEST(Utf8StringTest, TryFromCstrMatchesContract) {
 
     // 非法 UTF-8 → Err（对照：from_cstr 吞错返回空串）。
     const char bad[] = {'a', '\xFF', 'b', '\0'};
-    auto err = Utf8String::try_from_cstr(bad);
+    auto       err   = Utf8String::try_from_cstr(bad);
     ASSERT_TRUE(err.is_err());
     EXPECT_EQ(err.unwrap_err().code(), ca::core::StatusCode::INVALID_ARGUMENT);
     // 对照吞错契约：from_cstr 同输入静默返回空串。
@@ -1418,7 +1402,7 @@ TEST(Utf8StringTest, TryFromCstrMatchesContract) {
 // ============================================================================
 
 TEST(Utf8StringRefTest, EqualsStringView) {
-    auto ref = Utf8StringRef::from_cstr("owner/name");
+    auto             ref = Utf8StringRef::from_cstr("owner/name");
     std::string_view sv("owner/name");
     std::string_view other("owner/other");
 
@@ -1438,9 +1422,9 @@ TEST(Utf8StringRefTest, EqualsStringView) {
 }
 
 TEST(Utf8StringRefTest, EmptyComparisonsAreSafe) {
-    Utf8StringRef empty;
-    Utf8StringRef other_empty = Utf8StringRef::from_cstr(nullptr);
-    Utf8String owned_empty;
+    Utf8StringRef  empty;
+    Utf8StringRef  other_empty = Utf8StringRef::from_cstr(nullptr);
+    Utf8String     owned_empty;
     ZUtf8StringRef null_z = ZUtf8StringRef::from_static(nullptr);
 
     EXPECT_TRUE(empty == other_empty);
@@ -1452,9 +1436,8 @@ TEST(Utf8StringRefTest, EmptyComparisonsAreSafe) {
 
 TEST(Utf8StringRefTest, EqualsStringViewNonUtf8Bytes) {
     // 逐字节比较不要求合法 UTF-8：边界侧 std::string 可能携带任意字节
-    const ca::str::Utf8StringRef ref(
-        reinterpret_cast<const ca::u8*>("\xC0\x80"), 2, 2);
-    const std::string raw(std::string("\xC0") + "\x80");
+    const ca::str::Utf8StringRef ref(reinterpret_cast<const ca::u8*>("\xC0\x80"), 2, 2);
+    const std::string            raw(std::string("\xC0") + "\x80");
     EXPECT_TRUE(ref == std::string_view(raw));
 }
 
@@ -1469,7 +1452,7 @@ TEST(Utf8StringRefTest, EqualsZUtf8StringRefNoAmbiguity) {
 }
 
 TEST(Utf8StringRefTest, EqualsZUtf8StringRefAndUtf8String) {
-    Utf8String owned("name");
+    Utf8String     owned("name");
     ZUtf8StringRef z = ZUtf8StringRef::from_static("name");
 
     EXPECT_TRUE(owned == z);
@@ -1479,7 +1462,7 @@ TEST(Utf8StringRefTest, EqualsZUtf8StringRefAndUtf8String) {
 }
 
 TEST(Utf8StringRefTest, EqualsZUtf8StringRefAndStringView) {
-    ZUtf8StringRef z = ZUtf8StringRef::from_static("name");
+    ZUtf8StringRef   z = ZUtf8StringRef::from_static("name");
     std::string_view view("name");
 
     EXPECT_TRUE(z == view);
@@ -1511,8 +1494,7 @@ TEST(Utf8StringRefTest, EqualsZUtf8StringRefSelfNoAmbiguity) {
 
 // from_static 缓存治理（issue #229）：clear_static_cache 出口 + 容量上限后的
 // 行为不变（未命中仅计算不缓存，返回值始终正确）。
-TEST(ZUtf8StringRef, FromStaticCacheClearKeepsCorrectness)
-{
+TEST(ZUtf8StringRef, FromStaticCacheClearKeepsCorrectness) {
     auto before = ZUtf8StringRef::from_static("cache_clear_probe");
     EXPECT_STREQ(before.c_str(), "cache_clear_probe");
     EXPECT_EQ(before.byte_length(), 17);
@@ -1534,7 +1516,7 @@ TEST(ZUtf8StringRef, FromStaticCacheClearKeepsCorrectness)
 // ============================================================================
 
 TEST(Utf8StringTest, CloneSingleAllocation) {
-    const Utf8String s("clone_alloc_probe");  // 17 字节，非空直配路径
+    const Utf8String         s("clone_alloc_probe");   // 17 字节，非空直配路径
     const unsigned long long kIterations = 100;
 
     const auto count_before = g_probe_alloc_count.load(std::memory_order_relaxed);
@@ -1547,23 +1529,20 @@ TEST(Utf8StringTest, CloneSingleAllocation) {
     const auto bytes  = g_probe_alloc_bytes.load(std::memory_order_relaxed) - bytes_before;
 
     // 每次 clone 恰好 1 次 new[]：目标容量单分配，不容先 new 后 delete 的双分配回归。
-    EXPECT_EQ(allocs, kIterations)
-        << "clone x" << kIterations << " 分配次数=" << allocs;
+    EXPECT_EQ(allocs, kIterations) << "clone x" << kIterations << " 分配次数=" << allocs;
     // 字节数同时钉死直配目标容量：每次 new[byte_length+1]，不多分配。
     EXPECT_EQ(bytes, kIterations * (s.byte_length() + 1))
-        << "clone x" << kIterations << " 分配字节=" << bytes
-        << "，期望=" << kIterations * (s.byte_length() + 1);
+        << "clone x" << kIterations << " 分配字节=" << bytes << "，期望=" << kIterations * (s.byte_length() + 1);
 }
 
 TEST(Utf8StringTest, CloneEmptySingleAllocation) {
     const Utf8String empty;
-    const auto count_before = g_probe_alloc_count.load(std::memory_order_relaxed);
-    auto c = empty.clone();
-    const auto allocs = g_probe_alloc_count.load(std::memory_order_relaxed) - count_before;
+    const auto       count_before = g_probe_alloc_count.load(std::memory_order_relaxed);
+    auto             c            = empty.clone();
+    const auto       allocs       = g_probe_alloc_count.load(std::memory_order_relaxed) - count_before;
 
     EXPECT_TRUE(c.is_empty());
-    EXPECT_EQ(allocs, 1ull)
-        << "空串 clone 分配次数=" << allocs << "（走默认构造单分配路径）";
+    EXPECT_EQ(allocs, 1ull) << "空串 clone 分配次数=" << allocs << "（走默认构造单分配路径）";
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

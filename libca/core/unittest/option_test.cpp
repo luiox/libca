@@ -63,14 +63,14 @@ TEST(OptionTest, UnwrapOrProvidesDefault) {
 }
 
 TEST(OptionTest, UnwrapOrElseLazilyEvaluates) {
-    bool called = false;
+    bool called  = false;
     auto factory = [&called]() {
         called = true;
         return -1;
     };
     Option<int> some = Some(1);
     EXPECT_EQ(some.unwrap_or_else(factory), 1);
-    EXPECT_FALSE(called);  // Some 时不调用默认工厂
+    EXPECT_FALSE(called);   // Some 时不调用默认工厂
 
     Option<int> none;
     EXPECT_EQ(none.unwrap_or_else(factory), -1);
@@ -86,8 +86,8 @@ TEST(OptionTest, UnwrapOrDefault) {
 }
 
 #ifdef _MSC_VER
-#pragma warning(push)
-#pragma warning(disable : 4722)  // 测试 death 路径的 terminate 不可达返回
+#    pragma warning(push)
+#    pragma warning(disable : 4722)   // 测试 death 路径的 terminate 不可达返回
 #endif
 
 // unwrap/expect 在 None 上 std::terminate（与 Result::unwrap 失败行为一致）。
@@ -104,7 +104,7 @@ TEST(OptionTest, ExpectReturnsValueOnSome) {
 }
 
 #ifdef _MSC_VER
-#pragma warning(pop)
+#    pragma warning(pop)
 #endif
 
 // ============================================================================
@@ -126,41 +126,39 @@ TEST(OptionTest, ArrowAndDerefAccess) {
 // ============================================================================
 
 TEST(OptionTest, MapTransformsValue) {
-    Option<int> x = Some(2);
-    auto mapped = x.map([](int v) { return v * 10; });
+    Option<int> x      = Some(2);
+    auto        mapped = x.map([](int v) { return v * 10; });
     ASSERT_TRUE(mapped.is_some());
     EXPECT_EQ(mapped.unwrap(), 20);
 
     Option<int> none;
-    auto mapped_none = none.map([](int v) { return v * 10; });
+    auto        mapped_none = none.map([](int v) { return v * 10; });
     EXPECT_TRUE(mapped_none.is_none());
 
     // map 改变类型。
-    Option<int> n = Some(7);
-    auto as_string = n.map([](int v) { return std::to_string(v); });
+    Option<int> n         = Some(7);
+    auto        as_string = n.map([](int v) { return std::to_string(v); });
     ASSERT_TRUE(as_string.is_some());
     EXPECT_EQ(as_string.unwrap(), "7");
 }
 
 TEST(OptionTest, MapMovesValue) {
-    Option<std::unique_ptr<int>> p = Some(std::make_unique<int>(9));
-    auto extracted = std::move(p).map([](std::unique_ptr<int> v) { return *v; });
+    Option<std::unique_ptr<int>> p         = Some(std::make_unique<int>(9));
+    auto                         extracted = std::move(p).map([](std::unique_ptr<int> v) { return *v; });
     ASSERT_TRUE(extracted.is_some());
     EXPECT_EQ(extracted.unwrap(), 9);
 }
 
 TEST(OptionTest, AndThenChainsOptions) {
-    auto half = [](int v) -> Option<int> {
-        return v % 2 == 0 ? Some(v / 2) : Option<int>{};
-    };
+    auto half = [](int v) -> Option<int> { return v % 2 == 0 ? Some(v / 2) : Option<int>{}; };
 
-    Option<int> a = Some(20);
-    auto chained = a.and_then(half).and_then(half).and_then(half);
+    Option<int> a       = Some(20);
+    auto        chained = a.and_then(half).and_then(half).and_then(half);
     // 20 → 10 → 5 → None（5 是奇数）。
     EXPECT_TRUE(chained.is_none());
 
-    Option<int> b = Some(16);
-    auto ok_chain = b.and_then(half).and_then(half);
+    Option<int> b        = Some(16);
+    auto        ok_chain = b.and_then(half).and_then(half);
     ASSERT_TRUE(ok_chain.is_some());
     EXPECT_EQ(ok_chain.unwrap(), 4);
 
@@ -172,22 +170,22 @@ TEST(OptionTest, OrElseProvidesAlternative) {
     auto fallback = []() { return Some<int>(-1); };
 
     Option<int> none;
-    auto recovered = none.or_else(fallback);
+    auto        recovered = none.or_else(fallback);
     ASSERT_TRUE(recovered.is_some());
     EXPECT_EQ(recovered.unwrap(), -1);
 
     Option<int> some = Some(1);
-    auto kept = some.or_else(fallback);
+    auto        kept = some.or_else(fallback);
     ASSERT_TRUE(kept.is_some());
     EXPECT_EQ(kept.unwrap(), 1);
 }
 
 TEST(OptionTest, TakeMovesOutAndResets) {
-    Option<std::string> s = Some(std::string("data"));
-    auto taken = s.take();
+    Option<std::string> s     = Some(std::string("data"));
+    auto                taken = s.take();
     ASSERT_TRUE(taken.is_some());
     EXPECT_EQ(taken.unwrap(), "data");
-    EXPECT_TRUE(s.is_none());  // 原对象变 None
+    EXPECT_TRUE(s.is_none());   // 原对象变 None
 
     Option<int> none;
     EXPECT_TRUE(none.take().is_none());
@@ -199,19 +197,19 @@ TEST(OptionTest, TakeMovesOutAndResets) {
 
 TEST(OptionTest, OkOrConvertsToResult) {
     Option<int> some = Some(10);
-    auto ok = some.ok_or(std::string("missing"));
+    auto        ok   = some.ok_or(std::string("missing"));
     ASSERT_TRUE(ok.is_ok());
     EXPECT_EQ(ok.unwrap(), 10);
 
     Option<int> none;
-    auto err = none.ok_or(std::string("missing"));
+    auto        err = none.ok_or(std::string("missing"));
     ASSERT_TRUE(err.is_err());
     EXPECT_EQ(err.unwrap_err(), "missing");
 }
 
 TEST(OptionTest, ResultOkAndErrConvertBack) {
     Result<int, std::string> ok_result = Ok(3);
-    auto as_option = ok_result.ok();
+    auto                     as_option = ok_result.ok();
     ASSERT_TRUE(as_option.is_some());
     EXPECT_EQ(as_option.unwrap(), 3);
     EXPECT_TRUE(ok_result.err().is_none());
@@ -224,8 +222,8 @@ TEST(OptionTest, ResultOkAndErrConvertBack) {
 }
 
 TEST(OptionTest, ResultOkMovesValue) {
-    Result<std::unique_ptr<int>, std::string> r = Ok(std::make_unique<int>(5));
-    auto opt = std::move(r).ok();
+    Result<std::unique_ptr<int>, std::string> r   = Ok(std::make_unique<int>(5));
+    auto                                      opt = std::move(r).ok();
     ASSERT_TRUE(opt.is_some());
     EXPECT_EQ(*opt.unwrap(), 5);
 }
@@ -233,7 +231,7 @@ TEST(OptionTest, ResultOkMovesValue) {
 TEST(OptionTest, ResultVoidErrStillWorks) {
     // Result<void, E> 没有 ok()（Option<void> 无意义），但 err() 可用。
     Result<void, int> r = Err(7);
-    auto e = r.err();
+    auto              e = r.err();
     ASSERT_TRUE(e.is_some());
     EXPECT_EQ(e.unwrap(), 7);
 }
@@ -248,8 +246,8 @@ TEST(OptionTest, EqualitySemantics) {
     EXPECT_NE((Option<int>{}), Some(1));
 
     Option<int> a, b;
-    EXPECT_EQ(a, b);           // 两个 None 相等
-    EXPECT_TRUE(a == None);    // 与哨兵比较
+    EXPECT_EQ(a, b);          // 两个 None 相等
+    EXPECT_TRUE(a == None);   // 与哨兵比较
     EXPECT_TRUE(Some(1) != None);
 }
 
@@ -262,7 +260,7 @@ TEST(OptionTest, SwapExchangesContents) {
 
     Option<int> c = Some(3);
     Option<int> d;
-    swap(c, d);  // 非成员版本
+    swap(c, d);   // 非成员版本
     EXPECT_TRUE(c.is_none());
     EXPECT_EQ(d.unwrap(), 3);
 }
@@ -274,7 +272,7 @@ TEST(OptionTest, HashWorksInUnorderedContainer) {
     set.insert(Some(2));
     set.insert(Option<int>{});
 
-    EXPECT_EQ(set.size(), 3u);  // Some(1) 去重
+    EXPECT_EQ(set.size(), 3u);   // Some(1) 去重
     EXPECT_TRUE(set.count(Some(1)) > 0);
     EXPECT_TRUE(set.count(Option<int>{}) > 0);
     EXPECT_TRUE(set.count(Some(3)) == 0);
@@ -312,23 +310,32 @@ namespace {
 struct Counter {
     static int constructed;
     static int destructed;
-    int value;
-    explicit Counter(int v) : value(v) { ++constructed; }
-    Counter(const Counter& o) : value(o.value) { ++constructed; }
-    Counter(Counter&& o) noexcept : value(o.value) { ++constructed; }
+    int        value;
+    explicit Counter(int v)
+        : value(v) {
+        ++constructed;
+    }
+    Counter(const Counter& o)
+        : value(o.value) {
+        ++constructed;
+    }
+    Counter(Counter&& o) noexcept
+        : value(o.value) {
+        ++constructed;
+    }
     ~Counter() { ++destructed; }
 };
 int Counter::constructed = 0;
-int Counter::destructed = 0;
-}  // namespace
+int Counter::destructed  = 0;
+}   // namespace
 
 TEST(OptionTest, ConstructionDestructionAreBalanced) {
     Counter::constructed = 0;
-    Counter::destructed = 0;
+    Counter::destructed  = 0;
     {
         Option<Counter> a = Some(Counter(1));   // 移动构造 1 次（+Some 工厂转移）
         Option<Counter> b;                      // None：不构造
-        auto mapped = a.map([](const Counter& c) { return c.value * 2; });
+        auto            mapped = a.map([](const Counter& c) { return c.value * 2; });
         ASSERT_TRUE(mapped.is_some());
         EXPECT_EQ(mapped.unwrap(), 2);
     }

@@ -2,7 +2,8 @@
 
 #include "libca/core/cast.hpp"
 
-namespace ca::core { namespace test {
+namespace ca::core {
+namespace test {
 
 using namespace testing;
 
@@ -24,8 +25,8 @@ struct DerivedB : Base {
 TEST(TypedCastTest, isaMatchesCorrectType) {
     DerivedA a;
     DerivedB b;
-    Base* baseA = &a;
-    Base* baseB = &b;
+    Base*    baseA = &a;
+    Base*    baseB = &b;
 
     EXPECT_TRUE(isa<DerivedA>(baseA));
     EXPECT_FALSE(isa<DerivedB>(baseA));
@@ -40,16 +41,16 @@ TEST(TypedCastTest, isaNullReturnsFalse) {
 
 TEST(TypedCastTest, castPerformsStaticDowncast) {
     DerivedA a;
-    Base* base = &a;
-    auto* casted = cast<DerivedA>(base);
+    Base*    base   = &a;
+    auto*    casted = cast<DerivedA>(base);
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->aValue(), 42);
 }
 
 TEST(TypedCastTest, castOnConstPreservesConst) {
     const DerivedA a;
-    const Base* base = &a;
-    auto* result = cast<const DerivedA>(base);
+    const Base*    base   = &a;
+    auto*          result = cast<const DerivedA>(base);
     ASSERT_NE(result, nullptr);
     EXPECT_EQ(result->aValue(), 42);
 }
@@ -57,7 +58,7 @@ TEST(TypedCastTest, castOnConstPreservesConst) {
 TEST(TypedCastTest, dynCastReturnsNullOnMismatch) {
     DerivedA a;
     DerivedB b;
-    Base* baseA = &a;
+    Base*    baseA = &a;
 
     auto* result = dyn_cast<DerivedB>(baseA);
     EXPECT_EQ(result, nullptr);
@@ -65,14 +66,14 @@ TEST(TypedCastTest, dynCastReturnsNullOnMismatch) {
 
 TEST(TypedCastTest, dynCastReturnsValidOnMatch) {
     DerivedA a;
-    Base* base = &a;
-    auto* result = dyn_cast<DerivedA>(base);
+    Base*    base   = &a;
+    auto*    result = dyn_cast<DerivedA>(base);
     ASSERT_NE(result, nullptr);
     EXPECT_EQ(result->aValue(), 42);
 }
 
 TEST(TypedCastTest, isaWithConst) {
-    DerivedA a;
+    DerivedA    a;
     const Base* base = &a;
     EXPECT_TRUE(isa<DerivedA>(base));
     EXPECT_FALSE(isa<DerivedB>(base));
@@ -80,8 +81,8 @@ TEST(TypedCastTest, isaWithConst) {
 
 TEST(TypedCastTest, dynCastWithConst) {
     const DerivedA a;
-    const Base* base = &a;
-    auto* result = dyn_cast<const DerivedA>(base);
+    const Base*    base   = &a;
+    auto*          result = dyn_cast<const DerivedA>(base);
     ASSERT_NE(result, nullptr);
     EXPECT_EQ(result->aValue(), 42);
 }
@@ -99,22 +100,22 @@ struct Animal : Polymorphic {
 struct Dog : Animal {
     CA_TYPE_TAG(Dog)
     const char* speak() const override { return "woof"; }
-    int fetch() const { return 42; }
+    int         fetch() const { return 42; }
 };
 
 struct Cat : Animal {
     CA_TYPE_TAG(Cat)
     const char* speak() const override { return "meow"; }
-    int purr() const { return 99; }
+    int         purr() const { return 99; }
 };
 
 TEST(TypedCastTest, CollectionOfBasePtrs) {
-    Dog d;
-    Cat c;
+    Dog                  d;
+    Cat                  c;
     std::vector<Animal*> animals = {&d, &c};
 
     int fetch_sum = 0;
-    int purr_sum = 0;
+    int purr_sum  = 0;
     for (auto* a : animals) {
         if (isa<Dog>(a)) {
             fetch_sum += cast<Dog>(a)->fetch();
@@ -127,7 +128,7 @@ TEST(TypedCastTest, CollectionOfBasePtrs) {
 }
 
 TEST(TypedCastTest, isaExactMatchNotHierarchy) {
-    Dog d;
+    Dog     d;
     Animal* a = &d;
 
     // isa 是精确类型匹配：Dog 的实际类型是 Dog，不是 Animal
@@ -136,8 +137,8 @@ TEST(TypedCastTest, isaExactMatchNotHierarchy) {
 }
 
 TEST(TypedCastTest, dynCastOnTypicalDispatch) {
-    Dog d;
-    Cat c;
+    Dog     d;
+    Cat     c;
     Animal* animals[] = {&d, &c};
 
     auto* dog = dyn_cast<Dog>(animals[0]);
@@ -157,7 +158,7 @@ TEST(TypedCastTest, MultiLevelHierarchy) {
         int speak_count = 0;
     };
 
-    Human h;
+    Human   h;
     Mammal* m = &h;
     Animal* a = &h;
 
@@ -168,4 +169,5 @@ TEST(TypedCastTest, MultiLevelHierarchy) {
     EXPECT_TRUE(isa<Human>(a));
 }
 
-}} // namespace ca::core::test
+}   // namespace test
+}   // namespace ca::core

@@ -18,17 +18,15 @@ using ca::opt::ParseErrorCategory;
 using ca::opt::Parser;
 
 // 持有参数字符串及其 argv 视图，避免悬垂指针（字符串生命周期与视图一致）。
-struct Argv
-{
-    int                     argc;
-    std::vector<std::string> storage;  // 持有 prog + args
+struct Argv {
+    int                      argc;
+    std::vector<std::string> storage;   // 持有 prog + args
     std::vector<const char*> argv;
 
     const char* const* data() const { return argv.data(); }
 };
 
-Argv make_argv(const std::vector<std::string>& args)
-{
+Argv make_argv(const std::vector<std::string>& args) {
     Argv a;
     a.storage.emplace_back("prog");
     for (const auto& s : args)
@@ -40,31 +38,29 @@ Argv make_argv(const std::vector<std::string>& args)
 }
 
 // C++17 兼容的 Arg 构造辅助（不用 C++20 指定初始化器）。
-Arg flag(std::string name, char short_name, std::string help = "")
-{
+Arg flag(std::string name, char short_name, std::string help = "") {
     Arg a;
-    a.name    = std::move(name);
-    a.kind    = OptKind::Flag;
-    a.help    = std::move(help);
-    if (short_name != 0) a.aliases = {std::string("-") + short_name};
+    a.name = std::move(name);
+    a.kind = OptKind::Flag;
+    a.help = std::move(help);
+    if (short_name != 0)
+        a.aliases = {std::string("-") + short_name};
     return a;
 }
 
-Arg opt(std::string name, char short_name, std::string help = "", std::string defv = "",
-        bool required = false)
-{
+Arg opt(std::string name, char short_name, std::string help = "", std::string defv = "", bool required = false) {
     Arg a;
-    a.name          = std::move(name);
-    a.kind          = OptKind::String;
-    a.help          = std::move(help);
-    if (short_name != 0) a.aliases = {std::string("-") + short_name};
+    a.name = std::move(name);
+    a.kind = OptKind::String;
+    a.help = std::move(help);
+    if (short_name != 0)
+        a.aliases = {std::string("-") + short_name};
     a.default_value = std::move(defv);
     a.required      = required;
     return a;
 }
 
-Command make_root_with_options()
-{
+Command make_root_with_options() {
     Command root;
     root.name = "prog";
     root.help = "a test program";
@@ -77,10 +73,9 @@ Command make_root_with_options()
 }
 
 // 验收标准：解析 -v --verbose --name value --name=value 等常见形态。
-TEST(OptParseTest, ShortFlag)
-{
+TEST(OptParseTest, ShortFlag) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"-v"});
+    Argv   argv = make_argv({"-v"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -89,58 +84,52 @@ TEST(OptParseTest, ShortFlag)
     EXPECT_EQ(result.get("verbose"), "true");
 }
 
-TEST(OptParseTest, LongFlag)
-{
+TEST(OptParseTest, LongFlag) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--verbose"});
+    Argv   argv = make_argv({"--verbose"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     EXPECT_TRUE(r.unwrap().has("verbose"));
 }
 
-TEST(OptParseTest, LongOptionWithSpaceValue)
-{
+TEST(OptParseTest, LongOptionWithSpaceValue) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--output", "file.txt"});
+    Argv   argv = make_argv({"--output", "file.txt"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     EXPECT_EQ(r.unwrap().get("output"), "file.txt");
 }
 
-TEST(OptParseTest, LongOptionWithEqualsValue)
-{
+TEST(OptParseTest, LongOptionWithEqualsValue) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--output=file.txt"});
+    Argv   argv = make_argv({"--output=file.txt"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     EXPECT_EQ(r.unwrap().get("output"), "file.txt");
 }
 
-TEST(OptParseTest, ShortOptionWithSpaceValue)
-{
+TEST(OptParseTest, ShortOptionWithSpaceValue) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"-o", "file.txt"});
+    Argv   argv = make_argv({"-o", "file.txt"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     EXPECT_EQ(r.unwrap().get("output"), "file.txt");
 }
 
-TEST(OptParseTest, ShortOptionWithAttachedValue)
-{
+TEST(OptParseTest, ShortOptionWithAttachedValue) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"-ofile.txt"});
+    Argv   argv = make_argv({"-ofile.txt"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     EXPECT_EQ(r.unwrap().get("output"), "file.txt");
 }
 
-TEST(OptParseTest, CombinedShortFlags)
-{
+TEST(OptParseTest, CombinedShortFlags) {
     // -v 加另一个 flag 的组合：这里 verbose + 假设有第二个布尔 flag。
     Command root;
     root.name = "prog";
@@ -150,7 +139,7 @@ TEST(OptParseTest, CombinedShortFlags)
         flag("gamma", 'g'),
     };
     Parser p(root);
-    Argv argv = make_argv({"-abg"});
+    Argv   argv = make_argv({"-abg"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -160,20 +149,18 @@ TEST(OptParseTest, CombinedShortFlags)
     EXPECT_TRUE(result.has("gamma"));
 }
 
-TEST(OptParseTest, DefaultAppliedWhenAbsent)
-{
+TEST(OptParseTest, DefaultAppliedWhenAbsent) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"-v"});
+    Argv   argv = make_argv({"-v"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok());
-    EXPECT_EQ(r.unwrap().get("count"), "1");  // 默认值
+    EXPECT_EQ(r.unwrap().get("count"), "1");   // 默认值
 }
 
-TEST(OptParseTest, DefaultOverriddenWhenProvided)
-{
+TEST(OptParseTest, DefaultOverriddenWhenProvided) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"-n", "5"});
+    Argv   argv = make_argv({"-n", "5"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok());
@@ -181,15 +168,14 @@ TEST(OptParseTest, DefaultOverriddenWhenProvided)
 }
 
 // 验收标准：required 选项缺失时返回明确错误。
-TEST(OptParseTest, MissingRequiredReturnsError)
-{
+TEST(OptParseTest, MissingRequiredReturnsError) {
     Command root;
     root.name = "prog";
     root.args = {
         opt("input", 'i', "input", "", true),
     };
     Parser p(root);
-    Argv argv = make_argv({});  // 不提供 -i
+    Argv   argv = make_argv({});   // 不提供 -i
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
@@ -200,15 +186,14 @@ TEST(OptParseTest, MissingRequiredReturnsError)
     EXPECT_NE(st.message.find("input"), std::string::npos);
 }
 
-TEST(OptParseTest, RequiredSatisfied)
-{
+TEST(OptParseTest, RequiredSatisfied) {
     Command root;
     root.name = "prog";
     root.args = {
         opt("input", 'i', "input", "", true),
     };
     Parser p(root);
-    Argv argv = make_argv({"-i", "data.bin"});
+    Argv   argv = make_argv({"-i", "data.bin"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -216,18 +201,17 @@ TEST(OptParseTest, RequiredSatisfied)
 }
 
 // 验收标准：子命令嵌套解析。
-TEST(OptParseTest, SubcommandDispatch)
-{
+TEST(OptParseTest, SubcommandDispatch) {
     Command root;
     root.name = "git";
     Command commit;
-    commit.name = "commit";
-    commit.help = "record changes";
-    commit.args = {opt("message", 'm', "msg")};
+    commit.name      = "commit";
+    commit.help      = "record changes";
+    commit.args      = {opt("message", 'm', "msg")};
     root.subcommands = {commit};
 
     Parser p(root);
-    Argv argv = make_argv({"commit", "-m", "hello"});
+    Argv   argv = make_argv({"commit", "-m", "hello"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -237,20 +221,19 @@ TEST(OptParseTest, SubcommandDispatch)
     EXPECT_EQ(result.get("message"), "hello");
 }
 
-TEST(OptParseTest, NestedSubcommands)
-{
+TEST(OptParseTest, NestedSubcommands) {
     Command root;
     root.name = "git";
     Command remote;
     remote.name = "remote";
     Command add;
-    add.name = "add";
-    add.args = {opt("name", 'n', "n", "", true)};
+    add.name           = "add";
+    add.args           = {opt("name", 'n', "n", "", true)};
     remote.subcommands = {add};
-    root.subcommands = {remote};
+    root.subcommands   = {remote};
 
     Parser p(root);
-    Argv argv = make_argv({"remote", "add", "-n", "origin"});
+    Argv   argv = make_argv({"remote", "add", "-n", "origin"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -262,8 +245,7 @@ TEST(OptParseTest, NestedSubcommands)
 }
 
 // 验收标准：-- 正确截断选项解析；-- 之后的 token 收集进 positionals()（v2 行为）。
-TEST(OptParseTest, DoubleDashTerminatesOptions)
-{
+TEST(OptParseTest, DoubleDashTerminatesOptions) {
     Parser p(make_root_with_options());
     // --verbose 出现，-- 之后的内容不解析为选项，而是全部进入位置参数。
     Argv argv = make_argv({"--verbose", "--", "--output", "plain.txt"});
@@ -272,17 +254,16 @@ TEST(OptParseTest, DoubleDashTerminatesOptions)
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     auto result = r.unwrap();
     EXPECT_TRUE(result.has("verbose"));
-    EXPECT_FALSE(result.has("output"));  // 在 -- 之后，不再解析为选项
+    EXPECT_FALSE(result.has("output"));   // 在 -- 之后，不再解析为选项
     ASSERT_EQ(result.positionals().size(), 2u);
     EXPECT_EQ(result.positionals()[0], "--output");
     EXPECT_EQ(result.positionals()[1], "plain.txt");
 }
 
 // 验收标准：--help 输出格式化帮助文本。
-TEST(OptParseTest, HelpReturnsCancelledStatusWithHelpText)
-{
+TEST(OptParseTest, HelpReturnsCancelledStatusWithHelpText) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--help"});
+    Argv   argv = make_argv({"--help"});
 
     auto r = p.parse(argv.argc, argv.data());
     // --help 走 Err 分支，category 为 HelpRequested（区别于真正的解析错误）。
@@ -293,40 +274,36 @@ TEST(OptParseTest, HelpReturnsCancelledStatusWithHelpText)
     EXPECT_NE(st.message.find("--verbose"), std::string::npos);
 }
 
-TEST(OptParseTest, ShortHelpFlag)
-{
+TEST(OptParseTest, ShortHelpFlag) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"-h"});
+    Argv   argv = make_argv({"-h"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::HelpRequested);
 }
 
-TEST(OptParseTest, UnknownLongOptionIsError)
-{
+TEST(OptParseTest, UnknownLongOptionIsError) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--nope"});
+    Argv   argv = make_argv({"--nope"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::UnknownOption);
 }
 
-TEST(OptParseTest, UnknownShortOptionIsError)
-{
+TEST(OptParseTest, UnknownShortOptionIsError) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"-z"});
+    Argv   argv = make_argv({"-z"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::UnknownOption);
 }
 
-TEST(OptParseTest, ValueOptionWithoutValueAtEndIsError)
-{
+TEST(OptParseTest, ValueOptionWithoutValueAtEndIsError) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--output"});  // 缺值
+    Argv   argv = make_argv({"--output"});   // 缺值
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
@@ -334,10 +311,9 @@ TEST(OptParseTest, ValueOptionWithoutValueAtEndIsError)
     EXPECT_EQ(r.unwrap_err().option, "output");
 }
 
-TEST(OptParseTest, FlagGivenInlineValueIsError)
-{
+TEST(OptParseTest, FlagGivenInlineValueIsError) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--verbose=yes"});
+    Argv   argv = make_argv({"--verbose=yes"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
@@ -345,17 +321,16 @@ TEST(OptParseTest, FlagGivenInlineValueIsError)
 }
 
 // name 是 has()/get() 的唯一 key，必须非空；空 name 在 parse 时报错。
-TEST(OptParseTest, EmptyNameIsRejected)
-{
+TEST(OptParseTest, EmptyNameIsRejected) {
     Command root;
     root.name = "prog";
     Arg a;
     a.aliases = {"-v"};
-    a.name    = "";  // 空 name，仅别名，应被拒绝
+    a.name    = "";   // 空 name，仅别名，应被拒绝
     a.kind    = OptKind::Flag;
     root.args = {a};
     Parser p(root);
-    Argv argv = make_argv({"-v"});
+    Argv   argv = make_argv({"-v"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
@@ -363,14 +338,13 @@ TEST(OptParseTest, EmptyNameIsRejected)
 }
 
 // required 与 default_value 互斥：有默认值时 required 永不触发，应在 parse 时报错。
-TEST(OptParseTest, RequiredWithDefaultIsRejected)
-{
+TEST(OptParseTest, RequiredWithDefaultIsRejected) {
     Command root;
     root.name = "prog";
     // required + default_value 同时为真，语义矛盾，应拒绝。
     root.args = {opt("cfg", 'c', "config", "default.ini", true)};
     Parser p(root);
-    Argv argv = make_argv({"-c", "x.ini"});
+    Argv   argv = make_argv({"-c", "x.ini"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
@@ -380,14 +354,13 @@ TEST(OptParseTest, RequiredWithDefaultIsRejected)
 
 // 根命令定义了 required 选项，用户直接进入子命令而未提供该 required 时应报错
 // （修复"根级 required 在子命令分派后被静默跳过"的回归）。
-TEST(OptParseTest, RootRequiredNotSkippedWhenEnteringSubcommand)
-{
+TEST(OptParseTest, RootRequiredNotSkippedWhenEnteringSubcommand) {
     Command root;
     root.name = "git";
-    root.args = {opt("repo", 'r', "repo path", "", true)};  // 根级 required
+    root.args = {opt("repo", 'r', "repo path", "", true)};   // 根级 required
     Command commit;
-    commit.name = "commit";
-    commit.args = {opt("message", 'm', "msg")};
+    commit.name      = "commit";
+    commit.args      = {opt("message", 'm', "msg")};
     root.subcommands = {commit};
 
     Parser p(root);
@@ -401,18 +374,17 @@ TEST(OptParseTest, RootRequiredNotSkippedWhenEnteringSubcommand)
 }
 
 // 根级 required 与子命令同时满足时应正常解析。
-TEST(OptParseTest, RootRequiredAndSubcommandBothSatisfied)
-{
+TEST(OptParseTest, RootRequiredAndSubcommandBothSatisfied) {
     Command root;
     root.name = "git";
     root.args = {opt("repo", 'r', "repo path", "", true)};
     Command commit;
-    commit.name = "commit";
-    commit.args = {opt("message", 'm', "msg")};
+    commit.name      = "commit";
+    commit.args      = {opt("message", 'm', "msg")};
     root.subcommands = {commit};
 
     Parser p(root);
-    Argv argv = make_argv({"-r", "/p", "commit", "-m", "hi"});
+    Argv   argv = make_argv({"-r", "/p", "commit", "-m", "hi"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -428,8 +400,7 @@ TEST(OptParseTest, RootRequiredAndSubcommandBothSatisfied)
 // ==========================================================================
 
 // 声明 Positional 后，裸 token 按顺序收集；与选项混排不冲突。
-TEST(OptV2Test, PositionalCollectedInOrder)
-{
+TEST(OptV2Test, PositionalCollectedInOrder) {
     Arg positional;
     positional.name = "pattern";
     positional.kind = OptKind::Positional;
@@ -444,7 +415,7 @@ TEST(OptV2Test, PositionalCollectedInOrder)
     root.args = {positional, case_flag};
 
     Parser p(root);
-    Argv argv = make_argv({"hello", "--ignore-case", "world"});
+    Argv   argv = make_argv({"hello", "--ignore-case", "world"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -456,10 +427,9 @@ TEST(OptV2Test, PositionalCollectedInOrder)
 }
 
 // 未声明 Positional 时的多余裸 token：报错而非静默丢弃（v2 行为变更）。
-TEST(OptV2Test, UnexpectedPositionalIsError)
-{
+TEST(OptV2Test, UnexpectedPositionalIsError) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"stray"});
+    Argv   argv = make_argv({"stray"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
@@ -468,8 +438,7 @@ TEST(OptV2Test, UnexpectedPositionalIsError)
 }
 
 // 多别名（含短名）：任意别名命中同一 canonical key。
-TEST(OptV2Test, AliasedOptionCanonicalKey)
-{
+TEST(OptV2Test, AliasedOptionCanonicalKey) {
     Arg input;
     input.name    = "input";
     input.aliases = {"-i", "--in"};
@@ -483,16 +452,16 @@ TEST(OptV2Test, AliasedOptionCanonicalKey)
     // 短别名
     {
         Parser p(root);
-        Argv argv = make_argv({"-i", "a.jar"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-i", "a.jar"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("input"), "a.jar");
     }
     // 长别名
     {
         Parser p(root);
-        Argv argv = make_argv({"--in=b.jar"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--in=b.jar"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("input"), "b.jar");
     }
@@ -500,8 +469,7 @@ TEST(OptV2Test, AliasedOptionCanonicalKey)
 
 // 多字符单横线别名（如 -vm-range）：按整 token 精确匹配，取值语义与长形态一致
 // （=value 内联 / 空格后继 / StringList 追加）。两字符短名的簇与附着展开不受影响。
-TEST(OptV2Test, MultiCharSingleDashAlias)
-{
+TEST(OptV2Test, MultiCharSingleDashAlias) {
     Arg range;
     range.name    = "vm-range";
     range.aliases = {"-vm-range"};
@@ -527,8 +495,8 @@ TEST(OptV2Test, MultiCharSingleDashAlias)
     // 空格取值 + Flag 裸出现
     {
         Parser p(root);
-        Argv argv = make_argv({"-vm-range", "1000:2000", "-vm-scan"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-vm-range", "1000:2000", "-vm-scan"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto parsed = r.unwrap();
         EXPECT_TRUE(parsed.has("vm-scan"));
@@ -538,33 +506,32 @@ TEST(OptV2Test, MultiCharSingleDashAlias)
     // =value 内联形态
     {
         Parser p(root);
-        Argv argv = make_argv({"-start-delay=300"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-start-delay=300"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get_int("start-delay"), 300);
     }
     // 多次出现追加（StringList）
     {
         Parser p(root);
-        Argv argv = make_argv({"-vm-range", "a", "-vm-range", "b"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-vm-range", "a", "-vm-range", "b"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
-        EXPECT_EQ(r.unwrap().get_list("vm-range"),
-                  (std::vector<std::string>{"a", "b"}));
+        EXPECT_EQ(r.unwrap().get_list("vm-range"), (std::vector<std::string>{"a", "b"}));
     }
     // 带值别名位于参数末尾：MissingValue 而非拆成短簇
     {
         Parser p(root);
-        Argv argv = make_argv({"-vm-range"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-vm-range"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MissingValue);
     }
     // 未注册的多字符单横线 token：报全名（不截断为首字符短名）
     {
         Parser p(root);
-        Argv argv = make_argv({"-vm-scanx"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-vm-scanx"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::UnknownOption);
         EXPECT_EQ(r.unwrap_err().message, "unknown option: -vm-scanx");
@@ -572,8 +539,8 @@ TEST(OptV2Test, MultiCharSingleDashAlias)
     // 未注册的 -name=value 形态：报去值后的全名
     {
         Parser p(root);
-        Argv argv = make_argv({"-vm-scanx=1"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-vm-scanx=1"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::UnknownOption);
         EXPECT_EQ(r.unwrap_err().message, "unknown option: -vm-scanx");
@@ -581,8 +548,7 @@ TEST(OptV2Test, MultiCharSingleDashAlias)
 }
 
 // Int 类型化：合法值 get_int 取回；非法整数在 parse 阶段报错。
-TEST(OptV2Test, IntTypeValidAndInvalid)
-{
+TEST(OptV2Test, IntTypeValidAndInvalid) {
     Arg timeout;
     timeout.name = "timeout";
     timeout.kind = OptKind::Int;
@@ -594,15 +560,15 @@ TEST(OptV2Test, IntTypeValidAndInvalid)
 
     {
         Parser p(root);
-        Argv argv = make_argv({"--timeout", "120"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--timeout", "120"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get_int("timeout"), 120);
     }
     {
         Parser p(root);
-        Argv argv = make_argv({"--timeout=12abc"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--timeout=12abc"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::InvalidInteger);
         EXPECT_EQ(r.unwrap_err().option, "timeout");
@@ -611,22 +577,21 @@ TEST(OptV2Test, IntTypeValidAndInvalid)
     // 负数与溢出边界
     {
         Parser p(root);
-        Argv argv = make_argv({"--timeout", "-5"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--timeout", "-5"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get_int("timeout"), -5);
     }
     {
         Parser p(root);
-        Argv argv = make_argv({"--timeout", "99999999999999"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--timeout", "99999999999999"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
     }
 }
 
 // StringList：逗号拆分与多次出现追加，按序合并。
-TEST(OptV2Test, StringListCommaAndRepeated)
-{
+TEST(OptV2Test, StringListCommaAndRepeated) {
     Arg pass;
     pass.name    = "define";
     pass.aliases = {"-D"};
@@ -638,7 +603,7 @@ TEST(OptV2Test, StringListCommaAndRepeated)
     root.args = {pass};
 
     Parser p(root);
-    Argv argv = make_argv({"--define=A,B", "-DC"});
+    Argv   argv = make_argv({"--define=A,B", "-DC"});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
@@ -650,8 +615,7 @@ TEST(OptV2Test, StringListCommaAndRepeated)
 }
 
 // String last-wins；带默认的取值重载仅在未出现时生效。
-TEST(OptV2Test, LastWinsAndDefaultOverloads)
-{
+TEST(OptV2Test, LastWinsAndDefaultOverloads) {
     Arg output;
     output.name          = "output";
     output.kind          = OptKind::String;
@@ -666,8 +630,8 @@ TEST(OptV2Test, LastWinsAndDefaultOverloads)
     root.args = {output, level};
 
     Parser p(root);
-    Argv argv = make_argv({"--output", "a.bin", "--output", "b.bin"});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({"--output", "a.bin", "--output", "b.bin"});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     auto result = r.unwrap();
 
@@ -686,10 +650,9 @@ TEST(OptV2Test, LastWinsAndDefaultOverloads)
 // ==========================================================================
 
 // 带值选项收到空值（--name= 形式）报 EmptyValue。
-TEST(OptV2P1Test, EmptyInlineValueIsError)
-{
+TEST(OptV2P1Test, EmptyInlineValueIsError) {
     Parser p(make_root_with_options());
-    Argv argv = make_argv({"--output="});
+    Argv   argv = make_argv({"--output="});
 
     auto r = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
@@ -698,8 +661,7 @@ TEST(OptV2P1Test, EmptyInlineValueIsError)
 }
 
 // 互斥组：两个成员同时出现报 MutexConflict。
-TEST(OptV2P1Test, MutexConflictRejected)
-{
+TEST(OptV2P1Test, MutexConflictRejected) {
     Arg json;
     json.name = "json";
     json.kind = OptKind::Flag;
@@ -713,8 +675,8 @@ TEST(OptV2P1Test, MutexConflictRejected)
     root.mutex_groups = {{{"json", "yaml"}, false}};
 
     Parser p(root);
-    Argv argv = make_argv({"--json", "--yaml"});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({"--json", "--yaml"});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexConflict);
     // 无 label 的组：错误标识为成员名拼接。
@@ -722,15 +684,14 @@ TEST(OptV2P1Test, MutexConflictRejected)
     EXPECT_NE(r.unwrap_err().message.find("--json"), std::string::npos);
     // 只出现一个成员时合法。
     Parser p2(root);
-    Argv argv2 = make_argv({"--yaml"});
-    auto r2 = p2.parse(argv2.argc, argv2.data());
+    Argv   argv2 = make_argv({"--yaml"});
+    auto   r2    = p2.parse(argv2.argc, argv2.data());
     ASSERT_TRUE(r2.is_ok()) << r2.unwrap_err().message;
     EXPECT_TRUE(r2.unwrap().has("yaml"));
 }
 
 // 带 label 的互斥组：错误标识回填 label，供下游按组分派文案。
-TEST(OptV2P1Test, MutexGroupLabelInError)
-{
+TEST(OptV2P1Test, MutexGroupLabelInError) {
     Arg schema;
     schema.name = "dump-config-schema";
     schema.kind = OptKind::OptionalString;
@@ -742,26 +703,26 @@ TEST(OptV2P1Test, MutexGroupLabelInError)
     root.name = "prog";
     root.args = {schema, tmpl};
     MutexGroup once;
-    once.names  = {"dump-config-schema", "dump-config-template"};
-    once.label  = "dump_once";
+    once.names        = {"dump-config-schema", "dump-config-template"};
+    once.label        = "dump_once";
     root.mutex_groups = {once};
 
     {
         Parser p(root);
-        Argv argv = make_argv({"--dump-config-schema", "--dump-config-template"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--dump-config-schema", "--dump-config-template"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexConflict);
         EXPECT_EQ(r.unwrap_err().group, "dump_once");
     }
     {
-        MutexGroup req = once;
-        req.required   = true;
-        Command root2  = root;
+        MutexGroup req     = once;
+        req.required       = true;
+        Command root2      = root;
         root2.mutex_groups = {req};
         Parser p(root2);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexRequired);
         EXPECT_EQ(r.unwrap_err().group, "dump_once");
@@ -769,8 +730,7 @@ TEST(OptV2P1Test, MutexGroupLabelInError)
 }
 
 // required 互斥组：全缺报 MutexRequired；出现其一即通过。
-TEST(OptV2P1Test, MutexRequiredEnforced)
-{
+TEST(OptV2P1Test, MutexRequiredEnforced) {
     Arg a;
     a.name = "tcp";
     a.kind = OptKind::Flag;
@@ -784,20 +744,19 @@ TEST(OptV2P1Test, MutexRequiredEnforced)
     root.mutex_groups = {{{"tcp", "unix"}, true}};
 
     Parser p(root);
-    Argv argv = make_argv({});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexRequired);
 
     Parser p2(root);
-    Argv argv2 = make_argv({"--tcp"});
-    auto r2 = p2.parse(argv2.argc, argv2.data());
+    Argv   argv2 = make_argv({"--tcp"});
+    auto   r2    = p2.parse(argv2.argc, argv2.data());
     ASSERT_TRUE(r2.is_ok()) << r2.unwrap_err().message;
 }
 
 // 互斥组引用未注册的选项名：InvalidDefinition。
-TEST(OptV2P1Test, MutexGroupUnknownMemberIsInvalidDefinition)
-{
+TEST(OptV2P1Test, MutexGroupUnknownMemberIsInvalidDefinition) {
     Arg a;
     a.name = "tcp";
     a.kind = OptKind::Flag;
@@ -808,16 +767,15 @@ TEST(OptV2P1Test, MutexGroupUnknownMemberIsInvalidDefinition)
     root.mutex_groups = {{{"tcp", "nope"}, false}};
 
     Parser p(root);
-    Argv argv = make_argv({"--tcp"});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({"--tcp"});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::InvalidDefinition);
     EXPECT_NE(r.unwrap_err().message.find("nope"), std::string::npos);
 }
 
 // 进入子命令前父命令的互斥约束同样生效（不被分派跳过）。
-TEST(OptV2P1Test, ParentMutexCheckedBeforeSubcommand)
-{
+TEST(OptV2P1Test, ParentMutexCheckedBeforeSubcommand) {
     Arg json;
     json.name = "json";
     json.kind = OptKind::Flag;
@@ -830,19 +788,18 @@ TEST(OptV2P1Test, ParentMutexCheckedBeforeSubcommand)
     root.args         = {json, xml};
     root.mutex_groups = {{{"json", "xml"}, false}};
     Command show;
-    show.name = "show";
+    show.name        = "show";
     root.subcommands = {show};
 
     Parser p(root);
-    Argv argv = make_argv({"--json", "--xml", "show"});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({"--json", "--xml", "show"});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexConflict);
 }
 
 // help 渲染：分组标签成为节标题；互斥成员带标注。
-TEST(OptV2P1Test, HelpRendersGroupsAndMutexAnnotation)
-{
+TEST(OptV2P1Test, HelpRendersGroupsAndMutexAnnotation) {
     Arg verbose;
     verbose.name = "verbose";
     verbose.kind = OptKind::Flag;
@@ -866,8 +823,8 @@ TEST(OptV2P1Test, HelpRendersGroupsAndMutexAnnotation)
     root.mutex_groups = {{{"input", "output"}, false}};
 
     Parser p(root);
-    Argv argv = make_argv({"--help"});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({"--help"});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     const std::string help = r.unwrap_err().message;
     // 默认节仍存在
@@ -880,16 +837,15 @@ TEST(OptV2P1Test, HelpRendersGroupsAndMutexAnnotation)
 }
 
 // 自定义 usage 行替换自动生成部分。
-TEST(OptV2P1Test, CustomUsageLine)
-{
+TEST(OptV2P1Test, CustomUsageLine) {
     Command root;
     root.name  = "demo";
     root.usage = "demo [--backend <name>] <in> <out>";
     root.help  = "convert files";
 
     Parser p(root);
-    Argv argv = make_argv({"--help"});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({"--help"});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_err());
     const std::string help = r.unwrap_err().message;
     EXPECT_NE(help.find("Usage: demo [--backend <name>] <in> <out>\n"), std::string::npos);
@@ -898,14 +854,11 @@ TEST(OptV2P1Test, CustomUsageLine)
 }
 
 // to_status_code 桥接：HelpRequested -> CANCELLED，InvalidDefinition -> FAILED_PRECONDITION。
-TEST(OptV2P1Test, ToStatusCodeBridge)
-{
+TEST(OptV2P1Test, ToStatusCodeBridge) {
     using ca::opt::to_status_code;
     EXPECT_EQ(to_status_code(ParseErrorCategory::HelpRequested), ca::core::StatusCode::CANCELLED);
-    EXPECT_EQ(to_status_code(ParseErrorCategory::InvalidDefinition),
-              ca::core::StatusCode::FAILED_PRECONDITION);
-    EXPECT_EQ(to_status_code(ParseErrorCategory::UnknownOption),
-              ca::core::StatusCode::INVALID_ARGUMENT);
+    EXPECT_EQ(to_status_code(ParseErrorCategory::InvalidDefinition), ca::core::StatusCode::FAILED_PRECONDITION);
+    EXPECT_EQ(to_status_code(ParseErrorCategory::UnknownOption), ca::core::StatusCode::INVALID_ARGUMENT);
 }
 
 // ==========================================================================
@@ -913,8 +866,7 @@ TEST(OptV2P1Test, ToStatusCodeBridge)
 // ==========================================================================
 
 // 三级优先级：静态 default < 注入初值 < 命令行显式出现。
-TEST(OptV2P2Test, InitialValuesPrecedence)
-{
+TEST(OptV2P2Test, InitialValuesPrecedence) {
     Arg output;
     output.name          = "output";
     output.kind          = OptKind::String;
@@ -929,32 +881,31 @@ TEST(OptV2P2Test, InitialValuesPrecedence)
     // 无 CLI：取注入初值。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data(), initials);
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data(), initials);
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("output"), "from-config");
     }
     // 有 CLI：CLI 覆盖注入初值。
     {
         Parser p(root);
-        Argv argv = make_argv({"--output", "from-cli"});
-        auto r = p.parse(argv.argc, argv.data(), initials);
+        Argv   argv = make_argv({"--output", "from-cli"});
+        auto   r    = p.parse(argv.argc, argv.data(), initials);
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("output"), "from-cli");
     }
     // 无初值无 CLI：回落静态默认。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("output"), "from-default");
     }
 }
 
 // 注入初值的 Int 校验与空串拒绝；未知名字静默忽略；Flag 不参与注入。
-TEST(OptV2P2Test, InitialValuesValidationAndScope)
-{
+TEST(OptV2P2Test, InitialValuesValidationAndScope) {
     Arg timeout;
     timeout.name = "timeout";
     timeout.kind = OptKind::Int;
@@ -970,8 +921,8 @@ TEST(OptV2P2Test, InitialValuesValidationAndScope)
     // 非法整数初值。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data(), {{"timeout", "12x"}});
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data(), {{"timeout", "12x"}});
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::InvalidInteger);
         EXPECT_EQ(r.unwrap_err().option, "timeout");
@@ -979,17 +930,16 @@ TEST(OptV2P2Test, InitialValuesValidationAndScope)
     // 空串初值。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data(), {{"timeout", ""}});
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data(), {{"timeout", ""}});
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::EmptyValue);
     }
     // 未知名字忽略，合法整数生效，Flag 注入被忽略（保持未置位）。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data(),
-                         {{"nope", "x"}, {"timeout", "42"}, {"verbose", "true"}});
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data(), {{"nope", "x"}, {"timeout", "42"}, {"verbose", "true"}});
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
         EXPECT_EQ(result.get_int("timeout"), 42);
@@ -998,8 +948,7 @@ TEST(OptV2P2Test, InitialValuesValidationAndScope)
 }
 
 // StringList 初值按逗号拆分追加，且与 CLI 出现按序合并。
-TEST(OptV2P2Test, InitialValuesStringListAppend)
-{
+TEST(OptV2P2Test, InitialValuesStringListAppend) {
     Arg define;
     define.name    = "define";
     define.aliases = {"-D"};
@@ -1010,8 +959,8 @@ TEST(OptV2P2Test, InitialValuesStringListAppend)
     root.args = {define};
 
     Parser p(root);
-    Argv argv = make_argv({"-DC"});
-    auto r = p.parse(argv.argc, argv.data(), {{"define", "A,B"}});
+    Argv   argv = make_argv({"-DC"});
+    auto   r    = p.parse(argv.argc, argv.data(), {{"define", "A,B"}});
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     auto list = r.unwrap().get_list("define");
     ASSERT_EQ(list.size(), 3u);
@@ -1021,8 +970,7 @@ TEST(OptV2P2Test, InitialValuesStringListAppend)
 }
 
 // 进入子命令时同样按其选项名匹配注入初值；required 与互斥组把注入视为已提供。
-TEST(OptV2P2Test, InitialValuesSubcommandAndConstraints)
-{
+TEST(OptV2P2Test, InitialValuesSubcommandAndConstraints) {
     Arg message;
     message.name     = "message";
     message.aliases  = {"-m"};
@@ -1043,16 +991,15 @@ TEST(OptV2P2Test, InitialValuesSubcommandAndConstraints)
     commit.args         = {message, amend, gpg_sign};
     commit.mutex_groups = {{{"amend", "gpg-sign"}, true}};
 
-    const std::unordered_map<std::string, std::string> initials = {{"message", "hi"},
-                                                                   {"gpg-sign", "key-1"}};
+    const std::unordered_map<std::string, std::string> initials = {{"message", "hi"}, {"gpg-sign", "key-1"}};
 
     Command root;
     root.name        = "git";
     root.subcommands = {commit};
 
     Parser p(root);
-    Argv argv = make_argv({"commit"});
-    auto r = p.parse(argv.argc, argv.data(), initials);
+    Argv   argv = make_argv({"commit"});
+    auto   r    = p.parse(argv.argc, argv.data(), initials);
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     auto result = r.unwrap();
     EXPECT_EQ(result.get("message"), "hi");
@@ -1062,14 +1009,13 @@ TEST(OptV2P2Test, InitialValuesSubcommandAndConstraints)
 }
 
 // 元数据只读视图：root() 提供 const 访问供下游导出 schema。
-TEST(OptV2P2Test, RootMetadataAccess)
-{
+TEST(OptV2P2Test, RootMetadataAccess) {
     Arg input;
-    input.name    = "input";
-    input.aliases = {"-i"};
-    input.kind    = OptKind::String;
-    input.group   = "Source";
-    input.help    = "input file";
+    input.name     = "input";
+    input.aliases  = {"-i"};
+    input.kind     = OptKind::String;
+    input.group    = "Source";
+    input.help     = "input file";
     input.required = true;
 
     Command root;
@@ -1077,7 +1023,7 @@ TEST(OptV2P2Test, RootMetadataAccess)
     root.usage = "demo [options] <in>";
     root.args  = {input};
 
-    const Parser p(root);
+    const Parser   p(root);
     const Command& meta = p.root();
     EXPECT_EQ(meta.name, "demo");
     EXPECT_EQ(meta.usage, "demo [options] <in>");
@@ -1091,8 +1037,7 @@ TEST(OptV2P2Test, RootMetadataAccess)
 
 // help_text：groups 为空渲染全部；指定 groups 时仅保留对应分组节，
 // 未分组选项节省略，位置参数不受过滤影响。
-TEST(OptV2P2Test, HelpTextGroupFilter)
-{
+TEST(OptV2P2Test, HelpTextGroupFilter) {
     Arg verbose;
     verbose.name = "verbose";
     verbose.kind = OptKind::Flag;
@@ -1141,8 +1086,7 @@ TEST(OptV2P2Test, HelpTextGroupFilter)
 using ca::opt::ValueSource;
 
 // source_of 区分三种来源；CLI 覆盖注入后来源随之翻转为 CommandLine。
-TEST(OptV2ProvenanceTest, SourceOfDistinguishesThreeOrigins)
-{
+TEST(OptV2ProvenanceTest, SourceOfDistinguishesThreeOrigins) {
     Arg output;
     output.name          = "output";
     output.kind          = OptKind::String;
@@ -1159,8 +1103,8 @@ TEST(OptV2ProvenanceTest, SourceOfDistinguishesThreeOrigins)
     // 无 CLI、有注入：output=Initial，level=None。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data(), {{"level", "3"}});
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data(), {{"level", "3"}});
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
         EXPECT_EQ(result.source_of("output"), ValueSource::Default);
@@ -1170,8 +1114,8 @@ TEST(OptV2ProvenanceTest, SourceOfDistinguishesThreeOrigins)
     // CLI 显式给出：覆盖注入，来源翻转为 CommandLine。
     {
         Parser p(root);
-        Argv argv = make_argv({"--output", "from-cli"});
-        auto r = p.parse(argv.argc, argv.data(), {{"output", "from-config"}});
+        Argv   argv = make_argv({"--output", "from-cli"});
+        auto   r    = p.parse(argv.argc, argv.data(), {{"output", "from-config"}});
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
         EXPECT_EQ(result.get("output"), "from-cli");
@@ -1180,8 +1124,7 @@ TEST(OptV2ProvenanceTest, SourceOfDistinguishesThreeOrigins)
 }
 
 // 两个带默认值成员同组：空命令行不再误报冲突（静态默认不算选择）。
-TEST(OptV2ProvenanceTest, MutexDefaultsNoFalseConflict)
-{
+TEST(OptV2ProvenanceTest, MutexDefaultsNoFalseConflict) {
     Arg json;
     json.name          = "format-json";
     json.kind          = OptKind::String;
@@ -1198,8 +1141,8 @@ TEST(OptV2ProvenanceTest, MutexDefaultsNoFalseConflict)
     root.mutex_groups = {{{"format-json", "format-yaml"}, false}};
 
     Parser p(root);
-    Argv argv = make_argv({});
-    auto r = p.parse(argv.argc, argv.data());
+    Argv   argv = make_argv({});
+    auto   r    = p.parse(argv.argc, argv.data());
     ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
     auto result = r.unwrap();
     // 默认值仍然生效可取。
@@ -1209,8 +1152,7 @@ TEST(OptV2ProvenanceTest, MutexDefaultsNoFalseConflict)
 }
 
 // 注入初值是显式选择：两个成员都注入仍报冲突。
-TEST(OptV2ProvenanceTest, MutexInitialChoicesConflict)
-{
+TEST(OptV2ProvenanceTest, MutexInitialChoicesConflict) {
     Arg json;
     json.name = "format-json";
     json.kind = OptKind::String;
@@ -1224,17 +1166,15 @@ TEST(OptV2ProvenanceTest, MutexInitialChoicesConflict)
     root.mutex_groups = {{{"format-json", "format-yaml"}, false}};
 
     Parser p(root);
-    Argv argv = make_argv({});
-    auto r = p.parse(argv.argc, argv.data(),
-                     {{"format-json", "pretty"}, {"format-yaml", "raw"}});
+    Argv   argv = make_argv({});
+    auto   r    = p.parse(argv.argc, argv.data(), {{"format-json", "pretty"}, {"format-yaml", "raw"}});
     ASSERT_TRUE(r.is_err());
     EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexConflict);
 }
 
 // required 互斥组：纯默认成员不算满足，仍要求至少一个显式选择；
 // 一个成员带默认、用户显式选另一个时也不报冲突。
-TEST(OptV2ProvenanceTest, MutexRequiredIgnoresPureDefaults)
-{
+TEST(OptV2ProvenanceTest, MutexRequiredIgnoresPureDefaults) {
     Arg json;
     json.name          = "format-json";
     json.kind          = OptKind::String;
@@ -1252,27 +1192,27 @@ TEST(OptV2ProvenanceTest, MutexRequiredIgnoresPureDefaults)
     // 空命令行：默认值不算选择，报缺失。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexRequired);
     }
     // 注入初值算选择，满足 required 组。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data(), {{"format-json", "compact"}});
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data(), {{"format-json", "compact"}});
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().source_of("format-json"), ValueSource::Initial);
     }
     // 用户显式选择另一个带默认的成员：仅一个显式选择，无冲突。
     {
         Parser p(root);
-        Argv argv = make_argv({"--format-xml", "x.xml"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--format-xml", "x.xml"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
-        EXPECT_EQ(result.get("format-json"), "pretty");  // 未被选择的成员回落默认值
+        EXPECT_EQ(result.get("format-json"), "pretty");   // 未被选择的成员回落默认值
         EXPECT_EQ(result.source_of("format-xml"), ValueSource::CommandLine);
     }
 }
@@ -1282,8 +1222,7 @@ TEST(OptV2ProvenanceTest, MutexRequiredIgnoresPureDefaults)
 // ==========================================================================
 
 // 裸出现 = 已提供且值为空串（stdout 约定）；内联形态取值。
-TEST(OptV2OptionalTest, BareAndInlineForms)
-{
+TEST(OptV2OptionalTest, BareAndInlineForms) {
     Arg dump;
     dump.name    = "dump-config-schema";
     dump.kind    = OptKind::OptionalString;
@@ -1296,8 +1235,8 @@ TEST(OptV2OptionalTest, BareAndInlineForms)
     // 裸出现：值为空串，来源 CommandLine。
     {
         Parser p(root);
-        Argv argv = make_argv({"--dump-config-schema"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--dump-config-schema"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
         EXPECT_TRUE(result.has("dump-config-schema"));
@@ -1307,8 +1246,8 @@ TEST(OptV2OptionalTest, BareAndInlineForms)
     // 内联：写文件语义。
     {
         Parser p(root);
-        Argv argv = make_argv({"--dump-config-schema=out.json"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--dump-config-schema=out.json"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("dump-config-schema"), "out.json");
     }
@@ -1316,8 +1255,7 @@ TEST(OptV2OptionalTest, BareAndInlineForms)
 
 // 空格形态不消费后继 token：有 Positional 声明时进位置参数，
 // 无声明时报 UnexpectedArgument 且指向后继 token 而非缺值。
-TEST(OptV2OptionalTest, SpaceFormNeverConsumesNextToken)
-{
+TEST(OptV2OptionalTest, SpaceFormNeverConsumesNextToken) {
     Arg dump;
     dump.name = "dump";
     dump.kind = OptKind::OptionalString;
@@ -1328,8 +1266,8 @@ TEST(OptV2OptionalTest, SpaceFormNeverConsumesNextToken)
 
     {
         Parser p(root);
-        Argv argv = make_argv({"--dump", "out.json"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--dump", "out.json"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::UnexpectedArgument);
         EXPECT_EQ(r.unwrap_err().option, "out.json");
@@ -1341,8 +1279,8 @@ TEST(OptV2OptionalTest, SpaceFormNeverConsumesNextToken)
     root.args.push_back(pattern);
     {
         Parser p(root);
-        Argv argv = make_argv({"--dump", "out.json"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--dump", "out.json"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
         EXPECT_EQ(result.get("dump"), "");
@@ -1352,8 +1290,7 @@ TEST(OptV2OptionalTest, SpaceFormNeverConsumesNextToken)
 }
 
 // 短别名：裸 -d 与附着 -dfile；不与其它短选项组合展开。
-TEST(OptV2OptionalTest, ShortBareAndAttached)
-{
+TEST(OptV2OptionalTest, ShortBareAndAttached) {
     Arg dump;
     dump.name    = "dump";
     dump.aliases = {"-d"};
@@ -1365,23 +1302,22 @@ TEST(OptV2OptionalTest, ShortBareAndAttached)
 
     {
         Parser p(root);
-        Argv argv = make_argv({"-d"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-d"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("dump"), "");
     }
     {
         Parser p(root);
-        Argv argv = make_argv({"-dout.json"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"-dout.json"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("dump"), "out.json");
     }
 }
 
 // 缺席回落默认值；裸出现的空串覆盖默认值；注入初值可被 CLI 覆盖。
-TEST(OptV2OptionalTest, DefaultAndInitialInterplay)
-{
+TEST(OptV2OptionalTest, DefaultAndInitialInterplay) {
     Arg dump;
     dump.name          = "dump";
     dump.kind          = OptKind::OptionalString;
@@ -1396,8 +1332,8 @@ TEST(OptV2OptionalTest, DefaultAndInitialInterplay)
     // 缺席：静态默认。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
         EXPECT_EQ(result.get("dump"), "schema.json");
@@ -1406,16 +1342,16 @@ TEST(OptV2OptionalTest, DefaultAndInitialInterplay)
     // 注入初值。
     {
         Parser p(root);
-        Argv argv = make_argv({});
-        auto r = p.parse(argv.argc, argv.data(), initials);
+        Argv   argv = make_argv({});
+        auto   r    = p.parse(argv.argc, argv.data(), initials);
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         EXPECT_EQ(r.unwrap().get("dump"), "from-config");
     }
     // CLI 裸出现：空串覆盖注入初值（stdout 约定优先于配置文件）。
     {
         Parser p(root);
-        Argv argv = make_argv({"--dump"});
-        auto r = p.parse(argv.argc, argv.data(), initials);
+        Argv   argv = make_argv({"--dump"});
+        auto   r    = p.parse(argv.argc, argv.data(), initials);
         ASSERT_TRUE(r.is_ok()) << r.unwrap_err().message;
         auto result = r.unwrap();
         EXPECT_EQ(result.get("dump"), "");
@@ -1424,8 +1360,7 @@ TEST(OptV2OptionalTest, DefaultAndInitialInterplay)
 }
 
 // help 渲染 [=metavar] 形态；裸出现算互斥组的一次显式选择。
-TEST(OptV2OptionalTest, HelpAndMutexSemantics)
-{
+TEST(OptV2OptionalTest, HelpAndMutexSemantics) {
     Arg dump;
     dump.name    = "dump-schema";
     dump.kind    = OptKind::OptionalString;
@@ -1442,15 +1377,15 @@ TEST(OptV2OptionalTest, HelpAndMutexSemantics)
 
     {
         Parser p(root);
-        Argv argv = make_argv({"--help"});
-        auto r = p.parse(argv.argc, argv.data());
+        Argv   argv = make_argv({"--help"});
+        auto   r    = p.parse(argv.argc, argv.data());
         ASSERT_TRUE(r.is_err());
         EXPECT_NE(r.unwrap_err().message.find("--dump-schema [=file]"), std::string::npos);
     }
     {
         Parser p(root);
-        Argv argv = make_argv({"--quiet"});
-        auto r = p.parse(argv.argc, argv.data(), {{"dump-schema", "a.json"}});
+        Argv   argv = make_argv({"--quiet"});
+        auto   r    = p.parse(argv.argc, argv.data(), {{"dump-schema", "a.json"}});
         ASSERT_TRUE(r.is_err());
         EXPECT_EQ(r.unwrap_err().category, ParseErrorCategory::MutexConflict);
     }
@@ -1462,8 +1397,7 @@ TEST(OptV2OptionalTest, HelpAndMutexSemantics)
 
 // 子命令层 --help：usage 行 = 程序名 + 子命令路径 + [options]，
 // 不再出现旧缺陷的子命令名重复（"commit commit"）与程序名缺失。
-TEST(OptV2FixTest, SubcommandHelpUsageLine)
-{
+TEST(OptV2FixTest, SubcommandHelpUsageLine) {
     Command commit;
     commit.name = "commit";
     commit.help = "record changes";
@@ -1490,8 +1424,7 @@ TEST(OptV2FixTest, SubcommandHelpUsageLine)
 
 // 子命令自定义 usage：完整替换（含程序名，由定义方书写），
 // 不再前置子命令路径（旧实现会渲染 "Usage: commit git commit ..."）。
-TEST(OptV2FixTest, SubcommandCustomUsageFullyReplaces)
-{
+TEST(OptV2FixTest, SubcommandCustomUsageFullyReplaces) {
     Command commit;
     commit.name  = "commit";
     commit.help  = "record changes";
@@ -1512,8 +1445,7 @@ TEST(OptV2FixTest, SubcommandCustomUsageFullyReplaces)
 }
 
 // 根命令与 help_text 公开入口的 usage 行保持既有格式。
-TEST(OptV2FixTest, RootUsageLineUnchanged)
-{
+TEST(OptV2FixTest, RootUsageLineUnchanged) {
     Command root;
     root.name = "demo";
     root.help = "convert files";
@@ -1532,8 +1464,7 @@ TEST(OptV2FixTest, RootUsageLineUnchanged)
 }
 
 // -h 注册为 --host 的别名后按用户定义解析；未注册的 --help 仍触发内置帮助。
-TEST(OptV2FixTest, ShortHelpTokenOverridable)
-{
+TEST(OptV2FixTest, ShortHelpTokenOverridable) {
     Command root;
     root.name = "prog";
     root.help = "h as host";
@@ -1561,8 +1492,7 @@ TEST(OptV2FixTest, ShortHelpTokenOverridable)
 }
 
 // --help 注册为普通 Flag 后按定义解析（置位而非触发帮助）。
-TEST(OptV2FixTest, LongHelpTokenOverridable)
-{
+TEST(OptV2FixTest, LongHelpTokenOverridable) {
     Command root;
     root.name = "prog";
     root.help = "help as flag";
@@ -1581,8 +1511,7 @@ TEST(OptV2FixTest, LongHelpTokenOverridable)
 }
 
 // Int 严格化：前导空白（strtoll 会跳过）与尾部空白对称拒绝；显式正负号仍合法。
-TEST(OptV2FixTest, IntRejectsWhitespaceForms)
-{
+TEST(OptV2FixTest, IntRejectsWhitespaceForms) {
     Command root;
     root.name = "prog";
     root.help = "x";
@@ -1618,8 +1547,7 @@ TEST(OptV2FixTest, IntRejectsWhitespaceForms)
 
 // 跨层级同名选项：父命令 CLI 显式给值不被子命令的种子（default/注入初值）覆盖
 // ，命令行恒为最高的全局优先级跨层级成立。
-TEST(OptV2FixTest, AncestorCliValueSurvivesDescendantSeed)
-{
+TEST(OptV2FixTest, AncestorCliValueSurvivesDescendantSeed) {
     Arg level;
     level.name = "level";
     level.kind = OptKind::String;
@@ -1671,8 +1599,7 @@ TEST(OptV2FixTest, AncestorCliValueSurvivesDescendantSeed)
 
 // ---- HelpTable: two-column help row table ----
 
-TEST(HelpTableTest, RendersRelativeColumnsWithAutoWidth)
-{
+TEST(HelpTableTest, RendersRelativeColumnsWithAutoWidth) {
     HelpTable table;
     table.add("jar fix", "repair");
     table.add("jar extract <path>", "extract");
@@ -1680,12 +1607,10 @@ TEST(HelpTableTest, RendersRelativeColumnsWithAutoWidth)
     // Name column width = 18 (longest name); description column = 2 + 18 + 3 = 23.
     EXPECT_EQ(text,
               "  jar fix              repair\n"
-              "  jar extract <path>   extract\n"
-);
+              "  jar extract <path>   extract\n");
 }
 
-TEST(HelpTableTest, AbsoluteColumnMatchesLegacyHandPaddedOutput)
-{
+TEST(HelpTableTest, AbsoluteColumnMatchesLegacyHandPaddedOutput) {
     // Legacy hand-padded baseline (mjt.cmd.jar.help): description column starts at 26.
     HelpTable table;
     table.add("jar list", "list entries");
@@ -1693,12 +1618,10 @@ TEST(HelpTableTest, AbsoluteColumnMatchesLegacyHandPaddedOutput)
     const std::string text = table.render_to_column(2, 26);
     EXPECT_EQ(text,
               "  jar list                list entries\n"
-              "  jar extract <path>      extract entries\n"
-);
+              "  jar extract <path>      extract entries\n");
 }
 
-TEST(HelpTableTest, EmptyDescriptionOmitsTrailingPadding)
-{
+TEST(HelpTableTest, EmptyDescriptionOmitsTrailingPadding) {
     HelpTable table;
     table.add("bare", "");
     table.add("x", "desc");
@@ -1706,8 +1629,7 @@ TEST(HelpTableTest, EmptyDescriptionOmitsTrailingPadding)
     EXPECT_EQ(text, "bare\nx   desc\n");
 }
 
-TEST(HelpTableTest, OverlongNameDegradesToSingleSpace)
-{
+TEST(HelpTableTest, OverlongNameDegradesToSingleSpace) {
     HelpTable table;
     table.add("a-very-long-command-name-beyond-column", "desc");
     const std::string text = table.render_to_column(2, 10);
@@ -1716,22 +1638,25 @@ TEST(HelpTableTest, OverlongNameDegradesToSingleSpace)
     EXPECT_EQ(text, "  a-very-long-command-name-beyond-column desc\n");
 }
 
-TEST(HelpTableTest, Utf8NameCountsCodepointsNotBytes)
-{
+TEST(HelpTableTest, Utf8NameCountsCodepointsNotBytes) {
     HelpTable table;
-    table.add("\xe5\xad\x90" "\xe5\x91\xbd" "\xe4\xbb\xa4", "desc");   // 3 codepoints / 9 bytes
+    table.add("\xe5\xad\x90"
+              "\xe5\x91\xbd"
+              "\xe4\xbb\xa4",
+              "desc");   // 3 codepoints / 9 bytes
     table.add("ab", "d2");
     const std::string text = table.render(0, 5);
     // Longest name = 3 codepoints -> description column = 0 + 3 + 5 = 8:
     // the CJK name (width 3) pads 5 spaces, "ab" (width 2) pads 6 spaces.
     EXPECT_EQ(text,
-              "\xe5\xad\x90" "\xe5\x91\xbd" "\xe4\xbb\xa4" "     desc\n"
-              "ab      d2\n"
-);
+              "\xe5\xad\x90"
+              "\xe5\x91\xbd"
+              "\xe4\xbb\xa4"
+              "     desc\n"
+              "ab      d2\n");
 }
 
-TEST(HelpTableTest, EmptyTableRendersEmptyString)
-{
+TEST(HelpTableTest, EmptyTableRendersEmptyString) {
     HelpTable table;
     EXPECT_TRUE(table.empty());
     EXPECT_EQ(table.size(), 0u);
@@ -1740,8 +1665,7 @@ TEST(HelpTableTest, EmptyTableRendersEmptyString)
 
 // ---- #890 排版能力扩展：多列 / 块组合 / 折行 / CJK 宽度口径 ----
 
-TEST(HelpTableTest, MultiColumnRowsAlignPerColumn)
-{
+TEST(HelpTableTest, MultiColumnRowsAlignPerColumn) {
     HelpTable table;
     table.add_row({"git", "version control", "dvcs"});
     table.add_row({"make", "build", ""});
@@ -1752,8 +1676,7 @@ TEST(HelpTableTest, MultiColumnRowsAlignPerColumn)
               "make  build\n");
 }
 
-TEST(HelpTableTest, RawLinesComposeBlocksInOneTable)
-{
+TEST(HelpTableTest, RawLinesComposeBlocksInOneTable) {
     HelpTable table;
     table.add_raw("Subcommands:");
     table.add("jar fix", "repair");
@@ -1772,8 +1695,7 @@ TEST(HelpTableTest, RawLinesComposeBlocksInOneTable)
               "  -v, --verbose   chatty\n");
 }
 
-TEST(HelpTableTest, AppendMergesEntriesAndRecomputesWidth)
-{
+TEST(HelpTableTest, AppendMergesEntriesAndRecomputesWidth) {
     HelpTable a;
     a.add("jar", "archive tool");
     HelpTable b;
@@ -1787,8 +1709,7 @@ TEST(HelpTableTest, AppendMergesEntriesAndRecomputesWidth)
               "decompile  readable code\n");
 }
 
-TEST(HelpTableTest, AppendKeepsReceiverSettings)
-{
+TEST(HelpTableTest, AppendKeepsReceiverSettings) {
     HelpTable a;
     a.add("cmd", "desc");
     HelpTable b;
@@ -1804,8 +1725,7 @@ TEST(HelpTableTest, AppendKeepsReceiverSettings)
               "\xe5\xad\x90\xe5\x91\xbd\xe4\xbb\xa4 x\n");
 }
 
-TEST(HelpTableTest, WrapsLongDescriptionWithHangingIndent)
-{
+TEST(HelpTableTest, WrapsLongDescriptionWithHangingIndent) {
     HelpTable table;
     table.set_text_width(20);
     table.add("--output", "write result to the given file path");
@@ -1822,11 +1742,11 @@ TEST(HelpTableTest, WrapsLongDescriptionWithHangingIndent)
               "             path\n");
 }
 
-TEST(HelpTableTest, NewlineInDescriptionAlignsHangingIndent)
-{
+TEST(HelpTableTest, NewlineInDescriptionAlignsHangingIndent) {
     HelpTable table;
-    table.add("jar fix", "\xe4\xbf\xae\xe5\xa4\x8d\xe6\x8c\x87\xe5\xae\x9a"
-                         "\n\xe7\x9b\xae\xe6\xa0\x87\xe6\x96\x87\xe4\xbb\xb6");   // 修复指定\n目标文件
+    table.add("jar fix",
+              "\xe4\xbf\xae\xe5\xa4\x8d\xe6\x8c\x87\xe5\xae\x9a"
+              "\n\xe7\x9b\xae\xe6\xa0\x87\xe6\x96\x87\xe4\xbb\xb6");   // 修复指定\n目标文件
     const std::string text = table.render(2, 3);
     // 描述列 = 2 + 7 + 3 = 12；'\n' 硬换行续行悬挂对齐到描述列，不折行。
     EXPECT_EQ(text,
@@ -1834,8 +1754,7 @@ TEST(HelpTableTest, NewlineInDescriptionAlignsHangingIndent)
               "            \xe7\x9b\xae\xe6\xa0\x87\xe6\x96\x87\xe4\xbb\xb6\n");
 }
 
-TEST(HelpTableTest, OverlongWordHardSplitAtAvail)
-{
+TEST(HelpTableTest, OverlongWordHardSplitAtAvail) {
     HelpTable table;
     table.set_text_width(14);
     table.add("-p", "abcdefghij klm");
@@ -1847,15 +1766,15 @@ TEST(HelpTableTest, OverlongWordHardSplitAtAvail)
               "     j klm\n");
 }
 
-TEST(HelpTableTest, WrapCjkBreaksAtWideCharBoundary)
-{
+TEST(HelpTableTest, WrapCjkBreaksAtWideCharBoundary) {
     HelpTable table;
     table.set_width_mode(WidthMode::Display);
     table.set_text_width(10);
     // 修复指定的目标文件并输出结果（14 个 CJK 字）。
-    table.add("fix", "\xe4\xbf\xae\xe5\xa4\x8d\xe6\x8c\x87\xe5\xae\x9a\xe7\x9a\x84\xe7\x9b\xae"
-                     "\xe6\xa0\x87\xe6\x96\x87\xe4\xbb\xb6\xe5\xb9\xb6\xe8\xbe\x93\xe5\x87\xba"
-                     "\xe7\xbb\x93\xe6\x9e\x9c");
+    table.add("fix",
+              "\xe4\xbf\xae\xe5\xa4\x8d\xe6\x8c\x87\xe5\xae\x9a\xe7\x9a\x84\xe7\x9b\xae"
+              "\xe6\xa0\x87\xe6\x96\x87\xe4\xbb\xb6\xe5\xb9\xb6\xe8\xbe\x93\xe5\x87\xba"
+              "\xe7\xbb\x93\xe6\x9e\x9c");
     const std::string text = table.render(0, 2);
     // 描述列 = 0 + 3 + 2 = 5，可用 = 10 - 5 = 5：宽字符边界即断点，每行 2 字
     // （第 3 字放不下），14 字折成 7 行，续行悬挂对齐到描述列。
@@ -1869,8 +1788,7 @@ TEST(HelpTableTest, WrapCjkBreaksAtWideCharBoundary)
               "     \xe7\xbb\x93\xe6\x9e\x9c\n");
 }
 
-TEST(HelpTableTest, DisplayWidthModeAlignsCjkNamesByTerminalColumns)
-{
+TEST(HelpTableTest, DisplayWidthModeAlignsCjkNamesByTerminalColumns) {
     HelpTable table;
     table.set_width_mode(WidthMode::Display);
     table.add("\xe5\xad\x90\xe5\x91\xbd\xe4\xbb\xa4", "desc");   // 子命令：6 终端列 / 3 码点
@@ -1883,19 +1801,21 @@ TEST(HelpTableTest, DisplayWidthModeAlignsCjkNamesByTerminalColumns)
               "abc    d2\n");
 }
 
-TEST(HelpTableTest, DisplayWidthCombiningMarkCountsZero)
-{
+TEST(HelpTableTest, DisplayWidthCombiningMarkCountsZero) {
     HelpTable table;
     table.set_width_mode(WidthMode::Display);
-    table.add("e\xcc\x81" "cole", "desc");   // e + U+0301 组合符 + cole：显示宽 5
+    table.add("e\xcc\x81"
+              "cole",
+              "desc");   // e + U+0301 组合符 + cole：显示宽 5
     table.add("abcdef", "x");
     const std::string text = table.render(0, 1);
     // 组合符计 0："e\xcc\x81" "cole" 显示宽 = 5 → 描述列 = 0 + 6 + 1 = 7。
-    EXPECT_EQ(text, "e\xcc\x81" "cole  desc\nabcdef x\n");
+    EXPECT_EQ(text,
+              "e\xcc\x81"
+              "cole  desc\nabcdef x\n");
 }
 
-TEST(HelpTableTest, SingleColumnRowsWrapAsIndentedParagraph)
-{
+TEST(HelpTableTest, SingleColumnRowsWrapAsIndentedParagraph) {
     HelpTable table;
     table.set_text_width(12);
     table.add_row({"hello world again"});
@@ -1907,11 +1827,10 @@ TEST(HelpTableTest, SingleColumnRowsWrapAsIndentedParagraph)
               "  again\n");
 }
 
-TEST(HelpTableTest, RenderColumnsMixesAddAndAddRow)
-{
+TEST(HelpTableTest, RenderColumnsMixesAddAndAddRow) {
     HelpTable table;
-    table.add("fix", "repair a jar");          // 两格行（add 的历史形态）
-    table.add_row({"list", "show", "all"});    // 三格行
+    table.add("fix", "repair a jar");         // 两格行（add 的历史形态）
+    table.add_row({"list", "show", "all"});   // 三格行
     const std::string text = table.render_columns(0, 2);
     // 列数 = 3；col0 = max(3,4) = 4，col1 = max(12,4) = 12；
     // 两格行在第 3 格缺省为空 → rstrip 后无尾随空白。
@@ -1920,8 +1839,7 @@ TEST(HelpTableTest, RenderColumnsMixesAddAndAddRow)
               "list  show          all\n");
 }
 
-TEST(HelpTableTest, DisplayWidthInvalidUtf8ByteCountsOneNoLoss)
-{
+TEST(HelpTableTest, DisplayWidthInvalidUtf8ByteCountsOneNoLoss) {
     HelpTable table;
     table.set_width_mode(WidthMode::Display);
     // 非法续行字节 0x8A：help_utf8_next 走 0xFFFD 替换路径，按宽度 1 计、
@@ -1932,8 +1850,7 @@ TEST(HelpTableTest, DisplayWidthInvalidUtf8ByteCountsOneNoLoss)
     EXPECT_EQ(text, "\x8ax   d\n");
 }
 
-TEST(HelpTableTest, RenderColumnsWrapsLastColumnWithHangingAlign)
-{
+TEST(HelpTableTest, RenderColumnsWrapsLastColumnWithHangingAlign) {
     HelpTable table;
     table.set_text_width(9);
     table.add_row({"ab", "cd", "ef ghij"});

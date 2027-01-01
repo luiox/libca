@@ -52,4 +52,4 @@ public:
     virtual void on_error(const ParseError& err) = 0;
 };
 
-}  // namespace ca::json
+}   // namespace ca::json

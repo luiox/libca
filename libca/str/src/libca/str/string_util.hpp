@@ -68,8 +68,7 @@ public:
     // （此前 getline/find_first_of 实现会丢弃尾部空段，0.0.9 起统一）。
     static void split(std::vector<std::string>& output, const std::string& input);
     static void split(std::vector<std::string>& output, const std::string& input, char separator);
-    static void split(std::vector<std::string>& output, const std::string& input,
-                      const std::string& separators);
+    static void split(std::vector<std::string>& output, const std::string& input, const std::string& separators);
 
     static std::string join(const std::vector<std::string>& input);
     static std::string join(const std::vector<std::string>& input, char separator);
@@ -117,7 +116,7 @@ public:
     /// @param plus_as_space true 时将 '+' 解码为空格，用于表单风格解码。
     /// @return 成功返回解码后的字节串；遇到不完整或非法十六进制转义返回错误说明。
     static ca::core::Result<std::string, std::string> percent_decode(const std::string& input,
-                                                                      bool plus_as_space = false);
+                                                                     bool               plus_as_space = false);
 
     /// @brief URL 表单组件编码：空格编码为 '+'，其它非 unreserved 字节编码为 %HH。
     /// @param input 输入文本，按字节处理。
@@ -157,8 +156,6 @@ public:
     static bool starts_with(const std::string& input, const std::string& prefix);
     static bool ends_with(const std::string& input, const std::string& suffix);
     static bool contains(const std::string& input, const std::string& substr);
-
-    
 };
 
-} // namespace ca::str
+}   // namespace ca::str

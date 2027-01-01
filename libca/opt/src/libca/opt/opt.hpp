@@ -29,8 +29,7 @@
 namespace ca::opt {
 
 /// @brief 选项取值类型。
-enum class OptKind
-{
+enum class OptKind {
     /// 无值开关：`-v` / `--verbose`，出现即置位。
     Flag,
     /// 单字符串值：`--output file.txt`。重复出现时后者覆盖前者（last-wins）。
@@ -51,8 +50,7 @@ enum class OptKind
 };
 
 /// @brief 单个选项定义。
-struct Arg
-{
+struct Arg {
     /// 长名 canonical key（不含 --），如 "verbose"。必须非空：它是 has()/get() 取值的唯一 key，
     /// 即便选项只用短名也要提供一个长名作为存储 key。
     std::string name;
@@ -80,8 +78,7 @@ struct Arg
 /// @note 出现按显式选择判定：只有命令行显式给出或注入初值（initial_values）
 ///        算作选择；静态 default_value 预置不算，两个带默认值成员同组不会误报冲突，
 ///        但 required 组仍要求至少一个显式选择。
-struct MutexGroup
-{
+struct MutexGroup {
     /// 组内成员的 Arg::name（canonical key）列表，必须指向当前 Command 已注册的选项。
     std::vector<std::string> names;
     /// true 时整组一个都没出现报 MissingRequired 类错误。
@@ -92,8 +89,7 @@ struct MutexGroup
 };
 
 /// @brief 解析错误细分类别。文案与 i18n 归调用方；message 仅提供现成英文描述。
-enum class ParseErrorCategory
-{
+enum class ParseErrorCategory {
     /// 用户请求帮助（--help/-h）。message 承载完整帮助文本，arg 为空。
     HelpRequested,
     /// 未注册的选项名。
@@ -118,8 +114,7 @@ enum class ParseErrorCategory
 
 /// @brief 解析错误：类别 + 出错选项 canonical 名 + 现成英文描述。
 /// @note 字段顺序即聚合初始化顺序；group 置于末尾以兼容三元素初始化写法。
-struct ParseError
-{
+struct ParseError {
     ParseErrorCategory category{};
     /// 出错选项 canonical 名（不含 --）。不针对单一选项时为空；
     /// UnexpectedArgument 时承载多余的裸 token。
@@ -138,8 +133,7 @@ struct ParseError
 ///        其余 -> INVALID_ARGUMENT。
 StatusCode to_status_code(ParseErrorCategory category) noexcept;
 
-struct Command
-{
+struct Command {
     /// 命令名（子命令在命令行的标识，根命令名仅用于帮助文本）。
     std::string name;
     /// 命令描述。
@@ -167,8 +161,7 @@ struct Command
 std::string help_text(const Command& cmd, const std::vector<std::string>& groups = {});
 
 /// @brief 列宽计量口径。
-enum class WidthMode
-{
+enum class WidthMode {
     /// 每个码点计 1（默认，与历史行为逐字节一致；名称为 ASCII 标识符时两种口径等价）。
     Codepoint,
     /// 终端显示宽度（East Asian Width 近似）：Wide/Fullwidth（CJK、全角、Hangul 等）
@@ -185,8 +178,7 @@ enum class WidthMode
 ///          支持末列自动折行（set_text_width）与单元格内 '\n' 硬换行的悬挂对齐。
 ///          列宽口径默认按 UTF-8 码点数（历史行为）；名/描述含 CJK 时用
 ///          set_width_mode(WidthMode::Display) 按终端显示宽度计量。
-class HelpTable
-{
+class HelpTable {
 public:
     /// @brief 追加一行两列结构行。描述为空时只渲染名字（无尾随空白）。
     void add(std::string name, std::string description);
@@ -213,8 +205,7 @@ public:
 
     /// @brief 链式设置列宽计量口径。默认 WidthMode::Codepoint（历史行为）。
     /// @note 渲染期取当前口径计算全部宽度，add/add_row 之前或之后设置均可。
-    HelpTable& set_width_mode(WidthMode mode) noexcept
-    {
+    HelpTable& set_width_mode(WidthMode mode) noexcept {
         width_mode_ = mode;
         return *this;
     }
@@ -228,8 +219,7 @@ public:
     ///       （render_columns），续行悬挂对齐到该列起始列；断点为空格与宽字符
     ///       边界，单词超过整行可用宽度时按宽度硬切，永不截断丢字。落行时行尾
     ///       空格剥除、行首空格随断点丢弃，折行输出不作 verbatim 空格保留。
-    HelpTable& set_text_width(std::size_t columns) noexcept
-    {
+    HelpTable& set_text_width(std::size_t columns) noexcept {
         text_width_ = columns;
         return *this;
     }
@@ -262,8 +252,7 @@ public:
 
 private:
     /// 表条目：结构行（参与对齐）或原样行（verbatim，raw = true）。
-    struct Entry
-    {
+    struct Entry {
         bool                     raw;
         std::vector<std::string> cells;
     };
@@ -274,8 +263,7 @@ private:
 
 /// @brief 选项值的来源。区分命令行显式给值 / 注入初值 / 静态默认；
 ///        替代下游常见的 *Selected 标志族模式（显式覆盖告警、注入条件判定等）。
-enum class ValueSource
-{
+enum class ValueSource {
     /// 未提供：未出现且无默认值/注入初值。
     None,
     /// 命令行显式出现。
@@ -287,8 +275,7 @@ enum class ValueSource
 };
 
 /// @brief 解析结果。
-class ParseResult
-{
+class ParseResult {
 public:
     ParseResult() = default;
 
@@ -332,13 +319,12 @@ private:
     std::unordered_map<std::string, ValueSource> sources_;
     // 列表选项名 -> 追加的值序列。
     std::unordered_map<std::string, std::vector<std::string>> lists_;
-    std::vector<std::string> positionals_;
-    std::vector<std::string> subcommand_path_;
+    std::vector<std::string>                                  positionals_;
+    std::vector<std::string>                                  subcommand_path_;
 };
 
 /// @brief 命令行解析器。
-class Parser
-{
+class Parser {
 public:
     /// @brief 设置根命令定义（含选项与子命令树）。
     explicit Parser(Command root);
@@ -363,27 +349,24 @@ public:
     ///        StringList 初值按逗号拆分追加；Int 初值非法报 InvalidInteger、空串报
     ///        EmptyValue。required 把注入视为已提供；互斥组的冲突/缺失判定只把
     ///        命令行或注入算作选择，静态默认不算。来源可用 source_of() 查询。
-    ca::core::Result<ParseResult, ParseError> parse(
-        int argc, const char* const argv[],
-        const std::unordered_map<std::string, std::string>& initial_values);
+    ca::core::Result<ParseResult, ParseError> parse(int argc, const char* const argv[],
+                                                    const std::unordered_map<std::string, std::string>& initial_values);
 
 private:
     // 预置选项初值（静态默认 + 注入初值）。ParseResult 的友元写入点。
-    static bool seed_option_values(
-        const Command& cmd, const std::unordered_map<std::string, std::string>* initials,
-        ParseResult& result, ParseError& err_out);
+    static bool seed_option_values(const Command& cmd, const std::unordered_map<std::string, std::string>* initials,
+                                   ParseResult& result, ParseError& err_out);
 
     // 命中选项后的统一取值消费（长形态 --name 与多字符单横线别名 -name 共用）：
     // Flag/OptionalString 直接收尾，带值选项取内联值（=value）或空格后继 token，
     // 按 kind 校验后以 CommandLine 来源写入 result。display 为错误文案中的 token
     // 写法（如 "--output" / "-vm-range"）。失败时写入 err_out 并返回 false；
     // 成功时 i 推进到下一个未消费参数。
-    static bool consume_option_value(
-        const Arg& arg, const std::string& display, bool has_inline,
-        const std::string& inline_value, int argc, const char* const argv[],
-        int& i, ParseResult& result, ParseError& err_out);
+    static bool consume_option_value(const Arg& arg, const std::string& display, bool has_inline,
+                                     const std::string& inline_value, int argc, const char* const argv[], int& i,
+                                     ParseResult& result, ParseError& err_out);
 
     Command root_;
 };
 
-}  // namespace ca::opt
+}   // namespace ca::opt

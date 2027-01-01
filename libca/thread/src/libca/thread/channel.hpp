@@ -32,48 +32,40 @@ std::pair<Sender<T>, Receiver<T>> channel(usize capacity = 0);
 namespace detail {
 
 template<typename T>
-struct ChannelState
-{
+struct ChannelState {
     explicit ChannelState(usize cap)
-        : capacity(cap)
-    {}
+        : capacity(cap) {}
 
     /// 是否仍有生产者（含显式关闭）。
-    bool producers_alive() const noexcept
-    {
-        return sender_count > 0 && !explicitly_closed;
-    }
+    bool producers_alive() const noexcept { return sender_count > 0 && !explicitly_closed; }
 
     const usize             capacity;
     mutable std::mutex      mutex;
-    std::condition_variable not_empty;  // 队列从空变非空时通知消费者
-    std::condition_variable not_full;   // 有界队列从满变非满时通知生产者
+    std::condition_variable not_empty;   // 队列从空变非空时通知消费者
+    std::condition_variable not_full;    // 有界队列从满变非满时通知生产者
     std::deque<T>           items;
     usize                   sender_count{0};
     bool                    receiver_alive{true};
-    bool                    explicitly_closed{false};  // Sender::close() 提前关闭
+    bool                    explicitly_closed{false};   // Sender::close() 提前关闭
 };
 
-}  // namespace detail
+}   // namespace detail
 
 template<typename T>
-class Sender
-{
+class Sender {
 public:
-    Sender() noexcept = default;  // 空发送端，send 返回 false。
+    Sender() noexcept = default;   // 空发送端，send 返回 false。
 
     // 拷贝 = 新增一个生产者，sender_count++。
     Sender(const Sender& other)
-        : state_(other.state_)
-    {
+        : state_(other.state_) {
         if (state_ != nullptr) {
             std::lock_guard<std::mutex> lock(state_->mutex);
             ++state_->sender_count;
         }
     }
 
-    Sender& operator=(const Sender& other)
-    {
+    Sender& operator=(const Sender& other) {
         if (this != &other) {
             release();
             state_ = other.state_;
@@ -86,8 +78,7 @@ public:
     }
 
     Sender(Sender&& other) noexcept = default;
-    Sender& operator=(Sender&& other) noexcept
-    {
+    Sender& operator=(Sender&& other) noexcept {
         if (this != &other) {
             release();
             state_ = std::move(other.state_);
@@ -100,8 +91,7 @@ public:
     /// @brief 发送一个值。
     /// @return 成功入队返回 true；通道已关闭（Receiver 销毁或 close）返回 false。
     ///         有界通道满时阻塞等待空位。
-    bool send(T value)
-    {
+    bool send(T value) {
         auto state = state_;
         if (state == nullptr)
             return false;
@@ -113,8 +103,7 @@ public:
             return false;
         if (state->capacity > 0) {
             state->not_full.wait(lock, [&] {
-                return !state->receiver_alive || state->explicitly_closed
-                       || state->items.size() < state->capacity;
+                return !state->receiver_alive || state->explicitly_closed || state->items.size() < state->capacity;
             });
             if (!state->receiver_alive || state->explicitly_closed)
                 return false;
@@ -126,8 +115,7 @@ public:
     }
 
     /// @brief 显式关闭生产端。所有 Sender 销毁也会自动关闭。
-    void close() noexcept
-    {
+    void close() noexcept {
         auto state = state_;
         if (state == nullptr)
             return;
@@ -149,11 +137,9 @@ private:
     std::shared_ptr<detail::ChannelState<T>> state_;
 
     explicit Sender(std::shared_ptr<detail::ChannelState<T>> state) noexcept
-        : state_(std::move(state))
-    {}
+        : state_(std::move(state)) {}
 
-    void release() noexcept
-    {
+    void release() noexcept {
         if (state_ == nullptr)
             return;
         bool last = false;
@@ -172,15 +158,13 @@ private:
 };
 
 template<typename T>
-class Receiver
-{
+class Receiver {
 public:
-    Receiver() noexcept = default;
+    Receiver() noexcept                  = default;
     Receiver(const Receiver&)            = delete;
     Receiver& operator=(const Receiver&) = delete;
     Receiver(Receiver&&) noexcept        = default;
-    Receiver& operator=(Receiver&& other) noexcept
-    {
+    Receiver& operator=(Receiver&& other) noexcept {
         if (this != &other) {
             mark_dead();
             state_ = std::move(other.state_);
@@ -192,16 +176,13 @@ public:
 
     /// @brief 阻塞接收一个元素。
     /// @return 有元素返回该值；所有 Sender 销毁/关闭且队列排空后返回空 optional。
-    std::optional<T> recv()
-    {
+    std::optional<T> recv() {
         auto state = state_;
         if (state == nullptr)
             return std::nullopt;
 
         std::unique_lock<std::mutex> lock(state->mutex);
-        state->not_empty.wait(lock, [&] {
-            return !state->items.empty() || !state->producers_alive();
-        });
+        state->not_empty.wait(lock, [&] { return !state->items.empty() || !state->producers_alive(); });
         if (state->items.empty())
             return std::nullopt;
         T value = std::move(state->items.front());
@@ -212,8 +193,7 @@ public:
     }
 
     /// @brief 非阻塞接收。有元素返回值，否则返回空 optional。
-    std::optional<T> try_recv()
-    {
+    std::optional<T> try_recv() {
         auto state = state_;
         if (state == nullptr)
             return std::nullopt;
@@ -232,16 +212,14 @@ public:
     }
 
     /// @brief 限时接收。超时或生产端全关闭且排空后返回空 optional。
-    std::optional<T> recv_timeout(std::chrono::milliseconds timeout)
-    {
+    std::optional<T> recv_timeout(std::chrono::milliseconds timeout) {
         auto state = state_;
         if (state == nullptr)
             return std::nullopt;
 
         std::unique_lock<std::mutex> lock(state->mutex);
-        if (!state->not_empty.wait_for(lock, timeout, [&] {
-                return !state->items.empty() || !state->producers_alive();
-            }))
+        if (!state->not_empty.wait_for(
+                lock, timeout, [&] { return !state->items.empty() || !state->producers_alive(); }))
             return std::nullopt;
         if (state->items.empty())
             return std::nullopt;
@@ -259,11 +237,9 @@ private:
     std::shared_ptr<detail::ChannelState<T>> state_;
 
     explicit Receiver(std::shared_ptr<detail::ChannelState<T>> state) noexcept
-        : state_(std::move(state))
-    {}
+        : state_(std::move(state)) {}
 
-    void mark_dead() noexcept
-    {
+    void mark_dead() noexcept {
         if (state_ == nullptr)
             return;
         {
@@ -280,13 +256,12 @@ private:
 /// @param capacity 缓冲容量；0 表示无界（仅受内存限制），>0 表示有界（满时 send 阻塞）。
 /// @return (Sender, Receiver)。第一个 Sender 的生产者计数已初始化为 1。
 template<typename T>
-std::pair<Sender<T>, Receiver<T>> channel(usize capacity)
-{
-    auto state = std::make_shared<detail::ChannelState<T>>(capacity);
+std::pair<Sender<T>, Receiver<T>> channel(usize capacity) {
+    auto state          = std::make_shared<detail::ChannelState<T>>(capacity);
     state->sender_count = 1;
     Sender<T>   sender(state);
     Receiver<T> receiver(state);
     return {std::move(sender), std::move(receiver)};
 }
 
-}  // namespace ca::thread
+}   // namespace ca::thread

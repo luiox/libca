@@ -11,14 +11,12 @@ namespace ca::http {
 namespace {
 
 // 池内 origin 键：host 统一转 ASCII 小写，与 client 的同源判定（大小写不敏感）保持一致。
-struct PoolOrigin
-{
+struct PoolOrigin {
     HttpScheme  scheme{HttpScheme::Http};
     std::string host;
     u16         port{0};
 
-    bool operator<(const PoolOrigin& other) const noexcept
-    {
+    bool operator<(const PoolOrigin& other) const noexcept {
         if (scheme != other.scheme)
             return scheme < other.scheme;
         if (port != other.port)
@@ -27,8 +25,7 @@ struct PoolOrigin
     }
 };
 
-PoolOrigin make_origin(HttpScheme scheme, std::string_view host, u16 port)
-{
+PoolOrigin make_origin(HttpScheme scheme, std::string_view host, u16 port) {
     PoolOrigin origin;
     origin.scheme = scheme;
     origin.port   = port;
@@ -44,18 +41,15 @@ PoolOrigin make_origin(HttpScheme scheme, std::string_view host, u16 port)
 
 }   // namespace
 
-class HttpConnectionPool::Impl
-{
+class HttpConnectionPool::Impl {
 public:
-    struct IdleEntry
-    {
+    struct IdleEntry {
         std::unique_ptr<detail::ClientConnection> connection;
         std::chrono::steady_clock::time_point     idle_since;
     };
 
     explicit Impl(HttpConnectionPoolOptions value)
-        : options(std::move(value))
-    {}
+        : options(std::move(value)) {}
 
     HttpConnectionPoolOptions                    options;
     std::mutex                                   mutex;
@@ -70,18 +64,16 @@ HttpConnectionPool& HttpConnectionPool::operator=(HttpConnectionPool&& other) no
 
 HttpConnectionPool::~HttpConnectionPool() = default;
 
-HttpResult<HttpConnectionPool> HttpConnectionPool::create(const HttpConnectionPoolOptions& options)
-{
+HttpResult<HttpConnectionPool> HttpConnectionPool::create(const HttpConnectionPoolOptions& options) {
     if (options.max_idle_per_host == 0 || options.idle_timeout.count() <= 0)
-        return ca::core::Err(HttpError::from_kind(HttpErrorKind::InvalidState,
-                                                  "HTTP connection pool limits must be positive"));
+        return ca::core::Err(
+            HttpError::from_kind(HttpErrorKind::InvalidState, "HTTP connection pool limits must be positive"));
     HttpConnectionPool pool;
     pool.impl_ = std::make_unique<Impl>(options);
     return ca::core::Ok(std::move(pool));
 }
 
-usize HttpConnectionPool::idle_count() const noexcept
-{
+usize HttpConnectionPool::idle_count() const noexcept {
     if (impl_ == nullptr)
         return 0;
     std::lock_guard<std::mutex> lock(impl_->mutex);
@@ -91,8 +83,7 @@ usize HttpConnectionPool::idle_count() const noexcept
     return total;
 }
 
-void HttpConnectionPool::clear() noexcept
-{
+void HttpConnectionPool::clear() noexcept {
     if (impl_ == nullptr)
         return;
     std::lock_guard<std::mutex> lock(impl_->mutex);
@@ -101,8 +92,7 @@ void HttpConnectionPool::clear() noexcept
 
 namespace detail {
 
-std::unique_ptr<ClientConnection> pool_checkout(HttpConnectionPool& pool, const HttpUrl& url)
-{
+std::unique_ptr<ClientConnection> pool_checkout(HttpConnectionPool& pool, const HttpUrl& url) {
     if (pool.impl_ == nullptr)
         return nullptr;
     const auto origin = make_origin(url.scheme(), url.host(), url.port());
@@ -111,7 +101,7 @@ std::unique_ptr<ClientConnection> pool_checkout(HttpConnectionPool& pool, const 
         std::unique_ptr<ClientConnection> candidate;
         {
             std::lock_guard<std::mutex> lock(pool.impl_->mutex);
-            auto bucket = pool.impl_->idle.find(origin);
+            auto                        bucket = pool.impl_->idle.find(origin);
             if (bucket == pool.impl_->idle.end())
                 return nullptr;
             // 持锁只做弹出：从最新归还的连接向后取，空闲超时的直接丢弃，取到第一个
@@ -137,13 +127,12 @@ std::unique_ptr<ClientConnection> pool_checkout(HttpConnectionPool& pool, const 
     }
 }
 
-bool pool_checkin(HttpConnectionPool& pool, std::unique_ptr<ClientConnection> connection)
-{
+bool pool_checkin(HttpConnectionPool& pool, std::unique_ptr<ClientConnection> connection) {
     if (pool.impl_ == nullptr || connection == nullptr)
         return false;
-    auto  origin = make_origin(connection->scheme, connection->host, connection->port);
+    auto                        origin = make_origin(connection->scheme, connection->host, connection->port);
     std::lock_guard<std::mutex> lock(pool.impl_->mutex);
-    auto& bucket = pool.impl_->idle[origin];
+    auto&                       bucket = pool.impl_->idle[origin];
     if (bucket.size() >= pool.impl_->options.max_idle_per_host)
         return false;
     bucket.push_back({std::move(connection), std::chrono::steady_clock::now()});

@@ -38,7 +38,8 @@ Utf8StringRef::Utf8StringRef(const Utf8String& str) noexcept
     , length_(str.length()) {}
 
 Utf8StringRef Utf8StringRef::from_cstr(const char* cstr) noexcept {
-    if (cstr == nullptr) return Utf8StringRef();
+    if (cstr == nullptr)
+        return Utf8StringRef();
     auto len  = std::strlen(cstr);
     auto data = reinterpret_cast<const u8*>(cstr);
     return Utf8StringRef(data, len, utf8_count_code_points(data, len));
@@ -47,16 +48,14 @@ Utf8StringRef Utf8StringRef::from_cstr(const char* cstr) noexcept {
 Utf8StringRef Utf8StringRef::from_data(const u8* data, usize byte_len, usize cp_len) {
     if (data == nullptr || byte_len == 0)
         return Utf8StringRef();
-    usize cp = (cp_len == usize(-1))
-        ? utf8_count_code_points(data, byte_len)
-        : cp_len;
+    usize cp = (cp_len == usize(-1)) ? utf8_count_code_points(data, byte_len) : cp_len;
     return Utf8StringRef(data, byte_len, cp);
 }
 
 Utf8StringRef Utf8StringRef::from_string_view(std::string_view sv) noexcept {
     if (sv.empty())
         return Utf8StringRef();
-    auto data = reinterpret_cast<const u8*>(sv.data());
+    auto data     = reinterpret_cast<const u8*>(sv.data());
     auto byte_len = static_cast<usize>(sv.size());
     return Utf8StringRef(data, byte_len, utf8_count_code_points(data, byte_len));
 }
@@ -95,7 +94,7 @@ u8 Utf8StringRef::byte_at(usize index) const {
 }
 
 u32 Utf8StringRef::code_point_at(usize index) const {
-    usize pos   = 0;
+    usize pos    = 0;
     usize cp_idx = 0;
     while (cp_idx < index && pos < byte_length_) {
         pos += utf8_code_point_bytes_safe(data_[pos]);
@@ -152,9 +151,7 @@ Utf8String Utf8StringRef::substr(usize cp_start, usize cp_count) const {
 }
 
 int Utf8StringRef::compare(const Utf8StringRef& other) const noexcept {
-    auto cmp_len = byte_length_ < other.byte_length_
-                      ? byte_length_
-                      : other.byte_length_;
+    auto cmp_len = byte_length_ < other.byte_length_ ? byte_length_ : other.byte_length_;
 
     if (cmp_len > 0) {
         auto result = std::memcmp(data_, other.data_, cmp_len);
@@ -171,9 +168,9 @@ int Utf8StringRef::compare(const Utf8StringRef& other) const noexcept {
 }
 
 int Utf8StringRef::compare(const char* cstr) const noexcept {
-    auto other_len = cstr ? static_cast<usize>(std::strlen(cstr)) : 0;
+    auto other_len  = cstr ? static_cast<usize>(std::strlen(cstr)) : 0;
     auto other_data = reinterpret_cast<const u8*>(cstr);
-    auto cmp_len = byte_length_ < other_len ? byte_length_ : other_len;
+    auto cmp_len    = byte_length_ < other_len ? byte_length_ : other_len;
 
     if (cmp_len > 0) {
         auto result = std::memcmp(data_, other_data, cmp_len);
@@ -190,15 +187,12 @@ int Utf8StringRef::compare(const char* cstr) const noexcept {
 
 bool Utf8StringRef::equals(const Utf8StringRef& other) const noexcept {
     return byte_length_ == other.byte_length_ &&
-           (byte_length_ == 0 ||
-            std::memcmp(data_, other.data_, byte_length_) == 0);
+           (byte_length_ == 0 || std::memcmp(data_, other.data_, byte_length_) == 0);
 }
 
 bool Utf8StringRef::equals(const char* cstr) const noexcept {
     auto other_len = cstr ? static_cast<usize>(std::strlen(cstr)) : 0;
-    return byte_length_ == other_len &&
-           (byte_length_ == 0 ||
-            std::memcmp(data_, cstr, byte_length_) == 0);
+    return byte_length_ == other_len && (byte_length_ == 0 || std::memcmp(data_, cstr, byte_length_) == 0);
 }
 
 bool Utf8StringRef::operator==(const Utf8StringRef& other) const noexcept {
@@ -233,9 +227,7 @@ void Utf8String::init(const u8* src, usize byte_len) {
     usize invalid_pos = 0;
     auto  cp_count    = utf8_count_code_points(src, byte_len, &invalid_pos);
     if (cp_count == 0) {
-        throw std::runtime_error(
-            "Utf8String: invalid UTF-8 sequence at byte position "
-            + std::to_string(invalid_pos));
+        throw std::runtime_error("Utf8String: invalid UTF-8 sequence at byte position " + std::to_string(invalid_pos));
     }
 
     data_ = new u8[byte_len + 1];
@@ -287,9 +279,9 @@ Utf8String::~Utf8String() {
 Utf8String& Utf8String::operator=(Utf8String&& other) noexcept {
     if (this != &other) {
         delete[] data_;
-        data_        = other.data_;
-        byte_length_ = other.byte_length_;
-        length_      = other.length_;
+        data_              = other.data_;
+        byte_length_       = other.byte_length_;
+        length_            = other.length_;
         other.data_        = nullptr;
         other.byte_length_ = 0;
         other.length_      = 0;
@@ -313,12 +305,10 @@ Utf8String Utf8String::clone() const {
 }
 
 Utf8String Utf8String::from_code_point(u32 cp) {
-    u8 buf[4];
+    u8   buf[4];
     auto len = utf8_encode_code_point(cp, buf);
     if (len == 0) {
-        throw std::runtime_error(
-            "Utf8String::from_code_point: invalid code point U+"
-            + std::to_string(cp));
+        throw std::runtime_error("Utf8String::from_code_point: invalid code point U+" + std::to_string(cp));
     }
     return Utf8String(buf, len);
 }
@@ -334,27 +324,23 @@ Utf8String Utf8String::from_cstr(const char* cstr) noexcept {
 ca::core::StatusResult<Utf8String> Utf8String::try_from_cstr(const char* cstr) noexcept {
     if (cstr == nullptr)
         return ca::core::Ok(Utf8String());
-    return try_from_data(reinterpret_cast<const u8*>(cstr),
-                         std::strlen(cstr));
+    return try_from_data(reinterpret_cast<const u8*>(cstr), std::strlen(cstr));
 }
 
-ca::core::StatusResult<Utf8String> Utf8String::try_from_data(const u8* data,
-                                                            usize byte_len) noexcept {
+ca::core::StatusResult<Utf8String> Utf8String::try_from_data(const u8* data, usize byte_len) noexcept {
     if (data == nullptr || byte_len == 0)
         return ca::core::Ok(Utf8String());
     if (!utf8_is_valid(data, byte_len)) {
-        return ca::core::Err(ca::core::ErrStatus(
-            ca::core::StatusCode::INVALID_ARGUMENT,
-            "invalid UTF-8 sequence in Utf8String::try_from_data"));
+        return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::INVALID_ARGUMENT,
+                                                 "invalid UTF-8 sequence in Utf8String::try_from_data"));
     }
     // 合法路径复用标准构造（校验幂等，重复扫描换取不复制私有 init 逻辑）。
     try {
         return ca::core::Ok(Utf8String(data, byte_len));
     } catch (...) {
         // 理论不可达（已通过 utf8_is_valid）；防御性兜底避免 noexcept 边界逃逸异常。
-        return ca::core::Err(ca::core::ErrStatus(
-            ca::core::StatusCode::INTERNAL,
-            "Utf8String::try_from_data: unexpected construction failure"));
+        return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
+                                                 "Utf8String::try_from_data: unexpected construction failure"));
     }
 }
 
@@ -369,8 +355,7 @@ Utf8String Utf8String::from_data(const u8* data, usize byte_len, usize cp_len) {
 
     // 传入了码点数：仅校验合法性，复用 cp_len 避免重复计数
     if (!utf8_is_valid(data, byte_len)) {
-        throw std::runtime_error(
-            "Utf8String::from_data: invalid UTF-8 sequence");
+        throw std::runtime_error("Utf8String::from_data: invalid UTF-8 sequence");
     }
 
     Utf8String s;
@@ -395,7 +380,7 @@ Utf8String Utf8String::from_data_unchecked(const u8* data, usize byte_len) noexc
     s.byte_length_    = byte_len;
     // 码点数取保守值 byte_length（与 Utf8StringArena::intern_raw 一致）。
     // 调用方按码点迭代/查 length 的行为可能不准。
-    s.length_         = byte_len;
+    s.length_ = byte_len;
     return s;
 }
 
@@ -419,32 +404,48 @@ Utf8String Utf8String::from_validated(const u8* data, usize byte_len, usize cp_c
 // ============================================================================
 
 Utf8StringBuilder::Utf8StringBuilder() noexcept
-    : buffer_(new u8[DEFAULT_CAPACITY]), byte_length_(0), capacity_(DEFAULT_CAPACITY) {}
+    : buffer_(new u8[DEFAULT_CAPACITY])
+    , byte_length_(0)
+    , capacity_(DEFAULT_CAPACITY) {}
 
 Utf8StringBuilder::Utf8StringBuilder(Utf8StringBuilder&& other) noexcept
-    : buffer_(other.buffer_), byte_length_(other.byte_length_), capacity_(other.capacity_) {
-    other.buffer_ = nullptr; other.byte_length_ = 0; other.capacity_ = 0;
+    : buffer_(other.buffer_)
+    , byte_length_(other.byte_length_)
+    , capacity_(other.capacity_) {
+    other.buffer_      = nullptr;
+    other.byte_length_ = 0;
+    other.capacity_    = 0;
 }
 
-Utf8StringBuilder::~Utf8StringBuilder() { delete[] buffer_; }
+Utf8StringBuilder::~Utf8StringBuilder() {
+    delete[] buffer_;
+}
 
 Utf8StringBuilder& Utf8StringBuilder::operator=(Utf8StringBuilder&& other) noexcept {
     if (this != &other) {
         delete[] buffer_;
-        buffer_ = other.buffer_; byte_length_ = other.byte_length_; capacity_ = other.capacity_;
-        other.buffer_ = nullptr; other.byte_length_ = 0; other.capacity_ = 0;
+        buffer_            = other.buffer_;
+        byte_length_       = other.byte_length_;
+        capacity_          = other.capacity_;
+        other.buffer_      = nullptr;
+        other.byte_length_ = 0;
+        other.capacity_    = 0;
     }
     return *this;
 }
 
 void Utf8StringBuilder::grow(usize min_capacity) {
     usize new_cap = capacity_ * 2;
-    if (new_cap < min_capacity) new_cap = min_capacity;
-    if (new_cap < DEFAULT_CAPACITY) new_cap = DEFAULT_CAPACITY;
+    if (new_cap < min_capacity)
+        new_cap = min_capacity;
+    if (new_cap < DEFAULT_CAPACITY)
+        new_cap = DEFAULT_CAPACITY;
     auto new_buf = new u8[new_cap];
-    if (byte_length_ > 0) std::memcpy(new_buf, buffer_, byte_length_);
+    if (byte_length_ > 0)
+        std::memcpy(new_buf, buffer_, byte_length_);
     delete[] buffer_;
-    buffer_ = new_buf; capacity_ = new_cap;
+    buffer_   = new_buf;
+    capacity_ = new_cap;
 }
 
 Utf8StringBuilder& Utf8StringBuilder::append(const Utf8StringRef& str) {
@@ -456,7 +457,8 @@ Utf8StringBuilder& Utf8StringBuilder::append(const Utf8String& str) {
 }
 
 Utf8StringBuilder& Utf8StringBuilder::append(const char* cstr) {
-    if (cstr == nullptr) return *this;
+    if (cstr == nullptr)
+        return *this;
     return append(reinterpret_cast<const u8*>(cstr), std::strlen(cstr));
 }
 
@@ -465,18 +467,21 @@ Utf8StringBuilder& Utf8StringBuilder::append(const char* data, usize byte_len) {
 }
 
 Utf8StringBuilder& Utf8StringBuilder::append(const u8* data, usize byte_len) {
-    if (byte_len == 0) return *this;
+    if (byte_len == 0)
+        return *this;
     auto needed = byte_length_ + byte_len;
-    if (needed > capacity_) grow(needed);
+    if (needed > capacity_)
+        grow(needed);
     std::memcpy(buffer_ + byte_length_, data, byte_len);
     byte_length_ = needed;
     return *this;
 }
 
 bool Utf8StringBuilder::append_code_point(u32 cp) {
-    u8 buf[4];
+    u8   buf[4];
     auto len = utf8_encode_code_point(cp, buf);
-    if (len == 0) return false;
+    if (len == 0)
+        return false;
     append(buf, len);
     return true;
 }
@@ -484,16 +489,26 @@ bool Utf8StringBuilder::append_code_point(u32 cp) {
 void Utf8StringBuilder::reserve(usize byte_capacity) {
     if (byte_capacity > capacity_) {
         auto new_buf = new u8[byte_capacity];
-        if (byte_length_ > 0) std::memcpy(new_buf, buffer_, byte_length_);
+        if (byte_length_ > 0)
+            std::memcpy(new_buf, buffer_, byte_length_);
         delete[] buffer_;
-        buffer_ = new_buf; capacity_ = byte_capacity;
+        buffer_   = new_buf;
+        capacity_ = byte_capacity;
     }
 }
 
-usize Utf8StringBuilder::capacity() const noexcept { return capacity_; }
-usize Utf8StringBuilder::byte_length() const noexcept { return byte_length_; }
-bool Utf8StringBuilder::is_empty() const noexcept { return byte_length_ == 0; }
-void Utf8StringBuilder::clear() noexcept { byte_length_ = 0; }
+usize Utf8StringBuilder::capacity() const noexcept {
+    return capacity_;
+}
+usize Utf8StringBuilder::byte_length() const noexcept {
+    return byte_length_;
+}
+bool Utf8StringBuilder::is_empty() const noexcept {
+    return byte_length_ == 0;
+}
+void Utf8StringBuilder::clear() noexcept {
+    byte_length_ = 0;
+}
 
 Utf8String Utf8StringBuilder::build() const {
     return Utf8String(buffer_, byte_length_);
@@ -550,7 +565,7 @@ u8 Utf8String::byte_at(usize index) const {
 }
 
 u32 Utf8String::code_point_at(usize index) const {
-    usize pos   = 0;
+    usize pos    = 0;
     usize cp_idx = 0;
     while (cp_idx < index && pos < byte_length_) {
         pos += utf8_code_point_bytes_safe(data_[pos]);
@@ -626,23 +641,24 @@ bool Utf8String::operator!=(const char* cstr) const noexcept {
 // ============================================================================
 
 bool Utf8StringRef::starts_with(const Utf8StringRef& prefix) const noexcept {
-    if (prefix.byte_length_ > byte_length_) return false;
-    return prefix.byte_length_ == 0 ||
-           std::memcmp(data_, prefix.data_, prefix.byte_length_) == 0;
+    if (prefix.byte_length_ > byte_length_)
+        return false;
+    return prefix.byte_length_ == 0 || std::memcmp(data_, prefix.data_, prefix.byte_length_) == 0;
 }
 
 bool Utf8StringRef::ends_with(const Utf8StringRef& suffix) const noexcept {
-    if (suffix.byte_length_ > byte_length_) return false;
+    if (suffix.byte_length_ > byte_length_)
+        return false;
     return suffix.byte_length_ == 0 ||
-           std::memcmp(data_ + byte_length_ - suffix.byte_length_,
-                       suffix.data_, suffix.byte_length_) == 0;
+           std::memcmp(data_ + byte_length_ - suffix.byte_length_, suffix.data_, suffix.byte_length_) == 0;
 }
 
 Utf8StringRef Utf8StringRef::trim_start() const noexcept {
     usize pos = 0;
     while (pos < byte_length_) {
         auto ch = Utf8Char::from_raw(data_ + pos);
-        if (!ch.is_space()) break;
+        if (!ch.is_space())
+            break;
         pos += utf8_code_point_bytes_safe(data_[pos]);
     }
     return slice(pos, byte_length_);
@@ -655,7 +671,8 @@ Utf8StringRef Utf8StringRef::trim_end() const noexcept {
         while (prev > 0 && (data_[prev] & 0xC0) == 0x80)
             --prev;
         auto ch = Utf8Char::from_raw(data_ + prev);
-        if (!ch.is_space()) break;
+        if (!ch.is_space())
+            break;
         pos = prev;
     }
     return slice(0, pos);
@@ -668,15 +685,19 @@ Utf8StringRef Utf8StringRef::trim() const noexcept {
 
 std::vector<Utf8StringRef> Utf8StringRef::split(const Utf8StringRef& delimiter) const {
     std::vector<Utf8StringRef> result;
-    if (is_empty()) return result;
-    if (delimiter.is_empty()) { result.push_back(*this); return result; }
+    if (is_empty())
+        return result;
+    if (delimiter.is_empty()) {
+        result.push_back(*this);
+        return result;
+    }
 
     usize start = 0;
     while (start <= byte_length_) {
         usize remain = byte_length_ - start;
-        usize found = usize(-1);
+        usize found  = usize(-1);
         // 查找分隔符
-        for (usize i = start; i + delimiter.byte_length_ <= byte_length_; ) {
+        for (usize i = start; i + delimiter.byte_length_ <= byte_length_;) {
             if (std::memcmp(data_ + i, delimiter.data_, delimiter.byte_length_) == 0) {
                 found = i;
                 break;
@@ -698,7 +719,7 @@ std::vector<Utf8StringRef> Utf8StringRef::split(const Utf8StringRef& delimiter) 
 
 Utf8String Utf8StringRef::to_lower() const {
     Utf8StringBuilder b;
-    b.reserve(byte_length_);  // 大小写转换后长度多数不变，预留原字节数免多次 grow。
+    b.reserve(byte_length_);   // 大小写转换后长度多数不变，预留原字节数免多次 grow。
     usize pos = 0;
     while (pos < byte_length_) {
         const u8 c = data_[pos];
@@ -706,14 +727,18 @@ Utf8String Utf8StringRef::to_lower() const {
             // ASCII 快路径：成段扫描连续 ASCII，位运算换算(A-Z→a-z)后整段追加，
             // 绕过逐码点 decode/encode 与 towlower 的 locale 库调用。
             // 注：固定按 C locale 处理 A-Z；非 ASCII 才落回下方 locale 感知路径。
-            u8 buf[256];
+            u8    buf[256];
             usize n = 0;
             while (pos < byte_length_ && data_[pos] < 0x80) {
                 const u8 ch = data_[pos++];
-                buf[n++] = (ch >= 'A' && ch <= 'Z') ? static_cast<u8>(ch + 32) : ch;
-                if (n == sizeof(buf)) { b.append(buf, n); n = 0; }
+                buf[n++]    = (ch >= 'A' && ch <= 'Z') ? static_cast<u8>(ch + 32) : ch;
+                if (n == sizeof(buf)) {
+                    b.append(buf, n);
+                    n = 0;
+                }
             }
-            if (n) b.append(buf, n);
+            if (n)
+                b.append(buf, n);
         } else {
             auto ch = Utf8Char::from_raw(data_ + pos);
             b.append_code_point(ch.to_lower().code_point());
@@ -731,14 +756,18 @@ Utf8String Utf8StringRef::to_upper() const {
         const u8 c = data_[pos];
         if (c < 0x80) {
             // ASCII 快路径：位运算换算(a-z→A-Z)后成段追加。见 to_lower 说明。
-            u8 buf[256];
+            u8    buf[256];
             usize n = 0;
             while (pos < byte_length_ && data_[pos] < 0x80) {
                 const u8 ch = data_[pos++];
-                buf[n++] = (ch >= 'a' && ch <= 'z') ? static_cast<u8>(ch - 32) : ch;
-                if (n == sizeof(buf)) { b.append(buf, n); n = 0; }
+                buf[n++]    = (ch >= 'a' && ch <= 'z') ? static_cast<u8>(ch - 32) : ch;
+                if (n == sizeof(buf)) {
+                    b.append(buf, n);
+                    n = 0;
+                }
             }
-            if (n) b.append(buf, n);
+            if (n)
+                b.append(buf, n);
         } else {
             auto ch = Utf8Char::from_raw(data_ + pos);
             b.append_code_point(ch.to_upper().code_point());
@@ -749,7 +778,8 @@ Utf8String Utf8StringRef::to_upper() const {
 }
 
 Utf8String Utf8StringRef::replace_all(const Utf8StringRef& from, const Utf8StringRef& to) const {
-    if (from.is_empty()) return Utf8String(data_, byte_length_);
+    if (from.is_empty())
+        return Utf8String(data_, byte_length_);
     auto parts = split(from);
     // 用 to 连接各部分。预估结果长度：原文 + 每处替换的长度差（可能为负，用带饱和的估算）。
     Utf8StringBuilder b;
@@ -761,7 +791,8 @@ Utf8String Utf8StringRef::replace_all(const Utf8StringRef& from, const Utf8Strin
         b.reserve(byte_length_);
     }
     for (usize i = 0; i < parts.size(); ++i) {
-        if (i > 0) b.append(to);
+        if (i > 0)
+            b.append(to);
         b.append(parts[i]);
     }
     return b.build();
@@ -837,14 +868,30 @@ Utf8Iterator Utf8StringRef::end() const noexcept {
 // Utf8String: 新增操作（委托给 ref）
 // ============================================================================
 
-bool Utf8String::starts_with(const Utf8StringRef& prefix) const noexcept { return ref().starts_with(prefix); }
-bool Utf8String::ends_with(const Utf8StringRef& suffix) const noexcept   { return ref().ends_with(suffix); }
-Utf8StringRef Utf8String::trim() const noexcept        { return ref().trim(); }
-Utf8StringRef Utf8String::trim_start() const noexcept  { return ref().trim_start(); }
-Utf8StringRef Utf8String::trim_end() const noexcept    { return ref().trim_end(); }
-std::vector<Utf8StringRef> Utf8String::split(const Utf8StringRef& d) const { return ref().split(d); }
-Utf8String Utf8String::to_lower() const    { return ref().to_lower(); }
-Utf8String Utf8String::to_upper() const    { return ref().to_upper(); }
+bool Utf8String::starts_with(const Utf8StringRef& prefix) const noexcept {
+    return ref().starts_with(prefix);
+}
+bool Utf8String::ends_with(const Utf8StringRef& suffix) const noexcept {
+    return ref().ends_with(suffix);
+}
+Utf8StringRef Utf8String::trim() const noexcept {
+    return ref().trim();
+}
+Utf8StringRef Utf8String::trim_start() const noexcept {
+    return ref().trim_start();
+}
+Utf8StringRef Utf8String::trim_end() const noexcept {
+    return ref().trim_end();
+}
+std::vector<Utf8StringRef> Utf8String::split(const Utf8StringRef& d) const {
+    return ref().split(d);
+}
+Utf8String Utf8String::to_lower() const {
+    return ref().to_lower();
+}
+Utf8String Utf8String::to_upper() const {
+    return ref().to_upper();
+}
 Utf8String Utf8String::replace_all(const Utf8StringRef& from, const Utf8StringRef& to) const {
     return ref().replace_all(from, to);
 }
@@ -894,7 +941,8 @@ bool operator!=(const Utf8StringRef& lhs, const Utf8String& rhs) noexcept {
 // UTF-8），边界侧的 std::string 数据无需该前提。
 bool operator==(const Utf8StringRef& lhs, std::string_view rhs) noexcept {
     const usize rhs_len = rhs.size();
-    if (lhs.byte_length() != rhs_len) return false;
+    if (lhs.byte_length() != rhs_len)
+        return false;
     return rhs_len == 0 || std::memcmp(lhs.data(), rhs.data(), rhs_len) == 0;
 }
 
@@ -1032,16 +1080,15 @@ bool operator!=(const char* lhs, const Utf8String& rhs) noexcept {
 // 自由函数
 // ============================================================================
 
-std::vector<Utf8StringRef> split(const Utf8StringRef& str,
-                                 const Utf8StringRef& delimiter) {
+std::vector<Utf8StringRef> split(const Utf8StringRef& str, const Utf8StringRef& delimiter) {
     return str.split(delimiter);
 }
 
-Utf8String join(const std::vector<Utf8StringRef>& parts,
-                const Utf8StringRef& separator) {
+Utf8String join(const std::vector<Utf8StringRef>& parts, const Utf8StringRef& separator) {
     Utf8StringBuilder b;
     for (usize i = 0; i < parts.size(); ++i) {
-        if (i > 0) b.append(separator);
+        if (i > 0)
+            b.append(separator);
         b.append(parts[i]);
     }
     return b.build();
@@ -1054,8 +1101,7 @@ Utf8String join(const std::vector<Utf8StringRef>& parts,
 
 std::ostream& operator<<(std::ostream& os, const Utf8StringRef& s) {
     if (s.data()) {
-        os.write(reinterpret_cast<const char*>(s.data()),
-                 static_cast<std::streamsize>(s.byte_length()));
+        os.write(reinterpret_cast<const char*>(s.data()), static_cast<std::streamsize>(s.byte_length()));
     }
     return os;
 }
@@ -1081,23 +1127,23 @@ static CacheData& get_cache() {
     return cache;
 }
 
-ZUtf8StringRef ZUtf8StringRef::from_static(const char* cstr)
-{
-    if (!cstr) return ZUtf8StringRef(nullptr, 0, 0);
+ZUtf8StringRef ZUtf8StringRef::from_static(const char* cstr) {
+    if (!cstr)
+        return ZUtf8StringRef(nullptr, 0, 0);
 
     auto& inst = get_cache();
     {
         std::shared_lock<std::shared_mutex> lock(inst.mutex);
-        auto it = inst.map.find(cstr);
+        auto                                it = inst.map.find(cstr);
         if (it != inst.map.end()) {
-            return it->second; // 命中缓存
+            return it->second;   // 命中缓存
         }
     }
 
     // 未命中：锁外计算码点数，再取写锁入表（并发未命中同一地址时 emplace 去重）。
-    usize len = std::strlen(cstr);
-    usize cp = utf8_count_code_points(reinterpret_cast<const u8*>(cstr), len);
-    ZUtf8StringRef ref(reinterpret_cast<const u8*>(cstr), len, cp);
+    usize                               len = std::strlen(cstr);
+    usize                               cp  = utf8_count_code_points(reinterpret_cast<const u8*>(cstr), len);
+    ZUtf8StringRef                      ref(reinterpret_cast<const u8*>(cstr), len, cp);
     std::unique_lock<std::shared_mutex> lock(inst.mutex);
     if (inst.map.size() < kMaxStaticCacheEntries) {
         inst.map.emplace(cstr, ref);
@@ -1105,9 +1151,8 @@ ZUtf8StringRef ZUtf8StringRef::from_static(const char* cstr)
     return ref;
 }
 
-void ZUtf8StringRef::clear_static_cache()
-{
-    auto& inst = get_cache();
+void ZUtf8StringRef::clear_static_cache() {
+    auto&                               inst = get_cache();
     std::unique_lock<std::shared_mutex> lock(inst.mutex);
     inst.map.clear();
 }
@@ -1116,11 +1161,10 @@ ZUtf8StringRef ZUtf8StringRef::from_utf8_string(const Utf8String& s) {
     return ZUtf8StringRef(s.data(), s.byte_length(), s.length());
 }
 
-ZUtf8StringRef ZUtf8StringRef::from_std_string(const std::string& s)
-{
-    auto data = reinterpret_cast<const u8*>(s.data());
+ZUtf8StringRef ZUtf8StringRef::from_std_string(const std::string& s) {
+    auto data        = reinterpret_cast<const u8*>(s.data());
     auto byte_length = static_cast<usize>(s.size());
-    auto cp_length = utf8_count_code_points(data, byte_length);
+    auto cp_length   = utf8_count_code_points(data, byte_length);
     return ZUtf8StringRef(data, byte_length, cp_length);
 }
 
@@ -1172,7 +1216,7 @@ bool operator!=(const char* lhs, const ZUtf8StringRef& rhs) noexcept {
     return !rhs.equals(lhs);
 }
 
-}  // namespace ca::str
+}   // namespace ca::str
 
 
 // ============================================================================
@@ -1181,8 +1225,7 @@ bool operator!=(const char* lhs, const ZUtf8StringRef& rhs) noexcept {
 
 namespace std {
 
-size_t hash<ca::str::Utf8String>::operator()(
-    const ca::str::Utf8String& s) const noexcept {
+size_t hash<ca::str::Utf8String>::operator()(const ca::str::Utf8String& s) const noexcept {
     auto data = s.data();
     auto len  = s.byte_length();
     // FNV-1a hash
@@ -1194,11 +1237,10 @@ size_t hash<ca::str::Utf8String>::operator()(
     return h;
 }
 
-size_t hash<ca::str::Utf8StringRef>::operator()(
-    const ca::str::Utf8StringRef& s) const noexcept {
-    auto data = s.data();
-    auto len  = s.byte_length();
-    size_t h  = 14695981039346656037ULL;
+size_t hash<ca::str::Utf8StringRef>::operator()(const ca::str::Utf8StringRef& s) const noexcept {
+    auto   data = s.data();
+    auto   len  = s.byte_length();
+    size_t h    = 14695981039346656037ULL;
     for (size_t i = 0; i < len; ++i) {
         h ^= static_cast<size_t>(data[i]);
         h *= 1099511628211ULL;
@@ -1206,4 +1248,4 @@ size_t hash<ca::str::Utf8StringRef>::operator()(
     return h;
 }
 
-}  // namespace std
+}   // namespace std

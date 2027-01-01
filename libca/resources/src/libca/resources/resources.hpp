@@ -27,15 +27,13 @@
 namespace ca::resources {
 
 /// 资源访问错误。
-enum class ResourceError
-{
-    NotFound,     ///< bundle 内无此路径
-    InvalidPath,  ///< 路径非法：未以 '/' 开头或含 '\'
+enum class ResourceError {
+    NotFound,      ///< bundle 内无此路径
+    InvalidPath,   ///< 路径非法：未以 '/' 开头或含 '\'
 };
 
 /// 错误转可读字符串，便于日志。
-constexpr const char* to_cstr(ResourceError e) noexcept
-{
+constexpr const char* to_cstr(ResourceError e) noexcept {
     switch (e) {
     case ResourceError::NotFound: return "resource not found";
     case ResourceError::InvalidPath: return "invalid resource path";
@@ -46,21 +44,21 @@ constexpr const char* to_cstr(ResourceError e) noexcept
 namespace detail {
 
 /// 路径合法性：非空、以 '/' 开头、不含 '\'（生成期已归一化，查询侧同样拒绝）。
-constexpr bool valid_path(std::string_view path) noexcept
-{
-    if (path.empty() || path.front() != '/') return false;
-    if (path.find('\\') != std::string_view::npos) return false;
+constexpr bool valid_path(std::string_view path) noexcept {
+    if (path.empty() || path.front() != '/')
+        return false;
+    if (path.find('\\') != std::string_view::npos)
+        return false;
     return true;
 }
 
 }   // namespace detail
 
 /// 生成头条目：路径 + 字节区间（指向 constexpr 存储）。
-struct RawEntry
-{
-    std::string_view path;  ///< 以 '/' 开头的 UTF-8 相对路径（全表字典序有序）
-    const ca::u8*    data;  ///< 字节起始；空文件为 nullptr
-    ca::usize        size;  ///< 字节数
+struct RawEntry {
+    std::string_view path;   ///< 以 '/' 开头的 UTF-8 相对路径（全表字典序有序）
+    const ca::u8*    data;   ///< 字节起始；空文件为 nullptr
+    ca::usize        size;   ///< 字节数
 
     /// 文件字节视图（空文件为空视图）。
     ca::core::ByteSlice bytes() const noexcept { return {data, size}; }
@@ -75,20 +73,20 @@ struct RawEntry
 ///         auto path  = item.path;
 ///         auto bytes = item.bytes();
 ///     }
-class Bundle
-{
+class Bundle {
 public:
     /// 连续条目区间，支持 range-for。
-    class Range
-    {
+    class Range {
     public:
         Range() noexcept = default;
-        Range(const RawEntry* first, const RawEntry* last) noexcept : first_(first), last_(last) {}
+        Range(const RawEntry* first, const RawEntry* last) noexcept
+            : first_(first)
+            , last_(last) {}
 
         const RawEntry* begin() const noexcept { return first_; }
         const RawEntry* end() const noexcept { return last_; }
-        ca::usize size() const noexcept { return static_cast<ca::usize>(last_ - first_); }
-        bool empty() const noexcept { return first_ == last_; }
+        ca::usize       size() const noexcept { return static_cast<ca::usize>(last_ - first_); }
+        bool            empty() const noexcept { return first_ == last_; }
 
     private:
         const RawEntry* first_{nullptr};
@@ -99,24 +97,21 @@ public:
 
     /// 由生成头的有序条目数组构造（count 为条目数；空树传 {nullptr, 0}）。
     constexpr Bundle(const RawEntry* entries, ca::usize count) noexcept
-        : entries_(entries), count_(count)
-    {
-    }
+        : entries_(entries)
+        , count_(count) {}
 
     /// 取文件字节；路径非法返回 InvalidPath，未命中返回 NotFound。
-    ca::core::Result<ca::core::ByteSlice, ResourceError> get(std::string_view path) const noexcept
-    {
-        if (!detail::valid_path(path)) return ca::core::Err(ResourceError::InvalidPath);
+    ca::core::Result<ca::core::ByteSlice, ResourceError> get(std::string_view path) const noexcept {
+        if (!detail::valid_path(path))
+            return ca::core::Err(ResourceError::InvalidPath);
         const RawEntry* hit = find(path);
-        if (hit == nullptr) return ca::core::Err(ResourceError::NotFound);
+        if (hit == nullptr)
+            return ca::core::Err(ResourceError::NotFound);
         return ca::core::Ok(ca::core::ByteSlice{hit->data, hit->size});
     }
 
     /// 是否存在该路径（非法路径一律 false）。
-    bool exists(std::string_view path) const noexcept
-    {
-        return detail::valid_path(path) && find(path) != nullptr;
-    }
+    bool exists(std::string_view path) const noexcept { return detail::valid_path(path) && find(path) != nullptr; }
 
     /// 全量条目区间。
     Range all() const noexcept { return Range{entries_, entries_ + count_}; }
@@ -127,19 +122,21 @@ public:
     /// 实现：把 dir 归一化为必含尾 '/' 的前缀键，二分定位第一个 >= 键的条目，
     /// 再线性推进到首个非前缀条目，同前缀条目在有序表中必然连续。
     /// 每次调用做一次小字符串分配（非热路径，换取平凡的正确性）。
-    Range under(std::string_view dir) const
-    {
-        if (dir.empty()) return all();
-        if (!detail::valid_path(dir)) return Range{};
+    Range under(std::string_view dir) const {
+        if (dir.empty())
+            return all();
+        if (!detail::valid_path(dir))
+            return Range{};
         std::string prefix(dir);
-        if (prefix.back() != '/') prefix.push_back('/');
-        const RawEntry* end   = entries_ + count_;
-        const RawEntry* first = std::lower_bound(
-            entries_, end, std::string_view(prefix),
-            [](const RawEntry& e, std::string_view key) { return e.path < key; });
+        if (prefix.back() != '/')
+            prefix.push_back('/');
+        const RawEntry* end = entries_ + count_;
+        const RawEntry* first =
+            std::lower_bound(entries_, end, std::string_view(prefix), [](const RawEntry& e, std::string_view key) {
+                return e.path < key;
+            });
         const RawEntry* last = first;
-        while (last != end && last->path.size() >= prefix.size() &&
-               last->path.compare(0, prefix.size(), prefix) == 0) {
+        while (last != end && last->path.size() >= prefix.size() && last->path.compare(0, prefix.size(), prefix) == 0) {
             ++last;
         }
         return Range{first, last};
@@ -155,13 +152,12 @@ public:
 
 private:
     /// 字典序定位精确路径；要求已通过 valid_path。
-    const RawEntry* find(std::string_view path) const noexcept
-    {
+    const RawEntry* find(std::string_view path) const noexcept {
         const RawEntry* end = entries_ + count_;
-        const RawEntry* it  = std::lower_bound(
-            entries_, end, path,
-            [](const RawEntry& e, std::string_view key) { return e.path < key; });
-        if (it != end && it->path == path) return it;
+        const RawEntry* it =
+            std::lower_bound(entries_, end, path, [](const RawEntry& e, std::string_view key) { return e.path < key; });
+        if (it != end && it->path == path)
+            return it;
         return nullptr;
     }
 
@@ -172,8 +168,7 @@ private:
 namespace detail {
 
 /// 挂载索引：name → Bundle。仅在静态初始化阶段写入，之后只读。
-inline std::vector<std::pair<std::string_view, const Bundle*>>& bundle_registry()
-{
+inline std::vector<std::pair<std::string_view, const Bundle*>>& bundle_registry() {
     static std::vector<std::pair<std::string_view, const Bundle*>> instance;
     return instance;
 }
@@ -182,34 +177,32 @@ inline std::vector<std::pair<std::string_view, const Bundle*>>& bundle_registry(
 
 /// 注册一个挂载包（生成头经 Registrar 自动调用）。同名重复注册首注册生效，
 /// 返回 false；跨 target 撞名时保持首个以保证确定性。
-inline bool mount(std::string_view name, const Bundle& bundle)
-{
+inline bool mount(std::string_view name, const Bundle& bundle) {
     auto& registry = detail::bundle_registry();
     for (const auto& item : registry) {
-        if (item.first == name) return false;
+        if (item.first == name)
+            return false;
     }
     registry.emplace_back(name, &bundle);
     return true;
 }
 
 /// 跨挂载查找；未知名返回 nullptr。
-inline const Bundle* bundle(std::string_view name) noexcept
-{
+inline const Bundle* bundle(std::string_view name) noexcept {
     for (const auto& item : detail::bundle_registry()) {
-        if (item.first == name) return item.second;
+        if (item.first == name)
+            return item.second;
     }
     return nullptr;
 }
 
 /// 已注册挂载包数量。
-inline ca::usize bundle_count() noexcept
-{
+inline ca::usize bundle_count() noexcept {
     return detail::bundle_registry().size();
 }
 
 /// 生成头自注册哨兵：inline 变量保证每个注册点全程序恰好初始化一次。
-struct Registrar
-{
+struct Registrar {
     Registrar(std::string_view name, const Bundle& bundle) noexcept { mount(name, bundle); }
 };
 

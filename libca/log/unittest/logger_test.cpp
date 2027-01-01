@@ -18,14 +18,12 @@ namespace ca::log::test {
 namespace {
 
 // RAII 清理 registry，避免用例间污染。
-class RegistryGuard
-{
+class RegistryGuard {
 public:
     ~RegistryGuard() { LoggerRegistry::clear(); }
 };
 
-TEST(LoggerTest, ShouldLogRespectsLevel)
-{
+TEST(LoggerTest, ShouldLogRespectsLevel) {
     Logger logger(std::make_shared<CaptureBackend>());
     logger.set_level(Level::Warn);
 
@@ -35,15 +33,13 @@ TEST(LoggerTest, ShouldLogRespectsLevel)
     EXPECT_TRUE(logger.should_log(Level::Error_));
 }
 
-TEST(LoggerTest, NoBackendNeverLogs)
-{
+TEST(LoggerTest, NoBackendNeverLogs) {
     Logger logger(nullptr);
 
     EXPECT_FALSE(logger.should_log(Level::Critical));
 }
 
-TEST(LoggerTest, SetLevelIsAtomic)
-{
+TEST(LoggerTest, SetLevelIsAtomic) {
     Logger logger(std::make_shared<CaptureBackend>());
     logger.set_level(Level::Debug);
     EXPECT_EQ(logger.level(), Level::Debug);
@@ -51,12 +47,10 @@ TEST(LoggerTest, SetLevelIsAtomic)
     EXPECT_EQ(logger.level(), Level::Off);
 }
 
-TEST(LoggerMacroTest, LogReachesBackend)
-{
+TEST(LoggerMacroTest, LogReachesBackend) {
     RegistryGuard guard;
     auto          backend = std::make_shared<CaptureBackend>();
-    LoggerRegistry::register_logger("default",
-                                    std::make_shared<Logger>(backend));
+    LoggerRegistry::register_logger("default", std::make_shared<Logger>(backend));
 
     CA_LOG_INFO("hello {}", 42);
 
@@ -69,10 +63,9 @@ TEST(LoggerMacroTest, LogReachesBackend)
     EXPECT_NE(entries[0].file.find("logger_test"), std::string::npos);
 }
 
-TEST(LoggerMacroTest, TargettedMacroUsesGivenTarget)
-{
+TEST(LoggerMacroTest, TargettedMacroUsesGivenTarget) {
     RegistryGuard guard;
-    auto net_backend = std::make_shared<CaptureBackend>();
+    auto          net_backend = std::make_shared<CaptureBackend>();
     LoggerRegistry::register_logger("net", std::make_shared<Logger>(net_backend));
 
     CA_LOGT_WARN("net", "conn lost: {}", "10.0.0.1");
@@ -83,8 +76,7 @@ TEST(LoggerMacroTest, TargettedMacroUsesGivenTarget)
     EXPECT_EQ(entries[0].message, "conn lost: 10.0.0.1");
 }
 
-TEST(LoggerMacroTest, UnregisteredTargetIsDropped)
-{
+TEST(LoggerMacroTest, UnregisteredTargetIsDropped) {
     RegistryGuard guard;
     // 不注册任何 target，宏应静默丢弃。
     CA_LOG_ERROR("this should be dropped {}", 1);
@@ -92,11 +84,10 @@ TEST(LoggerMacroTest, UnregisteredTargetIsDropped)
     SUCCEED();
 }
 
-TEST(LoggerMacroTest, RuntimeLevelFiltersAtLogger)
-{
+TEST(LoggerMacroTest, RuntimeLevelFiltersAtLogger) {
     RegistryGuard guard;
-    auto backend = std::make_shared<CaptureBackend>();
-    auto logger  = std::make_shared<Logger>(backend);
+    auto          backend = std::make_shared<CaptureBackend>();
+    auto          logger  = std::make_shared<Logger>(backend);
     logger->set_level(Level::Error_);
     LoggerRegistry::register_logger("default", logger);
 
@@ -108,5 +99,5 @@ TEST(LoggerMacroTest, RuntimeLevelFiltersAtLogger)
     EXPECT_EQ(entries[0].message, "passes 1");
 }
 
-}  // namespace
-}  // namespace ca::log::test
+}   // namespace
+}   // namespace ca::log::test

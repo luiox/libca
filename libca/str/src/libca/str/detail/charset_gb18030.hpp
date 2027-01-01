@@ -29,4 +29,4 @@ core::StatusResult<std::wstring> gb18030_to_wide(std::string_view gb18030);
 
 core::StatusResult<std::string> wide_to_gb18030(std::wstring_view wide);
 
-}  // namespace ca::str::detail
+}   // namespace ca::str::detail

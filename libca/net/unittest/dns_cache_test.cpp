@@ -16,18 +16,15 @@ namespace {
 using namespace std::chrono_literals;
 
 /// @brief 测试用地址：127.0.0.1:<port>。
-SocketAddress test_address(u16 port)
-{
+SocketAddress test_address(u16 port) {
     return SocketAddress(IpAddress::localhost_v4(), port);
 }
 
 /// @brief 计数 resolver：原子统计底层调用次数，返回固定地址列表。
-class CountingResolver
-{
+class CountingResolver {
 public:
     explicit CountingResolver(std::vector<SocketAddress> addresses)
-        : addresses_(std::move(addresses))
-    {
+        : addresses_(std::move(addresses)) {
         fn_ = [this](const std::string&, u16, AddressFamily, SocketKind) {
             calls_.fetch_add(1, std::memory_order_relaxed);
             return ca::core::Ok(addresses_);
@@ -44,17 +41,14 @@ private:
 };
 
 /// @brief 可手动推进的假时钟；返回被捕获时刻的引用供测试推进。
-DnsTimeSource fake_clock(std::chrono::steady_clock::time_point& current)
-{
+DnsTimeSource fake_clock(std::chrono::steady_clock::time_point& current) {
     return [&current] { return current; };
 }
 
-TEST(DnsCacheTest, HitServesCacheWithoutTouchingUnderlyingResolver)
-{
+TEST(DnsCacheTest, HitServesCacheWithoutTouchingUnderlyingResolver) {
     CountingResolver counting(std::vector<SocketAddress>{test_address(80)});
-    auto             now          = std::chrono::steady_clock::now();
-    auto             cache_result = CachedDnsResolver::create(
-        counting.fn(), CachedDnsResolverOptions{10min, 8}, fake_clock(now));
+    auto             now = std::chrono::steady_clock::now();
+    auto cache_result = CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{10min, 8}, fake_clock(now));
     ASSERT_TRUE(cache_result.is_ok()) << cache_result.unwrap_err().to_string();
     auto cache = std::move(cache_result).unwrap();
 
@@ -75,20 +69,17 @@ TEST(DnsCacheTest, HitServesCacheWithoutTouchingUnderlyingResolver)
     EXPECT_EQ(stats.resolver_calls, static_cast<usize>(1));
 }
 
-TEST(DnsCacheTest, DifferentKeysDoNotShareEntries)
-{
+TEST(DnsCacheTest, DifferentKeysDoNotShareEntries) {
     CountingResolver counting(std::vector<SocketAddress>{test_address(80)});
-    auto             now          = std::chrono::steady_clock::now();
-    auto             cache_result = CachedDnsResolver::create(
-        counting.fn(), CachedDnsResolverOptions{10min, 8}, fake_clock(now));
+    auto             now = std::chrono::steady_clock::now();
+    auto cache_result = CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{10min, 8}, fake_clock(now));
     ASSERT_TRUE(cache_result.is_ok());
     auto cache = std::move(cache_result).unwrap();
 
     EXPECT_TRUE(cache.resolve("a.test", 80).is_ok());
-    EXPECT_TRUE(cache.resolve("a.test", 81).is_ok());                        // 端口不同
-    EXPECT_TRUE(cache.resolve("a.test", 80, AddressFamily::Ipv4).is_ok());   // 族不同
-    EXPECT_TRUE(cache.resolve("a.test", 80, AddressFamily::Ipv4, SocketKind::Datagram)
-                    .is_ok());   // 类型不同
+    EXPECT_TRUE(cache.resolve("a.test", 81).is_ok());                                              // 端口不同
+    EXPECT_TRUE(cache.resolve("a.test", 80, AddressFamily::Ipv4).is_ok());                         // 族不同
+    EXPECT_TRUE(cache.resolve("a.test", 80, AddressFamily::Ipv4, SocketKind::Datagram).is_ok());   // 类型不同
     EXPECT_EQ(counting.calls(), static_cast<usize>(4));
 
     // 再次解析四元组完全相同的键才命中。
@@ -96,12 +87,10 @@ TEST(DnsCacheTest, DifferentKeysDoNotShareEntries)
     EXPECT_EQ(counting.calls(), static_cast<usize>(4));
 }
 
-TEST(DnsCacheTest, ExpiredEntryIsResolvedAgain)
-{
+TEST(DnsCacheTest, ExpiredEntryIsResolvedAgain) {
     CountingResolver counting(std::vector<SocketAddress>{test_address(80)});
-    auto             now          = std::chrono::steady_clock::now();
-    auto             cache_result = CachedDnsResolver::create(
-        counting.fn(), CachedDnsResolverOptions{100ms, 8}, fake_clock(now));
+    auto             now = std::chrono::steady_clock::now();
+    auto cache_result = CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{100ms, 8}, fake_clock(now));
     ASSERT_TRUE(cache_result.is_ok());
     auto cache = std::move(cache_result).unwrap();
 
@@ -119,12 +108,10 @@ TEST(DnsCacheTest, ExpiredEntryIsResolvedAgain)
     EXPECT_EQ(stats.hits, static_cast<usize>(1));
 }
 
-TEST(DnsCacheTest, CapacityFullEvictsLeastRecentlyUsed)
-{
+TEST(DnsCacheTest, CapacityFullEvictsLeastRecentlyUsed) {
     CountingResolver counting(std::vector<SocketAddress>{test_address(80)});
-    auto             now          = std::chrono::steady_clock::now();
-    auto             cache_result = CachedDnsResolver::create(
-        counting.fn(), CachedDnsResolverOptions{10min, 2}, fake_clock(now));
+    auto             now = std::chrono::steady_clock::now();
+    auto cache_result = CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{10min, 2}, fake_clock(now));
     ASSERT_TRUE(cache_result.is_ok());
     auto cache = std::move(cache_result).unwrap();
 
@@ -145,23 +132,18 @@ TEST(DnsCacheTest, CapacityFullEvictsLeastRecentlyUsed)
     EXPECT_EQ(cache.stats().evictions, static_cast<usize>(2));
 }
 
-TEST(DnsCacheTest, FailureIsNotCachedAsNegativeEntry)
-{
+TEST(DnsCacheTest, FailureIsNotCachedAsNegativeEntry) {
     int attempts = 0;
     // Ok/Err 包装类型不同，lambda 必须显式声明统一返回类型（GCC 教训）。
-    DnsResolveFn flaky = [&attempts](const std::string&,
-                                     u16,
-                                     AddressFamily,
-                                     SocketKind) -> io::IoResult<std::vector<SocketAddress>> {
+    DnsResolveFn flaky =
+        [&attempts](const std::string&, u16, AddressFamily, SocketKind) -> io::IoResult<std::vector<SocketAddress>> {
         attempts += 1;
         if (attempts == 1)
-            return ca::core::Err(
-                io::IoError::from_kind(io::IoErrorKind::NotFound, "transient DNS failure"));
+            return ca::core::Err(io::IoError::from_kind(io::IoErrorKind::NotFound, "transient DNS failure"));
         return ca::core::Ok(std::vector<SocketAddress>{test_address(80)});
     };
-    auto now = std::chrono::steady_clock::now();
-    auto cache_result =
-        CachedDnsResolver::create(flaky, CachedDnsResolverOptions{10min, 8}, fake_clock(now));
+    auto now          = std::chrono::steady_clock::now();
+    auto cache_result = CachedDnsResolver::create(flaky, CachedDnsResolverOptions{10min, 8}, fake_clock(now));
     ASSERT_TRUE(cache_result.is_ok());
     auto cache = std::move(cache_result).unwrap();
 
@@ -175,11 +157,9 @@ TEST(DnsCacheTest, FailureIsNotCachedAsNegativeEntry)
     EXPECT_EQ(cache.stats().resolver_calls, static_cast<usize>(2));
 }
 
-TEST(DnsCacheTest, ConcurrentResolvesStayBoundedAndCorrect)
-{
+TEST(DnsCacheTest, ConcurrentResolvesStayBoundedAndCorrect) {
     CountingResolver counting(std::vector<SocketAddress>{test_address(80)});
-    auto             cache_result =
-        CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{10min, 8});
+    auto             cache_result = CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{10min, 8});
     ASSERT_TRUE(cache_result.is_ok());
     auto cache = std::make_shared<CachedDnsResolver>(std::move(cache_result).unwrap());
 
@@ -213,8 +193,7 @@ TEST(DnsCacheTest, ConcurrentResolvesStayBoundedAndCorrect)
     EXPECT_EQ(stats.hits + stats.misses, static_cast<usize>(threads * per_thread));
 }
 
-TEST(DnsCacheTest, InvalidOptionsAndEmptyHostAreRejected)
-{
+TEST(DnsCacheTest, InvalidOptionsAndEmptyHostAreRejected) {
     auto zero_ttl = CachedDnsResolver::create(CachedDnsResolverOptions{0ms, 8});
     ASSERT_TRUE(zero_ttl.is_err());
     EXPECT_EQ(zero_ttl.unwrap_err().kind(), io::IoErrorKind::InvalidInput);
@@ -229,12 +208,10 @@ TEST(DnsCacheTest, InvalidOptionsAndEmptyHostAreRejected)
 
     CountingResolver counting(std::vector<SocketAddress>{test_address(80)});
     auto             now = std::chrono::steady_clock::now();
-    auto             empty_clock =
-        CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{}, DnsTimeSource{});
+    auto empty_clock     = CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{}, DnsTimeSource{});
     ASSERT_TRUE(empty_clock.is_err());
 
-    auto cache_result = CachedDnsResolver::create(
-        counting.fn(), CachedDnsResolverOptions{10min, 8}, fake_clock(now));
+    auto cache_result = CachedDnsResolver::create(counting.fn(), CachedDnsResolverOptions{10min, 8}, fake_clock(now));
     ASSERT_TRUE(cache_result.is_ok());
     auto cache = std::move(cache_result).unwrap();
 
@@ -244,8 +221,7 @@ TEST(DnsCacheTest, InvalidOptionsAndEmptyHostAreRejected)
     EXPECT_EQ(counting.calls(), static_cast<usize>(0));
 }
 
-TEST(DnsCacheTest, DefaultCreationResolvesLocalhost)
-{
+TEST(DnsCacheTest, DefaultCreationResolvesLocalhost) {
     // 默认 resolver + 默认时钟走真实系统路径；localhost 不依赖外网。
     auto cache_result = CachedDnsResolver::create();
     ASSERT_TRUE(cache_result.is_ok()) << cache_result.unwrap_err().to_string();
@@ -260,8 +236,7 @@ TEST(DnsCacheTest, DefaultCreationResolvesLocalhost)
     EXPECT_EQ(cache.stats().hits, static_cast<usize>(1));
 }
 
-TEST(DnsCacheTest, ExternalDnsSmokeIsSkippedOffline)
-{
+TEST(DnsCacheTest, ExternalDnsSmokeIsSkippedOffline) {
     // 外网 DNS smoke：失败视为环境无外网并跳过，不作为硬依赖断言。
     auto resolved = DnsResolver::resolve("example.com", 80);
     if (resolved.is_err())

@@ -231,8 +231,8 @@ public:
     bool operator!=(const CStringRef& other) const noexcept;
 
 private:
-    char*  data_;
-    usize  length_;
+    char* data_;
+    usize length_;
 
     void init(const char* src, usize len);
 };
@@ -256,7 +256,7 @@ public:
     CStringBuilder& operator=(CStringBuilder&& other) noexcept;
 
     // 拷贝 = delete
-    CStringBuilder(const CStringBuilder&) = delete;
+    CStringBuilder(const CStringBuilder&)            = delete;
     CStringBuilder& operator=(const CStringBuilder&) = delete;
 
     /// 追加视图内容；返回 *this 支持链式调用。
@@ -295,12 +295,12 @@ public:
     CString build() const;
 
 private:
-    char*  buffer_;
-    usize  length_;
-    usize  capacity_;
+    char* buffer_;
+    usize length_;
+    usize capacity_;
 
     static constexpr usize kDefaultCapacity = 64;
-    void grow(usize minCapacity);
+    void                   grow(usize minCapacity);
 };
 
 
@@ -320,22 +320,22 @@ std::vector<CStringRef> split(const CStringRef& str, const CStringRef& delimiter
 /// 用分隔符连接多个视图，返回新串（空列表返回空串）。
 CString join(const std::vector<CStringRef>& parts, const CStringRef& separator);
 
-}  // namespace ca::str
+}   // namespace ca::str
 
 namespace std {
 
 /// 支持 CString 作为 unordered 容器 key 的 std::hash 特化。
-template <>
+template<>
 struct hash<ca::str::CString> {
     /// 按内容计算 FNV-1a 64 位哈希（逐 unsigned char）。
     size_t operator()(const ca::str::CString& s) const noexcept;
 };
 
 /// 支持 CStringRef 作为 unordered 容器 key 的 std::hash 特化。
-template <>
+template<>
 struct hash<ca::str::CStringRef> {
     /// 按内容计算 FNV-1a 64 位哈希（逐 unsigned char）。
     size_t operator()(const ca::str::CStringRef& s) const noexcept;
 };
 
-}  // namespace std
+}   // namespace std

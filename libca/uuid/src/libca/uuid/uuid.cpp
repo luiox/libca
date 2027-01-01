@@ -16,14 +16,12 @@ constexpr char kHexDigits[] = "0123456789abcdef";
 //   byte[8] 高 2 位 = 0b10   (variant 1, 即 8/9/a/b)
 // 连字符位置：8-4-4-4-12 -> 字节序 [0..3] [4..5] [6..7] [8..9] [10..15]
 
-void stamp_v4(unsigned char* bytes)
-{
+void stamp_v4(unsigned char* bytes) {
     bytes[6] = static_cast<unsigned char>((bytes[6] & 0x0F) | 0x40);
     bytes[8] = static_cast<unsigned char>((bytes[8] & 0x3F) | 0x80);
 }
 
-std::string format_uuid(const unsigned char* bytes)
-{
+std::string format_uuid(const unsigned char* bytes) {
     std::string out;
     out.reserve(36);
     auto put = [&](usize begin, usize end) {
@@ -44,10 +42,9 @@ std::string format_uuid(const unsigned char* bytes)
     return out;
 }
 
-}  // namespace
+}   // namespace
 
-std::string v4()
-{
+std::string v4() {
     unsigned char bytes[16]{};
     auto          result = ca::crypto::secure_random_bytes(sizeof(bytes));
     if (result.is_err())
@@ -64,13 +61,11 @@ std::string v4()
     return format_uuid(bytes);
 }
 
-std::string nil()
-{
+std::string nil() {
     return "00000000-0000-0000-0000-000000000000";
 }
 
-bool is_valid(std::string_view s, bool check_variant_version) noexcept
-{
+bool is_valid(std::string_view s, bool check_variant_version) noexcept {
     if (s.size() != 36)
         return false;
 
@@ -92,10 +87,10 @@ bool is_valid(std::string_view s, bool check_variant_version) noexcept
     }
 
     if (check_variant_version) {
-        char c = s[14];  // 第 3 段首位 -> version
+        char c = s[14];   // 第 3 段首位 -> version
         if (c != '4')
             return false;
-        char v = s[19];  // 第 4 段首位 -> variant
+        char v = s[19];   // 第 4 段首位 -> variant
         if (v != '8' && v != '9' && v != 'a' && v != 'A' && v != 'b' && v != 'B')
             return false;
     }
@@ -103,4 +98,4 @@ bool is_valid(std::string_view s, bool check_variant_version) noexcept
     return true;
 }
 
-}  // namespace ca::uuid
+}   // namespace ca::uuid

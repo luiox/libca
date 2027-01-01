@@ -21,16 +21,14 @@ using namespace ca::core;
 namespace {
 
 // 十六进制字面量 → 字节（测试向量统一大写书写，与 JCE 黄金组文本一致）。
-Bytes from_hex(const std::string& hex_text)
-{
+Bytes from_hex(const std::string& hex_text) {
     auto decoded = hex_decode(hex_text);
     if (decoded.is_err())
         ADD_FAILURE() << "bad hex literal: " << hex_text;
     return decoded.is_ok() ? decoded.unwrap() : Bytes{};
 }
 
-std::string to_hex_upper(ByteSlice data)
-{
+std::string to_hex_upper(ByteSlice data) {
     std::string out = hex_encode(data);
     for (char& c : out) {
         if (c >= 'a' && c <= 'f')
@@ -39,27 +37,24 @@ std::string to_hex_upper(ByteSlice data)
     return out;
 }
 
-ByteSlice view(const Bytes& data)
-{
+ByteSlice view(const Bytes& data) {
     return ByteSlice(data.as_ptr(), data.len());
 }
 
 // 确定性 LCG（回环属性测试；避免测试内随机性），与上游 des_eval_test 同款。
-u64 next_lcg(u64& state)
-{
+u64 next_lcg(u64& state) {
     state = state * 6364136223846793005ULL + 1442695040888963407ULL;
     return state ^ (state >> 29);
 }
 
-Bytes lcg_bytes(u64& state, usize len)
-{
+Bytes lcg_bytes(u64& state, usize len) {
     BytesMut out = BytesMut::with_capacity(len);
     for (usize i = 0; i < len; ++i)
         out.put_u8(static_cast<u8>(next_lcg(state) >> 33));
     return out.freeze();
 }
 
-}  // namespace
+}   // namespace
 
 // ---------------------------------------------------------------------------
 // KAT：FIPS 46-3 经典向量
@@ -67,9 +62,8 @@ Bytes lcg_bytes(u64& state, usize len)
 
 // 教科书向量 key=133457799BBCDFF1：E(0123456789ABCDEF)=85E813540F0AB405、
 // D(0123456789ABCDEF)=EE0F7C12E0B09338（任务验收口径的两个必测数字）。
-TEST(DesTest, KatTextbookVector)
-{
-    const Bytes key = from_hex("133457799BBCDFF1");
+TEST(DesTest, KatTextbookVector) {
+    const Bytes key   = from_hex("133457799BBCDFF1");
     const Bytes plain = from_hex("0123456789ABCDEF");
 
     auto encrypted = des_encrypt_block(view(key), view(plain));
@@ -87,19 +81,18 @@ TEST(DesTest, KatTextbookVector)
 }
 
 // 其余 FIPS 46-3 附录 B 与标准例题向量（ECB 单块语义）。
-TEST(DesTest, KatFipsAppendixAndClassics)
-{
+TEST(DesTest, KatFipsAppendixAndClassics) {
     // {key, plaintext, ciphertext}
     const char* kKats[][3] = {
-        {"10316E028C8F3B4A", "0000000000000000", "82DCBAFBDEAB6602"},  // FIPS 46-3 附录 B
-        {"0E329232EA6D0D73", "8787878787878787", "0000000000000000"},  // 标准例题（密文 0）
-        {"0123456789ABCDEF", "4E6F772069732074", "3FA40E8A984D4815"},  // "Now is t" 经典向量
+        {"10316E028C8F3B4A", "0000000000000000", "82DCBAFBDEAB6602"},   // FIPS 46-3 附录 B
+        {"0E329232EA6D0D73", "8787878787878787", "0000000000000000"},   // 标准例题（密文 0）
+        {"0123456789ABCDEF", "4E6F772069732074", "3FA40E8A984D4815"},   // "Now is t" 经典向量
     };
     for (const auto& kat : kKats) {
-        const Bytes key = from_hex(kat[0]);
-        const Bytes plain = from_hex(kat[1]);
-        const Bytes cipher = from_hex(kat[2]);
-        auto encrypted = des_encrypt_block(view(key), view(plain));
+        const Bytes key       = from_hex(kat[0]);
+        const Bytes plain     = from_hex(kat[1]);
+        const Bytes cipher    = from_hex(kat[2]);
+        auto        encrypted = des_encrypt_block(view(key), view(plain));
         ASSERT_TRUE(encrypted.is_ok());
         EXPECT_EQ(to_hex_upper(view(encrypted.unwrap())), kat[2]) << "encrypt " << kat[0];
         auto decrypted = des_decrypt_block(view(key), view(cipher));
@@ -114,8 +107,7 @@ TEST(DesTest, KatFipsAppendixAndClassics)
 
 // 单块解密黄金组：D(133457799BBCDFF1, FEDCBA9876543210)=7D4D8B4E525E14ED、
 // D(133457799BBCDFF1, FFFFFFFFFFFFFFFF)=D85B9AE1CCD81834。
-TEST(DesTest, JceGoldenSingleBlockDecrypt)
-{
+TEST(DesTest, JceGoldenSingleBlockDecrypt) {
     const Bytes key = from_hex("133457799BBCDFF1");
     const Bytes ct1 = from_hex("FEDCBA9876543210");
     const Bytes ct2 = from_hex("FFFFFFFFFFFFFFFF");
@@ -137,12 +129,10 @@ TEST(DesTest, JceGoldenSingleBlockDecrypt)
 // CBC 零 IV 三块链解密黄金组：85E813540F0AB405 6E6EFED3E1EE0A98 13901C9ACCA1BC75
 // → 0123456789ABCDEF 23456789ABCDEF01 456789ABCDEF0123；并独立证明链接语义
 // （第二块单独解密须异或前块密文才得明文）。
-TEST(DesTest, JceGoldenCbcZeroIvChainedBlocks)
-{
-    const Bytes key = from_hex("133457799BBCDFF1");
-    const Bytes zero_iv = from_hex("0000000000000000");
-    const Bytes chain_cipher =
-        from_hex("85E813540F0AB4056E6EFED3E1EE0A9813901C9ACCA1BC75");
+TEST(DesTest, JceGoldenCbcZeroIvChainedBlocks) {
+    const Bytes       key            = from_hex("133457799BBCDFF1");
+    const Bytes       zero_iv        = from_hex("0000000000000000");
+    const Bytes       chain_cipher   = from_hex("85E813540F0AB4056E6EFED3E1EE0A9813901C9ACCA1BC75");
     const std::string kExpectedPlain = "0123456789ABCDEF23456789ABCDEF01456789ABCDEF0123";
 
     auto plain = des_cbc_decrypt(view(key), view(zero_iv), view(chain_cipher));
@@ -152,31 +142,28 @@ TEST(DesTest, JceGoldenCbcZeroIvChainedBlocks)
     // 加密方向还原黄金密文（零 IV 下首块与 ECB 等价，后续块经链接）。
     auto cipher_again = des_cbc_encrypt(view(key), view(zero_iv), view(plain.unwrap()));
     ASSERT_TRUE(cipher_again.is_ok());
-    EXPECT_EQ(to_hex_upper(view(cipher_again.unwrap())),
-              "85E813540F0AB4056E6EFED3E1EE0A9813901C9ACCA1BC75");
+    EXPECT_EQ(to_hex_upper(view(cipher_again.unwrap())), "85E813540F0AB4056E6EFED3E1EE0A9813901C9ACCA1BC75");
 
     // 链接性独立证明：第二块单独块解密 = A6AD74DDA4C75B04，异或首块密文得明文块。
-    const Bytes second_block = from_hex("6E6EFED3E1EE0A98");
-    const Bytes first_cipher = from_hex("85E813540F0AB405");
+    const Bytes second_block    = from_hex("6E6EFED3E1EE0A98");
+    const Bytes first_cipher    = from_hex("85E813540F0AB405");
     const Bytes expected_second = from_hex("23456789ABCDEF01");
-    auto d2 = des_decrypt_block(view(key), view(second_block));
+    auto        d2              = des_decrypt_block(view(key), view(second_block));
     ASSERT_TRUE(d2.is_ok());
     EXPECT_EQ(to_hex_upper(view(d2.unwrap())), "A6AD74DDA4C75B04");
-    const ByteSlice d2_view = view(d2.unwrap());
-    const ByteSlice first_cipher_view = view(first_cipher);
+    const ByteSlice d2_view              = view(d2.unwrap());
+    const ByteSlice first_cipher_view    = view(first_cipher);
     const ByteSlice expected_second_view = view(expected_second);
     for (usize i = 0; i < DES_BLOCK_SIZE; ++i) {
-        EXPECT_EQ(static_cast<int>(d2_view[i] ^ first_cipher_view[i]),
-                  static_cast<int>(expected_second_view[i]));
+        EXPECT_EQ(static_cast<int>(d2_view[i] ^ first_cipher_view[i]), static_cast<int>(expected_second_view[i]));
     }
 }
 
 // CBC 非零 IV 黄金组：D(key=133457799BBCDFF1, IV=FEDCBA9876543210, 5A3DB304D64924FD)
 // = 0123456789ABCDEF。
-TEST(DesTest, JceGoldenCbcNonZeroIv)
-{
-    const Bytes key = from_hex("133457799BBCDFF1");
-    const Bytes iv = from_hex("FEDCBA9876543210");
+TEST(DesTest, JceGoldenCbcNonZeroIv) {
+    const Bytes key    = from_hex("133457799BBCDFF1");
+    const Bytes iv     = from_hex("FEDCBA9876543210");
     const Bytes cipher = from_hex("5A3DB304D64924FD");
 
     auto plain = des_cbc_decrypt(view(key), view(iv), view(cipher));
@@ -189,9 +176,8 @@ TEST(DesTest, JceGoldenCbcNonZeroIv)
 }
 
 // CBC × PKCS#5 解密黄金组：明文长 0/1/7/8/9/16/23（key 0E329232EA6D0D73，零 IV）。
-TEST(DesTest, JceGoldenCbcPkcs5Lengths)
-{
-    const Bytes key = from_hex("0E329232EA6D0D73");
+TEST(DesTest, JceGoldenCbcPkcs5Lengths) {
+    const Bytes key     = from_hex("0E329232EA6D0D73");
     const Bytes zero_iv = from_hex("0000000000000000");
     // {密文, 解密 + 去 PKCS#5 后的明文}
     const char* kCases[][2] = {
@@ -200,14 +186,12 @@ TEST(DesTest, JceGoldenCbcPkcs5Lengths)
         {"A7382B7F439BF0DE", "48656C6C6F2C20"},
         {"9216FC83BC44F54F66AE1FEFFB23E1D8", "48656C6C6F2C205A"},
         {"9216FC83BC44F54F1828DE611DB933A9", "48656C6C6F2C205A4B"},
-        {"9216FC83BC44F54F66069F83224AD8B6009276CDE10E3044",
-         "48656C6C6F2C205A4B4D204445532077"},
-        {"9216FC83BC44F54F66069F83224AD8B6A8335CF9149578C8",
-         "48656C6C6F2C205A4B4D2044455320776F726C64214142"},
+        {"9216FC83BC44F54F66069F83224AD8B6009276CDE10E3044", "48656C6C6F2C205A4B4D204445532077"},
+        {"9216FC83BC44F54F66069F83224AD8B6A8335CF9149578C8", "48656C6C6F2C205A4B4D2044455320776F726C64214142"},
     };
     for (const auto& c : kCases) {
         const Bytes cipher = from_hex(c[0]);
-        auto padded = des_cbc_decrypt(view(key), view(zero_iv), view(cipher));
+        auto        padded = des_cbc_decrypt(view(key), view(zero_iv), view(cipher));
         ASSERT_TRUE(padded.is_ok()) << "ct=" << c[0];
         auto plain = pkcs5_unpad(view(padded.unwrap()));
         ASSERT_TRUE(plain.is_ok()) << "ct=" << c[0];
@@ -216,9 +200,8 @@ TEST(DesTest, JceGoldenCbcPkcs5Lengths)
 }
 
 // PKCS#5 非法填充拒绝（对齐 JCE BadPaddingException 语义）+ 一致填充正常剥离。
-TEST(DesTest, Pkcs5BadPaddingRejected)
-{
-    const Bytes key = from_hex("0E329232EA6D0D73");
+TEST(DesTest, Pkcs5BadPaddingRejected) {
+    const Bytes key     = from_hex("0E329232EA6D0D73");
     const Bytes zero_iv = from_hex("0000000000000000");
     // {密文, 非法原因}：任意块 / pad 2 但倒数第 3 字节不一致 / pad 值 09 > 8 / pad 值 00
     const char* kBad[] = {
@@ -245,11 +228,9 @@ TEST(DesTest, Pkcs5BadPaddingRejected)
 // PKCS#5 助手单元行为
 // ---------------------------------------------------------------------------
 
-TEST(DesTest, Pkcs5PadUnpadUnit)
-{
+TEST(DesTest, Pkcs5PadUnpadUnit) {
     // 空输入 → 补满一块 8×08；1 字节 → 补 7×07；整块输入 → 追加整块 8×08。
-    struct PadCase
-    {
+    struct PadCase {
         const char* in;
         const char* out;
     };
@@ -284,17 +265,16 @@ TEST(DesTest, Pkcs5PadUnpadUnit)
 // ---------------------------------------------------------------------------
 
 // 确定性伪随机回环：单块 / ECB / CBC(+PKCS#5) 双向 encrypt→decrypt 恒等。
-TEST(DesTest, RoundtripProperty)
-{
-    u64 state = 0x243F6A8885A308D3ULL;
+TEST(DesTest, RoundtripProperty) {
+    u64         state   = 0x243F6A8885A308D3ULL;
     const Bytes zero_iv = from_hex("0000000000000000");
 
     for (int i = 0; i < 128; ++i) {
-        const Bytes key = lcg_bytes(state, DES_KEY_SIZE);
-        const Bytes iv = lcg_bytes(state, DES_BLOCK_SIZE);
+        const Bytes key    = lcg_bytes(state, DES_KEY_SIZE);
+        const Bytes iv     = lcg_bytes(state, DES_BLOCK_SIZE);
         const Bytes single = lcg_bytes(state, DES_BLOCK_SIZE);
         const usize blocks = static_cast<usize>(1 + (next_lcg(state) % 4));
-        const Bytes data = lcg_bytes(state, blocks * DES_BLOCK_SIZE);
+        const Bytes data   = lcg_bytes(state, blocks * DES_BLOCK_SIZE);
 
         // 单块双向。
         auto enc_block = des_encrypt_block(view(key), view(single));
@@ -324,8 +304,8 @@ TEST(DesTest, RoundtripProperty)
 
         // CBC + PKCS#5：pad → 加密 → 解密 → unpad 恒等（含 0..7 字节余数）。
         const usize remainder = static_cast<usize>(next_lcg(state) % DES_BLOCK_SIZE);
-        const Bytes raw = lcg_bytes(state, remainder);
-        auto padded = pkcs5_pad(view(raw));
+        const Bytes raw       = lcg_bytes(state, remainder);
+        auto        padded    = pkcs5_pad(view(raw));
         ASSERT_TRUE(padded.is_ok());
         auto padded_enc = des_cbc_encrypt(view(key), view(zero_iv), view(padded.unwrap()));
         ASSERT_TRUE(padded_enc.is_ok());
@@ -339,11 +319,10 @@ TEST(DesTest, RoundtripProperty)
 
 // CBC 链接性：IV 变化改变全部输出；首块只依赖 IV（错 IV 解密仅首块不同）；
 // 逐块验证 C_i = E(P_i xor C_{i-1})。
-TEST(DesTest, CbcChainingProperties)
-{
-    const Bytes key = from_hex("133457799BBCDFF1");
-    const Bytes iv1 = from_hex("FEDCBA9876543210");
-    const Bytes iv2 = from_hex("0123456789ABCDEF");
+TEST(DesTest, CbcChainingProperties) {
+    const Bytes key  = from_hex("133457799BBCDFF1");
+    const Bytes iv1  = from_hex("FEDCBA9876543210");
+    const Bytes iv2  = from_hex("0123456789ABCDEF");
     const Bytes data = from_hex("4E6F77206973207468652074696D6520666F7220616C6C20");
 
     auto enc1 = des_cbc_encrypt(view(key), view(iv1), view(data));
@@ -357,48 +336,45 @@ TEST(DesTest, CbcChainingProperties)
     auto wrong_iv = des_cbc_decrypt(view(key), view(iv2), view(enc1.unwrap()));
     ASSERT_TRUE(wrong_iv.is_ok());
     EXPECT_FALSE(constant_time_eq(view(wrong_iv.unwrap()), view(data)));
-    EXPECT_EQ(0, std::string(to_hex_upper(view(wrong_iv.unwrap())))
-                     .compare(16, std::string::npos,
-                              to_hex_upper(view(data)).substr(16)));
+    EXPECT_EQ(0,
+              std::string(to_hex_upper(view(wrong_iv.unwrap())))
+                  .compare(16, std::string::npos, to_hex_upper(view(data)).substr(16)));
 
     // 链式定义逐块核对：C_0 = E(P_0 xor IV)，C_i = E(P_i xor C_{i-1})。
     auto cbc = des_cbc_encrypt(view(key), view(iv1), view(data));
     ASSERT_TRUE(cbc.is_ok());
-    Bytes feedback = iv1;
+    Bytes           feedback  = iv1;
     const ByteSlice data_view = view(data);
     for (usize offset = 0; offset < data.len(); offset += DES_BLOCK_SIZE) {
-        BytesMut xored = BytesMut::with_capacity(DES_BLOCK_SIZE);
+        BytesMut        xored         = BytesMut::with_capacity(DES_BLOCK_SIZE);
         const ByteSlice feedback_view = view(feedback);
         for (usize i = 0; i < DES_BLOCK_SIZE; ++i)
             xored.put_u8(static_cast<u8>(data_view[offset + i] ^ feedback_view[i]));
         auto block_cipher = des_encrypt_block(view(key), view(xored.freeze()));
         ASSERT_TRUE(block_cipher.is_ok());
         ByteSlice cipher = view(cbc.unwrap());
-        EXPECT_TRUE(constant_time_eq(view(block_cipher.unwrap()),
-                                     ByteSlice(cipher.data() + offset, DES_BLOCK_SIZE)))
+        EXPECT_TRUE(constant_time_eq(view(block_cipher.unwrap()), ByteSlice(cipher.data() + offset, DES_BLOCK_SIZE)))
             << "block at offset " << offset;
         feedback = Bytes::copy_from_slice(cipher.data() + offset, DES_BLOCK_SIZE);
     }
 
     // ECB 无链接：相同明文块 → 相同密文块（与 CBC 对比的存在意义）。
     const Bytes repeated = from_hex("0123456789ABCDEF0123456789ABCDEF");
-    auto ecb = des_ecb_encrypt(view(key), view(repeated));
+    auto        ecb      = des_ecb_encrypt(view(key), view(repeated));
     ASSERT_TRUE(ecb.is_ok());
-    EXPECT_TRUE(constant_time_eq(view(ecb.unwrap()).sub_slice(0, 8),
-                                 view(ecb.unwrap()).sub_slice(8, 8)));
+    EXPECT_TRUE(constant_time_eq(view(ecb.unwrap()).sub_slice(0, 8), view(ecb.unwrap()).sub_slice(8, 8)));
 }
 
 // 弱密钥/半弱密钥不做校验（JCE DESKeySpec 语义：奇偶位不调整、不拒绝），
 // 且 FIPS 46-3 附录 A 定义的数学性质成立。
-TEST(DesTest, WeakKeyAcceptedWithFipsProperties)
-{
+TEST(DesTest, WeakKeyAcceptedWithFipsProperties) {
     const Bytes plain = from_hex("0123456789ABCDEF");
 
     // 全零密钥（奇偶位全 0，JCE 侧合法）：奇偶位经 PC-1 丢弃后与弱密钥
     // 0101010101010101 完全同键，故 E(0) 同为 8CA64DE9C1B123A7。
     const Bytes zero_key = from_hex("0000000000000000");
-    auto zero_enc = des_encrypt_block(view(zero_key), view(from_hex("0000000000000000")));
-    ASSERT_TRUE(zero_enc.is_ok());  // 未被弱密钥校验拒绝
+    auto        zero_enc = des_encrypt_block(view(zero_key), view(from_hex("0000000000000000")));
+    ASSERT_TRUE(zero_enc.is_ok());   // 未被弱密钥校验拒绝
     EXPECT_EQ(to_hex_upper(view(zero_enc.unwrap())), "8CA64DE9C1B123A7");
 
     // 4 个弱密钥：E(E(P)) = P（子密钥序列自逆）。
@@ -409,16 +385,16 @@ TEST(DesTest, WeakKeyAcceptedWithFipsProperties)
         "1F1F1F1F0E0E0E0E",
     };
     for (const char* k : kWeak) {
-        const Bytes key = from_hex(k);
-        auto once = des_encrypt_block(view(key), view(plain));
+        const Bytes key  = from_hex(k);
+        auto        once = des_encrypt_block(view(key), view(plain));
         ASSERT_TRUE(once.is_ok()) << k;
         auto twice = des_encrypt_block(view(key), view(once.unwrap()));
         ASSERT_TRUE(twice.is_ok()) << k;
         EXPECT_EQ(to_hex_upper(view(twice.unwrap())), "0123456789ABCDEF") << k;
     }
     // JCE golden：弱密钥 0101010101010101 下 E(0) = 8CA64DE9C1B123A7。
-    const Bytes weak = from_hex("0101010101010101");
-    auto enc_zero = des_encrypt_block(view(weak), view(from_hex("0000000000000000")));
+    const Bytes weak     = from_hex("0101010101010101");
+    auto        enc_zero = des_encrypt_block(view(weak), view(from_hex("0000000000000000")));
     ASSERT_TRUE(enc_zero.is_ok());
     EXPECT_EQ(to_hex_upper(view(enc_zero.unwrap())), "8CA64DE9C1B123A7");
 
@@ -431,8 +407,8 @@ TEST(DesTest, WeakKeyAcceptedWithFipsProperties)
     for (const auto& pair : kPairs) {
         const Bytes k1 = from_hex(pair[0]);
         const Bytes k2 = from_hex(pair[1]);
-        auto e1 = des_encrypt_block(view(k1), view(plain));
-        auto e2 = des_encrypt_block(view(k2), view(plain));
+        auto        e1 = des_encrypt_block(view(k1), view(plain));
+        auto        e2 = des_encrypt_block(view(k2), view(plain));
         ASSERT_TRUE(e1.is_ok());
         ASSERT_TRUE(e2.is_ok());
         auto back12 = des_encrypt_block(view(k2), view(e1.unwrap()));
@@ -445,16 +421,15 @@ TEST(DesTest, WeakKeyAcceptedWithFipsProperties)
 }
 
 // 错误路径：密钥/块/IV 长度与块对齐约束统一返回 INVALID_ARGUMENT。
-TEST(DesTest, RejectsInvalidArguments)
-{
-    const Bytes key = from_hex("133457799BBCDFF1");
-    const Bytes block = from_hex("0123456789ABCDEF");
-    const Bytes iv = from_hex("FEDCBA9876543210");
-    const u8 short_key_raw[7] = {0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF};
+TEST(DesTest, RejectsInvalidArguments) {
+    const Bytes     key              = from_hex("133457799BBCDFF1");
+    const Bytes     block            = from_hex("0123456789ABCDEF");
+    const Bytes     iv               = from_hex("FEDCBA9876543210");
+    const u8        short_key_raw[7] = {0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF};
     const ByteSlice short_key(short_key_raw, 7);
-    const u8 long_key_raw[9] = {0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1, 0x00};
+    const u8        long_key_raw[9] = {0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1, 0x00};
     const ByteSlice long_key(long_key_raw, 9);
-    const u8 empty_key_raw[1] = {0};
+    const u8        empty_key_raw[1] = {0};
     const ByteSlice empty_key(empty_key_raw, 0);
 
     // 单块：key 长度 0/7/9、块长非 8。

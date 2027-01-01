@@ -18,21 +18,19 @@ using namespace std::chrono_literals;
 namespace {
 
 // 基准参数：热身 2 轮不计入统计，测量 5 轮取中位数。
-constexpr ca::u64 kWarmupRounds        = 2;
-constexpr ca::u64 kMeasuredRounds      = 5;
-constexpr ca::u64 kPostOpsPerRound     = 200000;
+constexpr ca::u64 kWarmupRounds         = 2;
+constexpr ca::u64 kMeasuredRounds       = 5;
+constexpr ca::u64 kPostOpsPerRound      = 200000;
 constexpr ca::u64 kRoundTripOpsPerRound = 50000;
 
 // 多轮测量的中位数：样本数为奇数（5 轮），直接取排序中点。
-double median_of(std::vector<double> values)
-{
+double median_of(std::vector<double> values) {
     std::sort(values.begin(), values.end());
     return values.empty() ? 0.0 : values[values.size() / 2];
 }
 
 // 等待已执行计数达到目标；超时返回 false（视为防空转校验失败）。
-bool wait_executed(const std::atomic<ca::u64>& executed, ca::u64 target)
-{
+bool wait_executed(const std::atomic<ca::u64>& executed, ca::u64 target) {
     const auto deadline = std::chrono::steady_clock::now() + 10s;
     while (executed.load(std::memory_order_relaxed) < target) {
         if (std::chrono::steady_clock::now() > deadline)
@@ -42,15 +40,13 @@ bool wait_executed(const std::atomic<ca::u64>& executed, ca::u64 target)
     return true;
 }
 
-struct BenchOutcome
-{
+struct BenchOutcome {
     double median_ops_per_sec{0.0};
     bool   validated{false};
 };
 
 // post_task 空任务吞吐：只计投递 N 个任务的耗时，队列排空等待不计入测量窗口。
-BenchOutcome bench_post_throughput(ca::thread::MessageLoop& loop)
-{
+BenchOutcome bench_post_throughput(ca::thread::MessageLoop& loop) {
     std::atomic<ca::u64> executed{0};
     std::vector<double>  samples;
     ca::u64              posted_total = 0;
@@ -81,8 +77,7 @@ BenchOutcome bench_post_throughput(ca::thread::MessageLoop& loop)
 }
 
 // post_task_with_result 往返延迟：每次测量 post + future.get() 完整往返，op/s 越高延迟越低。
-BenchOutcome bench_round_trip(ca::thread::MessageLoop& loop)
-{
+BenchOutcome bench_round_trip(ca::thread::MessageLoop& loop) {
     constexpr ca::u64 kMagicValue = 7;
 
     std::vector<double> samples;
@@ -120,8 +115,7 @@ BenchOutcome bench_round_trip(ca::thread::MessageLoop& loop)
 
 }   // namespace
 
-int main()
-{
+int main() {
     auto created = ca::thread::MessageLoop::create();
     if (created.is_err()) {
         std::printf("message loop create failed: %s\n", created.unwrap_err().message().c_str());
@@ -135,11 +129,13 @@ int main()
 
     const auto post_result = bench_post_throughput(loop);
     std::printf("post_task throughput        : %12.0f op/s   [validated=%s]\n",
-                post_result.median_ops_per_sec, post_result.validated ? "ok" : "FAILED");
+                post_result.median_ops_per_sec,
+                post_result.validated ? "ok" : "FAILED");
 
     const auto round_trip = bench_round_trip(loop);
     std::printf("post_task_with_result rtt   : %12.0f op/s   [validated=%s]\n",
-                round_trip.median_ops_per_sec, round_trip.validated ? "ok" : "FAILED");
+                round_trip.median_ops_per_sec,
+                round_trip.validated ? "ok" : "FAILED");
 
     loop.stop_and_drain();
     loop.join();

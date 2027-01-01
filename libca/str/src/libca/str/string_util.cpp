@@ -15,35 +15,39 @@
 namespace ca::str {
 
 namespace {
-    constexpr char HEX_DIGITS[] = "0123456789ABCDEF";
-    constexpr char BASE64_URL_ALPHABET[] =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+constexpr char HEX_DIGITS[]          = "0123456789ABCDEF";
+constexpr char BASE64_URL_ALPHABET[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-    bool is_hex_digit(char ch) {
-        return (ch >= '0' && ch <= '9') ||
-               (ch >= 'A' && ch <= 'F') ||
-               (ch >= 'a' && ch <= 'f');
-    }
-
-    ca::i32 hex_value(char ch) {
-        if (ch >= '0' && ch <= '9') return ch - '0';
-        if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
-        return ch - 'a' + 10;
-    }
-
-    ca::i32 base64_url_value(char ch) {
-        if (ch >= 'A' && ch <= 'Z') return ch - 'A';
-        if (ch >= 'a' && ch <= 'z') return ch - 'a' + 26;
-        if (ch >= '0' && ch <= '9') return ch - '0' + 52;
-        if (ch == '-') return 62;
-        if (ch == '_') return 63;
-        return -1;
-    }
-
-    std::string byte_position_error(const char* message, std::string::size_type pos) {
-        return std::string(message) + std::to_string(pos);
-    }
+bool is_hex_digit(char ch) {
+    return (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'F') || (ch >= 'a' && ch <= 'f');
 }
+
+ca::i32 hex_value(char ch) {
+    if (ch >= '0' && ch <= '9')
+        return ch - '0';
+    if (ch >= 'A' && ch <= 'F')
+        return ch - 'A' + 10;
+    return ch - 'a' + 10;
+}
+
+ca::i32 base64_url_value(char ch) {
+    if (ch >= 'A' && ch <= 'Z')
+        return ch - 'A';
+    if (ch >= 'a' && ch <= 'z')
+        return ch - 'a' + 26;
+    if (ch >= '0' && ch <= '9')
+        return ch - '0' + 52;
+    if (ch == '-')
+        return 62;
+    if (ch == '_')
+        return 63;
+    return -1;
+}
+
+std::string byte_position_error(const char* message, std::string::size_type pos) {
+    return std::string(message) + std::to_string(pos);
+}
+}   // namespace
 
 // ==================== 大小写转换 ====================
 
@@ -51,22 +55,21 @@ std::string StringUtil::to_lower_case(const std::string& input) {
     std::string str = input;
     // 经 unsigned char 中转：char 为有符号时高位字节成负值，直接传 ::tolower 违反
     // 参数须可表示为 unsigned char 或 EOF的前置条件（UB，MSVC debug 断言）
-    std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
+    std::transform(
+        str.begin(), str.end(), str.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return str;
 }
 
 std::string StringUtil::to_upper_case(const std::string& input) {
     std::string str = input;
-    std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) {
-        return static_cast<char>(std::toupper(c));
-    });
+    std::transform(
+        str.begin(), str.end(), str.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
     return str;
 }
 
 std::string StringUtil::capitalize(const std::string& input) {
-    if (input.empty()) return input;
+    if (input.empty())
+        return input;
     std::string result = input;
     if (result[0] >= 'a' && result[0] <= 'z') {
         result[0] = static_cast<char>(result[0] - 32);
@@ -81,9 +84,8 @@ namespace {
 // 跳过前导 ASCII 空白（宽松版 to_* 的历史语义：istringstream >> 会跳过）。
 std::string::size_type skip_leading_ws(const std::string& input) {
     std::string::size_type i = 0;
-    while (i < input.size() &&
-           (input[i] == ' ' || input[i] == '\t' || input[i] == '\n' || input[i] == '\v' ||
-            input[i] == '\f' || input[i] == '\r')) {
+    while (i < input.size() && (input[i] == ' ' || input[i] == '\t' || input[i] == '\n' || input[i] == '\v' ||
+                                input[i] == '\f' || input[i] == '\r')) {
         ++i;
     }
     return i;
@@ -92,10 +94,10 @@ std::string::size_type skip_leading_ws(const std::string& input) {
 // 严格版共用：from_chars 全串消费，失败返回带原因的错误消息。
 template<typename T>
 ca::core::Result<T, std::string> parse_with_from_chars(const std::string& input) {
-    T value{};
-    const char* first = input.data();
-    const char* last = first + input.size();
-    auto result = std::from_chars(first, last, value);
+    T           value{};
+    const char* first  = input.data();
+    const char* last   = first + input.size();
+    auto        result = std::from_chars(first, last, value);
     if (result.ec == std::errc::invalid_argument) {
         return ca::core::Err(std::string("not a valid number: '") + input + "'");
     }
@@ -108,7 +110,7 @@ ca::core::Result<T, std::string> parse_with_from_chars(const std::string& input)
     return ca::core::Ok(value);
 }
 
-}  // namespace
+}   // namespace
 
 ca::core::Result<short, std::string> StringUtil::parse_short(const std::string& input) {
     return parse_with_from_chars<short>(input);
@@ -139,7 +141,7 @@ char StringUtil::to_char(const std::string& input) {
 // 保持不变，但不再每次构造 istringstream（省分配 + locale 查询）。
 
 short StringUtil::to_short(const std::string& input) {
-    auto begin = skip_leading_ws(input);
+    auto  begin = skip_leading_ws(input);
     short value = 0;
     std::from_chars(input.data() + begin, input.data() + input.size(), value);
     return value;
@@ -147,7 +149,7 @@ short StringUtil::to_short(const std::string& input) {
 
 int StringUtil::to_int(const std::string& input) {
     auto begin = skip_leading_ws(input);
-    int value = 0;
+    int  value = 0;
     std::from_chars(input.data() + begin, input.data() + input.size(), value);
     return value;
 }
@@ -160,14 +162,14 @@ long StringUtil::to_long(const std::string& input) {
 }
 
 float StringUtil::to_float(const std::string& input) {
-    auto begin = skip_leading_ws(input);
+    auto  begin = skip_leading_ws(input);
     float value = 0.0f;
     std::from_chars(input.data() + begin, input.data() + input.size(), value);
     return value;
 }
 
 double StringUtil::to_double(const std::string& input) {
-    auto begin = skip_leading_ws(input);
+    auto   begin = skip_leading_ws(input);
     double value = 0.0;
     std::from_chars(input.data() + begin, input.data() + input.size(), value);
     return value;
@@ -210,8 +212,8 @@ std::string StringUtil::trim_start(const std::string& input, char trim) {
 }
 
 std::string StringUtil::trim_start(const std::string& input, const char* trims) {
-    std::string str = input;
-    auto found = str.find_first_not_of(trims);
+    std::string str   = input;
+    auto        found = str.find_first_not_of(trims);
     if (found != std::string::npos)
         str.erase(0, found);
     else
@@ -228,8 +230,8 @@ std::string StringUtil::trim_end(const std::string& input, char trim) {
 }
 
 std::string StringUtil::trim_end(const std::string& input, const char* delims) {
-    std::string str = input;
-    auto found = str.find_last_not_of(delims);
+    std::string str   = input;
+    auto        found = str.find_last_not_of(delims);
     if (found != std::string::npos)
         str.erase(found + 1);
     else
@@ -253,25 +255,27 @@ std::string StringUtil::trim(const std::string& input, const char* trims) {
 
 void StringUtil::split(std::vector<std::string>& output, const std::string& input) {
     // 按空白拆分、不留空段：语义与原 istringstream >> istream_iterator 完全一致
-    //（跳过连续空白、空白集合 = classic locale 的 ASCII isspace），免去 streambuf
+    // （跳过连续空白、空白集合 = classic locale 的 ASCII isspace），免去 streambuf
     // 构造与 locale 查询开销。
     output.clear();
-    auto is_space = [](char c) {
-        return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r';
-    };
-    size_t i = 0;
+    auto   is_space = [](char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'; };
+    size_t i        = 0;
     while (i < input.size()) {
-        while (i < input.size() && is_space(input[i])) ++i;
+        while (i < input.size() && is_space(input[i]))
+            ++i;
         size_t start = i;
-        while (i < input.size() && !is_space(input[i])) ++i;
-        if (i > start) output.push_back(input.substr(start, i - start));
+        while (i < input.size() && !is_space(input[i]))
+            ++i;
+        if (i > start)
+            output.push_back(input.substr(start, i - start));
     }
 }
 
 void StringUtil::split(std::vector<std::string>& output, const std::string& input, char separator) {
     // 下标扫描，保留空段（含首尾），与 Utf8StringRef::split 语义一致（issue #229）。
     output.clear();
-    if (input.empty()) return;
+    if (input.empty())
+        return;
     size_t last = 0;
     for (size_t i = 0; i <= input.size(); ++i) {
         if (i == input.size() || input[i] == separator) {
@@ -281,16 +285,16 @@ void StringUtil::split(std::vector<std::string>& output, const std::string& inpu
     }
 }
 
-void StringUtil::split(std::vector<std::string>& output, const std::string& input,
-                       const std::string& separators) {
+void StringUtil::split(std::vector<std::string>& output, const std::string& input, const std::string& separators) {
     // 同上：末尾必收一段（可能是空串），不再丢尾部空段。
     output.clear();
-    if (input.empty()) return;
-    size_t last = 0;
+    if (input.empty())
+        return;
+    size_t last  = 0;
     size_t index = input.find_first_of(separators, last);
     while (index != std::string::npos) {
         output.push_back(input.substr(last, index - last));
-        last = index + 1;
+        last  = index + 1;
         index = input.find_first_of(separators, last);
     }
     output.push_back(input.substr(last));
@@ -303,11 +307,13 @@ std::string StringUtil::join(const std::vector<std::string>& input) {
 std::string StringUtil::join(const std::vector<std::string>& input, char separator) {
     // 直接拼接：ostringstream 版本每次构造 streambuf 并走 locale 路径，无谓开销。
     size_t total = input.empty() ? 0 : input.size() - 1;
-    for (const auto& item : input) total += item.size();
+    for (const auto& item : input)
+        total += item.size();
     std::string out;
     out.reserve(total);
     for (size_t i = 0; i < input.size(); ++i) {
-        if (i > 0) out.push_back(separator);
+        if (i > 0)
+            out.push_back(separator);
         out += input[i];
     }
     return out;
@@ -315,12 +321,14 @@ std::string StringUtil::join(const std::vector<std::string>& input, char separat
 
 std::string StringUtil::join(const std::vector<std::string>& input, const char* separators) {
     const size_t sep_len = std::strlen(separators);
-    size_t total = input.empty() ? 0 : (input.size() - 1) * sep_len;
-    for (const auto& item : input) total += item.size();
+    size_t       total   = input.empty() ? 0 : (input.size() - 1) * sep_len;
+    for (const auto& item : input)
+        total += item.size();
     std::string out;
     out.reserve(total);
     for (size_t i = 0; i < input.size(); ++i) {
-        if (i > 0) out.append(separators, sep_len);
+        if (i > 0)
+            out.append(separators, sep_len);
         out += input[i];
     }
     return out;
@@ -330,18 +338,18 @@ std::string StringUtil::join(const std::vector<std::string>& input, const char* 
 
 // POSIX strcasecmp 在 Windows 上为 _stricmp，此处提供便携实现
 namespace {
-    int portableStrcasecmp(const char* s1, const char* s2) {
-        while (*s1 && *s2) {
-            int c1 = std::tolower(static_cast<unsigned char>(*s1));
-            int c2 = std::tolower(static_cast<unsigned char>(*s2));
-            if (c1 != c2) return c1 - c2;
-            s1++;
-            s2++;
-        }
-        return std::tolower(static_cast<unsigned char>(*s1)) -
-               std::tolower(static_cast<unsigned char>(*s2));
+int portableStrcasecmp(const char* s1, const char* s2) {
+    while (*s1 && *s2) {
+        int c1 = std::tolower(static_cast<unsigned char>(*s1));
+        int c2 = std::tolower(static_cast<unsigned char>(*s2));
+        if (c1 != c2)
+            return c1 - c2;
+        s1++;
+        s2++;
     }
+    return std::tolower(static_cast<unsigned char>(*s1)) - std::tolower(static_cast<unsigned char>(*s2));
 }
+}   // namespace
 
 int StringUtil::compare(const std::string& strA, const std::string& strB, bool ignoreCase) {
     if (ignoreCase) {
@@ -353,9 +361,11 @@ int StringUtil::compare(const std::string& strA, const std::string& strB, bool i
 // ==================== 判断 ====================
 
 bool StringUtil::is_numeric(const std::string& input) {
-    if (input.empty()) return false;
+    if (input.empty())
+        return false;
     size_t start = (input[0] == '-') ? 1 : 0;
-    if (start >= input.length()) return false;
+    if (start >= input.length())
+        return false;
     for (size_t i = start; i < input.length(); ++i) {
         if (!std::isdigit(static_cast<unsigned char>(input[i]))) {
             return false;
@@ -424,8 +434,7 @@ std::string StringUtil::percent_encode(const std::string& input, bool space_as_p
     return output;
 }
 
-ca::core::Result<std::string, std::string> StringUtil::percent_decode(const std::string& input,
-                                                                      bool plus_as_space) {
+ca::core::Result<std::string, std::string> StringUtil::percent_decode(const std::string& input, bool plus_as_space) {
     std::string output;
     output.reserve(input.size());
 
@@ -459,8 +468,7 @@ std::string StringUtil::url_encode_component(const std::string& input) {
     return percent_encode(input, true);
 }
 
-ca::core::Result<std::string, std::string> StringUtil::url_decode_component(
-    const std::string& input) {
+ca::core::Result<std::string, std::string> StringUtil::url_decode_component(const std::string& input) {
     return percent_decode(input, true);
 }
 
@@ -468,7 +476,7 @@ std::string StringUtil::base64_url_encode(const std::string& input, bool padding
     std::string output;
     output.reserve(((input.size() + 2) / 3) * 4);
 
-    ca::u32 buffer = 0;
+    ca::u32 buffer    = 0;
     ca::i32 bit_count = 0;
     for (unsigned char byte : input) {
         buffer = (buffer << 8) | byte;
@@ -490,16 +498,15 @@ std::string StringUtil::base64_url_encode(const std::string& input, bool padding
     return output;
 }
 
-ca::core::Result<std::string, std::string> StringUtil::base64_url_decode(
-    const std::string& input) {
+ca::core::Result<std::string, std::string> StringUtil::base64_url_decode(const std::string& input) {
     std::string output;
     output.reserve((input.size() * 3) / 4);
 
-    ca::u32 buffer = 0;
-    ca::i32 bit_count = 0;
-    std::string::size_type value_count = 0;
+    ca::u32                buffer        = 0;
+    ca::i32                bit_count     = 0;
+    std::string::size_type value_count   = 0;
     std::string::size_type padding_count = 0;
-    bool seen_padding = false;
+    bool                   seen_padding  = false;
 
     for (std::string::size_type i = 0; i < input.size(); ++i) {
         char ch = input[i];
@@ -550,12 +557,14 @@ ca::core::Result<std::string, std::string> StringUtil::base64_url_decode(
 // ==================== 前缀/后缀/包含 ====================
 
 bool StringUtil::starts_with(const std::string& input, const std::string& prefix) {
-    if (input.length() < prefix.length()) return false;
+    if (input.length() < prefix.length())
+        return false;
     return input.compare(0, prefix.length(), prefix) == 0;
 }
 
 bool StringUtil::ends_with(const std::string& input, const std::string& suffix) {
-    if (input.length() < suffix.length()) return false;
+    if (input.length() < suffix.length())
+        return false;
     return input.compare(input.length() - suffix.length(), suffix.length(), suffix) == 0;
 }
 
@@ -563,4 +572,4 @@ bool StringUtil::contains(const std::string& input, const std::string& substr) {
     return input.find(substr) != std::string::npos;
 }
 
-} // namespace ca::str
+}   // namespace ca::str

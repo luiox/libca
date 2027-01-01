@@ -23,24 +23,21 @@ class OsString;
 ///
 /// 不拥有数据，调用方须保证源 OsString 在视图使用期内有效。提供平台原生编码的只读访问，
 /// 不做隐式 UTF-8 转换。
-class OsStr
-{
+class OsStr {
 public:
     OsStr() noexcept = default;
 
 #if defined(_WIN32)
     /// @brief 从宽字符视图构造（Windows）。
     explicit OsStr(std::wstring_view wide) noexcept
-        : wide_(wide)
-    {}
+        : wide_(wide) {}
 
     /// @brief 返回 UTF-16 视图（Windows 原生编码）。
     std::wstring_view as_wide() const noexcept { return wide_; }
 #else
     /// @brief 从 UTF-8 视图构造（POSIX）。
     explicit OsStr(std::string_view utf8) noexcept
-        : utf8_(utf8)
-    {}
+        : utf8_(utf8) {}
 
     /// @brief 返回 UTF-8 视图（POSIX 原生编码）。
     std::string_view as_utf8() const noexcept { return utf8_; }
@@ -67,8 +64,7 @@ private:
 /// Windows 内部以 UTF-16 存储，POSIX 内部以 UTF-8 存储。调用 Win32 `*W` API 或与
 /// fs/process 交互时，用它避免分散的编码转换。与 Utf8String 之间的转换均为显式且
 /// 名字标注编码开销（`to_utf8_lossy` / `from_utf8`）。
-class OsString
-{
+class OsString {
 public:
     OsString() noexcept;
     ~OsString();
@@ -129,4 +125,4 @@ private:
 #endif
 };
 
-}  // namespace ca::str
+}   // namespace ca::str

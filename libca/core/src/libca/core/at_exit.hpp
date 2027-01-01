@@ -33,10 +33,10 @@ public:
     ///          manager，属未定义用法。
     ~AtExitManager();
 
-    AtExitManager(const AtExitManager&) = delete;
+    AtExitManager(const AtExitManager&)            = delete;
     AtExitManager& operator=(const AtExitManager&) = delete;
-    AtExitManager(AtExitManager&&) = delete;
-    AtExitManager& operator=(AtExitManager&&) = delete;
+    AtExitManager(AtExitManager&&)                 = delete;
+    AtExitManager& operator=(AtExitManager&&)      = delete;
 
     /// @brief 向"当前" manager（全局栈顶）注册退出回调，执行顺序为 LIFO。
     /// @param callback 退出回调；为空的 callback 会被安全跳过。
@@ -62,8 +62,8 @@ private:
     /// @brief 全局 manager 栈顶；nullptr 表示当前没有任何 manager。
     inline static std::atomic<AtExitManager*> g_top_manager_{nullptr};
 
-    AtExitManager* next_manager_{nullptr};
-    std::mutex mutex_;
+    AtExitManager*                     next_manager_{nullptr};
+    std::mutex                         mutex_;
     std::vector<std::function<void()>> callbacks_;
 };
 
@@ -110,7 +110,7 @@ inline void AtExitManager::process_callbacks() noexcept {
         }
         for (auto it = batch.rbegin(); it != batch.rend(); ++it) {
             if (*it) {
-                std::move(*it)();
+                std::move (*it)();
             }
         }
     }
@@ -121,4 +121,4 @@ inline void AtExitManager::push(std::function<void()> callback) {
     callbacks_.push_back(std::move(callback));
 }
 
-} // namespace ca::core
+}   // namespace ca::core

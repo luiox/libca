@@ -18,27 +18,23 @@
 namespace ca::http::test {
 namespace {
 
-class ServerRunner
-{
+class ServerRunner {
 public:
     explicit ServerRunner(HttpServer server)
         : server_(std::move(server))
         , completion_(promise_.get_future())
-        , thread_([this] { promise_.set_value(server_.serve()); })
-    {}
+        , thread_([this] { promise_.set_value(server_.serve()); }) {}
 
     ServerRunner(const ServerRunner&)            = delete;
     ServerRunner& operator=(const ServerRunner&) = delete;
 
-    ~ServerRunner()
-    {
+    ~ServerRunner() {
         server_.stop();
         if (thread_.joinable())
             thread_.join();
     }
 
-    HttpResult<void> finish()
-    {
+    HttpResult<void> finish() {
         server_.stop();
         if (thread_.joinable())
             thread_.join();
@@ -52,18 +48,15 @@ private:
     std::thread                    thread_;
 };
 
-std::string body_text(const ca::core::Bytes& body)
-{
+std::string body_text(const ca::core::Bytes& body) {
     return std::string(reinterpret_cast<const char*>(body.as_ptr()), body.remaining());
 }
 
-ca::core::Bytes body_bytes(std::string_view body)
-{
+ca::core::Bytes body_bytes(std::string_view body) {
     return ca::core::Bytes::copy_from_slice(reinterpret_cast<const u8*>(body.data()), body.size());
 }
 
-HttpResponse text_response(u16 status, std::string_view body)
-{
+HttpResponse text_response(u16 status, std::string_view body) {
     HttpResponse response;
     response.status = status;
     response.body   = body_bytes(body);
@@ -71,23 +64,19 @@ HttpResponse text_response(u16 status, std::string_view body)
     return response;
 }
 
-HttpUrl server_url(const net::SocketAddress& address, std::string_view target)
-{
-    auto parsed =
-        HttpUrl::parse("http://127.0.0.1:" + std::to_string(address.port()) + std::string(target));
+HttpUrl server_url(const net::SocketAddress& address, std::string_view target) {
+    auto parsed = HttpUrl::parse("http://127.0.0.1:" + std::to_string(address.port()) + std::string(target));
     EXPECT_TRUE(parsed.is_ok()) << (parsed.is_err() ? parsed.unwrap_err().to_string() : "");
     return std::move(parsed).unwrap();
 }
 
-HttpServer bind_server(HttpServerOptions options = HttpServerOptions())
-{
+HttpServer bind_server(HttpServerOptions options = HttpServerOptions()) {
     auto bound = HttpServer::bind(net::SocketAddress(net::IpAddress::localhost_v4(), 0), options);
     EXPECT_TRUE(bound.is_ok()) << (bound.is_err() ? bound.unwrap_err().to_string() : "");
     return std::move(bound).unwrap();
 }
 
-HttpClient make_client(const std::shared_ptr<HttpConnectionPool>& pool)
-{
+HttpClient make_client(const std::shared_ptr<HttpConnectionPool>& pool) {
     HttpClientOptions options;
     options.pool = pool;
     auto created = HttpClient::create(options);
@@ -96,39 +85,32 @@ HttpClient make_client(const std::shared_ptr<HttpConnectionPool>& pool)
 }
 
 // 记录 handler 收到请求时的对端端口，用于以 server 端连接数验证池的复用行为。
-struct PeerRecorder
-{
+struct PeerRecorder {
     std::mutex       mutex;
     std::vector<u16> ports;
 
-    void record(const HttpServerRequestContext& context)
-    {
+    void record(const HttpServerRequestContext& context) {
         std::lock_guard<std::mutex> lock(mutex);
         ports.push_back(context.peer_address().port());
     }
 
-    std::vector<u16> snapshot()
-    {
+    std::vector<u16> snapshot() {
         std::lock_guard<std::mutex> lock(mutex);
         return ports;
     }
 };
 
-TEST(HttpConnectionPoolTest, ValidatesPoolOptions)
-{
+TEST(HttpConnectionPoolTest, ValidatesPoolOptions) {
     HttpConnectionPoolOptions options;
     options.max_idle_per_host = 0;
-    EXPECT_EQ(HttpConnectionPool::create(options).unwrap_err().kind(),
-              HttpErrorKind::InvalidState);
+    EXPECT_EQ(HttpConnectionPool::create(options).unwrap_err().kind(), HttpErrorKind::InvalidState);
 
     options.max_idle_per_host = 2;
     options.idle_timeout      = std::chrono::milliseconds(0);
-    EXPECT_EQ(HttpConnectionPool::create(options).unwrap_err().kind(),
-              HttpErrorKind::InvalidState);
+    EXPECT_EQ(HttpConnectionPool::create(options).unwrap_err().kind(), HttpErrorKind::InvalidState);
 }
 
-TEST(HttpConnectionPoolTest, ReusesIdleConnectionForSameOriginAcrossClients)
-{
+TEST(HttpConnectionPoolTest, ReusesIdleConnectionForSameOriginAcrossClients) {
     auto server         = bind_server();
     auto address_result = server.local_address();
     ASSERT_TRUE(address_result.is_ok());
@@ -140,14 +122,12 @@ TEST(HttpConnectionPoolTest, ReusesIdleConnectionForSameOriginAcrossClients)
                            "/hello",
                            [&](const HttpServerRequestContext& context) {
                                recorder.record(context);
-                               return ca::core::Ok(
-                                   HttpServerResponse::buffered(text_response(200, "hello")));
+                               return ca::core::Ok(HttpServerResponse::buffered(text_response(200, "hello")));
                            })
                     .is_ok());
     ServerRunner runner(std::move(server));
 
-    auto pool =
-        std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create().unwrap()));
+    auto pool     = std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create().unwrap()));
     auto client_a = make_client(pool);
     auto client_b = make_client(pool);
 
@@ -177,8 +157,7 @@ TEST(HttpConnectionPoolTest, ReusesIdleConnectionForSameOriginAcrossClients)
     ASSERT_TRUE(finished.is_ok()) << finished.unwrap_err().to_string();
 }
 
-TEST(HttpConnectionPoolTest, DiscardsIdleExpiredConnectionAndRebuilds)
-{
+TEST(HttpConnectionPoolTest, DiscardsIdleExpiredConnectionAndRebuilds) {
     auto server         = bind_server();
     auto address_result = server.local_address();
     ASSERT_TRUE(address_result.is_ok());
@@ -190,16 +169,14 @@ TEST(HttpConnectionPoolTest, DiscardsIdleExpiredConnectionAndRebuilds)
                            "/hello",
                            [&](const HttpServerRequestContext& context) {
                                recorder.record(context);
-                               return ca::core::Ok(
-                                   HttpServerResponse::buffered(text_response(200, "hello")));
+                               return ca::core::Ok(HttpServerResponse::buffered(text_response(200, "hello")));
                            })
                     .is_ok());
     ServerRunner runner(std::move(server));
 
     HttpConnectionPoolOptions pool_options;
     pool_options.idle_timeout = std::chrono::milliseconds(50);
-    auto pool =
-        std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create(pool_options).unwrap()));
+    auto pool   = std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create(pool_options).unwrap()));
     auto client = make_client(pool);
 
     auto first = client.get(server_url(address, "/hello"));
@@ -221,14 +198,13 @@ TEST(HttpConnectionPoolTest, DiscardsIdleExpiredConnectionAndRebuilds)
     ASSERT_TRUE(finished.is_ok()) << finished.unwrap_err().to_string();
 }
 
-TEST(HttpConnectionPoolTest, KeepsDifferentOriginsSeparate)
-{
-    auto server_a = bind_server();
+TEST(HttpConnectionPoolTest, KeepsDifferentOriginsSeparate) {
+    auto server_a         = bind_server();
     auto address_a_result = server_a.local_address();
     ASSERT_TRUE(address_a_result.is_ok());
-    const auto address_a = address_a_result.unwrap();
-    auto server_b = bind_server();
-    auto address_b_result = server_b.local_address();
+    const auto address_a        = address_a_result.unwrap();
+    auto       server_b         = bind_server();
+    auto       address_b_result = server_b.local_address();
     ASSERT_TRUE(address_b_result.is_ok());
     const auto address_b = address_b_result.unwrap();
     ASSERT_NE(address_a.port(), address_b.port());
@@ -240,8 +216,7 @@ TEST(HttpConnectionPoolTest, KeepsDifferentOriginsSeparate)
                            "/hello",
                            [&](const HttpServerRequestContext& context) {
                                recorder_a.record(context);
-                               return ca::core::Ok(
-                                   HttpServerResponse::buffered(text_response(200, "alpha")));
+                               return ca::core::Ok(HttpServerResponse::buffered(text_response(200, "alpha")));
                            })
                     .is_ok());
     ASSERT_TRUE(server_b
@@ -249,15 +224,13 @@ TEST(HttpConnectionPoolTest, KeepsDifferentOriginsSeparate)
                            "/hello",
                            [&](const HttpServerRequestContext& context) {
                                recorder_b.record(context);
-                               return ca::core::Ok(
-                                   HttpServerResponse::buffered(text_response(200, "beta")));
+                               return ca::core::Ok(HttpServerResponse::buffered(text_response(200, "beta")));
                            })
                     .is_ok());
     ServerRunner runner_a(std::move(server_a));
     ServerRunner runner_b(std::move(server_b));
 
-    auto pool =
-        std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create().unwrap()));
+    auto pool   = std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create().unwrap()));
     auto client = make_client(pool);
 
     auto from_a = client.get(server_url(address_a, "/hello"));
@@ -287,8 +260,7 @@ TEST(HttpConnectionPoolTest, KeepsDifferentOriginsSeparate)
     ASSERT_TRUE(finished_b.is_ok()) << finished_b.unwrap_err().to_string();
 }
 
-TEST(HttpConnectionPoolTest, ProbesAndRebuildsAfterServerClosedIdleConnection)
-{
+TEST(HttpConnectionPoolTest, ProbesAndRebuildsAfterServerClosedIdleConnection) {
     // 脚本化原始 server：每条连接响应一次后立即整体关闭。归还池中的连接在下一次
     // checkout 时应被探活识别为失效并丢弃重建；用非幂等的 POST 验证，若探活失效，
     // 写入会撞上 reset 且 POST 不会自动重试，请求必然失败。
@@ -301,12 +273,11 @@ TEST(HttpConnectionPoolTest, ProbesAndRebuildsAfterServerClosedIdleConnection)
 
     std::atomic<bool>  server_stop{false};
     std::atomic<usize> accepted{0};
-    std::thread server_thread([&listener, &server_stop, &accepted] {
+    std::thread        server_thread([&listener, &server_stop, &accepted] {
         const std::string response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
         if (!listener.set_nonblocking(true).is_ok())
             return;
-        for (usize connection_index = 0;
-             connection_index < 2 && !server_stop.load(std::memory_order_relaxed);
+        for (usize connection_index = 0; connection_index < 2 && !server_stop.load(std::memory_order_relaxed);
              ++connection_index) {
             std::optional<net::TcpStream> stream;
             while (!server_stop.load(std::memory_order_relaxed)) {
@@ -330,8 +301,7 @@ TEST(HttpConnectionPoolTest, ProbesAndRebuildsAfterServerClosedIdleConnection)
                     return;
                 received.append(buffer.data(), read.unwrap());
             }
-            auto written =
-                stream->write(reinterpret_cast<const u8*>(response.data()), response.size());
+            auto written = stream->write(reinterpret_cast<const u8*>(response.data()), response.size());
             (void)written;
             accepted.fetch_add(1);
             // 响应后立即关闭，连接在下一次 checkout 探活时应判定为失效。
@@ -339,21 +309,18 @@ TEST(HttpConnectionPoolTest, ProbesAndRebuildsAfterServerClosedIdleConnection)
         }
     });
 
-    struct ServerThreadGuard
-    {
-        std::thread        thread;
-        std::atomic<bool>& stop;
+    struct ServerThreadGuard {
+        std::thread         thread;
+        std::atomic<bool>&  stop;
         std::atomic<usize>& accepted;
-        ~ServerThreadGuard()
-        {
+        ~ServerThreadGuard() {
             stop.store(true, std::memory_order_relaxed);
             if (thread.joinable())
                 thread.join();
         }
     } guard{std::move(server_thread), server_stop, accepted};
 
-    auto pool =
-        std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create().unwrap()));
+    auto pool   = std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create().unwrap()));
     auto client = make_client(pool);
 
     HttpRequest first_request;
@@ -367,7 +334,7 @@ TEST(HttpConnectionPoolTest, ProbesAndRebuildsAfterServerClosedIdleConnection)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     HttpRequest second_request;
     second_request.method = "POST";
-    auto second = client.request(server_url(address, "/second"), std::move(second_request));
+    auto second           = client.request(server_url(address, "/second"), std::move(second_request));
     ASSERT_TRUE(second.is_ok()) << second.unwrap_err().to_string();
     EXPECT_EQ(second.unwrap().status, 200);
     EXPECT_EQ(body_text(second.unwrap().body), "ok");
@@ -379,9 +346,8 @@ TEST(HttpConnectionPoolTest, ProbesAndRebuildsAfterServerClosedIdleConnection)
     EXPECT_EQ(pool->idle_count(), 1U);
 }
 
-TEST(HttpConnectionPoolTest, RejectsCheckinBeyondMaxIdlePerHost)
-{
-    PeerRecorder      recorder;
+TEST(HttpConnectionPoolTest, RejectsCheckinBeyondMaxIdlePerHost) {
+    PeerRecorder       recorder;
     std::promise<void> entered_promise;
     auto               entered = entered_promise.get_future();
     std::promise<void> gate_promise;
@@ -399,27 +365,23 @@ TEST(HttpConnectionPoolTest, RejectsCheckinBeyondMaxIdlePerHost)
                            [&](const HttpServerRequestContext& context) {
                                recorder.record(context);
                                // 只有第一个进入的 handler 阻塞，等第二个请求完成归还后再放行。
-                               if (hits.fetch_add(1) == 0)
-                               {
+                               if (hits.fetch_add(1) == 0) {
                                    entered_promise.set_value();
                                    gate.wait();
                                }
-                               return ca::core::Ok(
-                                   HttpServerResponse::buffered(text_response(200, "done")));
+                               return ca::core::Ok(HttpServerResponse::buffered(text_response(200, "done")));
                            })
                     .is_ok());
     ServerRunner runner(std::move(server));
 
     HttpConnectionPoolOptions pool_options;
     pool_options.max_idle_per_host = 1;
-    auto pool = std::make_shared<HttpConnectionPool>(
-        std::move(HttpConnectionPool::create(pool_options).unwrap()));
+    auto pool     = std::make_shared<HttpConnectionPool>(std::move(HttpConnectionPool::create(pool_options).unwrap()));
     auto client_a = make_client(pool);
     auto client_b = make_client(pool);
 
     // client A 的请求阻塞在 handler 中，连接处于借出状态。
-    auto first = std::async(std::launch::async,
-                            [&] { return client_a.get(server_url(address, "/gate")); });
+    auto first = std::async(std::launch::async, [&] { return client_a.get(server_url(address, "/gate")); });
     ASSERT_EQ(entered.wait_for(std::chrono::seconds(2)), std::future_status::ready);
 
     // client B 借助另一条连接完成请求并归还，池中同 origin 空闲数达到 max_idle_per_host。
@@ -442,8 +404,7 @@ TEST(HttpConnectionPoolTest, RejectsCheckinBeyondMaxIdlePerHost)
     ASSERT_TRUE(finished.is_ok()) << finished.unwrap_err().to_string();
 }
 
-TEST(HttpConnectionPoolTest, MovedFromPoolIsInert)
-{
+TEST(HttpConnectionPoolTest, MovedFromPoolIsInert) {
     auto created = HttpConnectionPool::create();
     ASSERT_TRUE(created.is_ok());
     auto pool  = std::move(created).unwrap();

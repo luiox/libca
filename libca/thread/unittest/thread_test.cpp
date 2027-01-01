@@ -14,10 +14,9 @@ namespace {
 
 using namespace std::chrono_literals;
 
-TEST(ThreadTest, RunsCallableWithoutStopTokenAndJoinsIdempotently)
-{
+TEST(ThreadTest, RunsCallableWithoutStopTokenAndJoinsIdempotently) {
     std::promise<void> completed;
-    auto started = Thread::start([&]() { completed.set_value(); });
+    auto               started = Thread::start([&]() { completed.set_value(); });
     ASSERT_TRUE(started.is_ok()) << started.unwrap_err().to_string();
 
     auto thread = std::move(started).unwrap();
@@ -28,11 +27,10 @@ TEST(ThreadTest, RunsCallableWithoutStopTokenAndJoinsIdempotently)
     EXPECT_FALSE(thread.joinable());
 }
 
-TEST(ThreadTest, StopTokenWakesThreadAndJoinWaitsForCompletion)
-{
+TEST(ThreadTest, StopTokenWakesThreadAndJoinWaitsForCompletion) {
     std::promise<void> entered;
     std::atomic<bool>  observed_stop{false};
-    auto started = Thread::start([&](StopToken token) {
+    auto               started = Thread::start([&](StopToken token) {
         entered.set_value();
         token.wait();
         observed_stop.store(token.stop_requested(), std::memory_order_release);
@@ -46,8 +44,7 @@ TEST(ThreadTest, StopTokenWakesThreadAndJoinWaitsForCompletion)
     EXPECT_TRUE(observed_stop.load(std::memory_order_acquire));
 }
 
-TEST(ThreadTest, DestructorRequestsStopAndJoins)
-{
+TEST(ThreadTest, DestructorRequestsStopAndJoins) {
     std::promise<void> entered;
     std::atomic<bool>  finished{false};
     {
@@ -64,8 +61,7 @@ TEST(ThreadTest, DestructorRequestsStopAndJoins)
     EXPECT_TRUE(finished.load(std::memory_order_acquire));
 }
 
-TEST(ThreadTest, JoinReportsThreadExceptionWithoutTerminating)
-{
+TEST(ThreadTest, JoinReportsThreadExceptionWithoutTerminating) {
     auto started = Thread::start([]() { throw std::runtime_error("worker failure"); });
     ASSERT_TRUE(started.is_ok()) << started.unwrap_err().to_string();
 
@@ -78,10 +74,9 @@ TEST(ThreadTest, JoinReportsThreadExceptionWithoutTerminating)
     EXPECT_EQ(thread.join(), status);
 }
 
-TEST(ThreadTest, MoveTransfersOwnership)
-{
+TEST(ThreadTest, MoveTransfersOwnership) {
     std::promise<void> entered;
-    auto started = Thread::start([&](StopToken token) {
+    auto               started = Thread::start([&](StopToken token) {
         entered.set_value();
         token.wait();
     });
@@ -98,16 +93,15 @@ TEST(ThreadTest, MoveTransfersOwnership)
 
 // 并发 join 同一 Thread（issue #231）：多个线程同时调 join() 不应抛
 // system_error，所有调用者拿到同一份幂等完成状态。
-TEST(ThreadTest, ConcurrentJoinIsSerializedAndIdempotent)
-{
+TEST(ThreadTest, ConcurrentJoinIsSerializedAndIdempotent) {
     std::promise<void> completed;
-    auto started = Thread::start([&]() { completed.set_value(); });
+    auto               started = Thread::start([&]() { completed.set_value(); });
     ASSERT_TRUE(started.is_ok()) << started.unwrap_err().to_string();
 
     auto thread = std::move(started).unwrap();
     EXPECT_EQ(completed.get_future().wait_for(1s), std::future_status::ready);
 
-    constexpr int kJoiners               = 4;
+    constexpr int                 kJoiners = 4;
     std::vector<ca::core::Status> results(kJoiners);
     std::vector<std::thread>      joiners;
     joiners.reserve(kJoiners);

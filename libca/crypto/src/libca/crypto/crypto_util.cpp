@@ -2,8 +2,7 @@
 
 namespace ca::crypto {
 
-bool constant_time_eq(ca::core::ByteSlice lhs, ca::core::ByteSlice rhs) noexcept
-{
+bool constant_time_eq(ca::core::ByteSlice lhs, ca::core::ByteSlice rhs) noexcept {
     if (lhs.size() != rhs.size())
         return false;
 
@@ -13,8 +12,7 @@ bool constant_time_eq(ca::core::ByteSlice lhs, ca::core::ByteSlice rhs) noexcept
     return diff == 0;
 }
 
-void secure_zero(void* data, ca::usize size) noexcept
-{
+void secure_zero(void* data, ca::usize size) noexcept {
     // volatile 指针逐字节写：防止编译器把写后即弃识别为死存储而消除。
     // 供密钥材料（HMAC key_block、ChaCha20 state、RC4 S 盒）离开作用域前清零，
     // 避免密钥残留栈帧被后续栈复用或进程转储读出。
@@ -23,4 +21,4 @@ void secure_zero(void* data, ca::usize size) noexcept
         p[i] = 0;
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

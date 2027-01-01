@@ -6,8 +6,7 @@
 namespace ca::io {
 
 /// @brief 同步可写字节流接口，统一文件、管道和 socket 的短写与 flush 语义。
-class Writer
-{
+class Writer {
 public:
     virtual ~Writer() = default;
 

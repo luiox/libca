@@ -23,18 +23,15 @@ namespace details {
 class ThreadCompletion;
 
 std::shared_ptr<ThreadCompletion> make_thread_completion();
-void record_thread_exception(const std::shared_ptr<ThreadCompletion>& completion,
-                             std::exception_ptr                        exception) noexcept;
+void                              record_thread_exception(const std::shared_ptr<ThreadCompletion>& completion,
+                                                          std::exception_ptr                       exception) noexcept;
 
 template<typename Function>
-void invoke_thread_function(Function& function, const StopToken& token)
-{
+void invoke_thread_function(Function& function, const StopToken& token) {
     if constexpr (std::is_invocable_v<Function&, StopToken>) {
         std::invoke(function, token);
-    }
-    else {
-        static_assert(std::is_invocable_v<Function&>,
-                      "Thread callable must accept no arguments or one StopToken");
+    } else {
+        static_assert(std::is_invocable_v<Function&>, "Thread callable must accept no arguments or one StopToken");
         std::invoke(function);
     }
 }
@@ -46,8 +43,7 @@ void invoke_thread_function(Function& function, const StopToken& token)
 /// Thread 是 move-only 类型。析构函数会请求停止并等待线程结束，避免 joinable 的
 /// std::thread 触发 std::terminate。线程入口抛出的异常被隔离，并由 join() 转换为
 /// Status 返回。该类型不提供 detach()。
-class Thread
-{
+class Thread {
 public:
     /// @brief 构造一个不拥有线程的空对象。
     Thread() noexcept = default;
@@ -69,43 +65,32 @@ public:
     /// callable 可以不接收参数，也可以接收一个 StopToken。线程创建失败通过 StatusResult
     /// 返回；callable 在线程入口抛出的异常由 join() 报告。
     template<typename Function>
-    static ca::core::StatusResult<Thread> start(Function&& function)
-    {
+    static ca::core::StatusResult<Thread> start(Function&& function) {
         using Callable = std::decay_t<Function>;
-        static_assert(std::is_invocable_v<Callable&> ||
-                          std::is_invocable_v<Callable&, StopToken>,
+        static_assert(std::is_invocable_v<Callable&> || std::is_invocable_v<Callable&, StopToken>,
                       "Thread callable must accept no arguments or one StopToken");
 
         try {
-            StopSource source;
-            StopToken  token      = source.token();
-            auto       completion = details::make_thread_completion();
+            StopSource  source;
+            StopToken   token      = source.token();
+            auto        completion = details::make_thread_completion();
             std::thread native(
-                [callable = Callable(std::forward<Function>(function)), token, completion]() mutable
-                noexcept {
+                [callable = Callable(std::forward<Function>(function)), token, completion]() mutable noexcept {
                     try {
                         details::invoke_thread_function(callable, token);
-                    }
-                    catch (...) {
+                    } catch (...) {
                         details::record_thread_exception(completion, std::current_exception());
                     }
                 });
-            return ca::core::Ok(
-                Thread(std::move(native), std::move(source), std::move(completion)));
-        }
-        catch (const std::system_error& error) {
-            return ca::core::Err(ca::core::ErrStatus(
-                ca::core::StatusCode::RESOURCE_EXHAUSTED,
-                std::string("thread creation failed: ") + error.what()));
-        }
-        catch (const std::exception& error) {
-            return ca::core::Err(ca::core::ErrStatus(
-                ca::core::StatusCode::INTERNAL,
-                std::string("thread setup failed: ") + error.what()));
-        }
-        catch (...) {
+            return ca::core::Ok(Thread(std::move(native), std::move(source), std::move(completion)));
+        } catch (const std::system_error& error) {
+            return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::RESOURCE_EXHAUSTED,
+                                                     std::string("thread creation failed: ") + error.what()));
+        } catch (const std::exception& error) {
             return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
-                                                      "thread setup failed"));
+                                                     std::string("thread setup failed: ") + error.what()));
+        } catch (...) {
+            return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::INTERNAL, "thread setup failed"));
         }
     }
 
@@ -129,19 +114,17 @@ public:
     ca::core::Status join();
 
 private:
-    Thread(std::thread                              native,
-           StopSource                              stop_source,
-           std::shared_ptr<details::ThreadCompletion> completion) noexcept;
+    Thread(std::thread native, StopSource stop_source, std::shared_ptr<details::ThreadCompletion> completion) noexcept;
 
     void finish_noexcept() noexcept;
 
-    std::thread                                 native_;
-    std::optional<StopSource>                   stop_source_;
+    std::thread                                native_;
+    std::optional<StopSource>                  stop_source_;
     std::shared_ptr<details::ThreadCompletion> completion_;
-    mutable std::mutex                          join_mutex_;
-    bool                                        started_{false};
-    bool                                        joined_{false};
-    ca::core::Status                            join_status_;
+    mutable std::mutex                         join_mutex_;
+    bool                                       started_{false};
+    bool                                       joined_{false};
+    ca::core::Status                           join_status_;
 };
 
 }   // namespace ca::thread

@@ -81,12 +81,12 @@ std::filesystem::path utf8_to_fs_path(const std::string& utf8) {
 // 目录段经 u8string() 取 UTF-8（C++17 下即 std::string），文件名以 UTF-8 字面量
 // 拼入，保证传入 zip API 的字节串就是原样 UTF-8；fs 断言一律经上面的桥。
 TEST(ZipOutputStreamTest, WriteReadNonAsciiUtf8Path) {
-    namespace fs = std::filesystem;
+    namespace fs       = std::filesystem;
     const fs::path dir = fs::temp_directory_path() / "libca_zip_test";
     fs::create_directories(dir);
     const std::string           outPath    = dir.u8string() + "/目录-中文-📦.zip";
     const std::filesystem::path nativePath = utf8_to_fs_path(outPath);
-    std::error_code ec;
+    std::error_code             ec;
     fs::remove(nativePath, ec);
     {
         ZipOutputStream zos(outPath);
@@ -104,16 +104,15 @@ TEST(ZipOutputStreamTest, WriteReadNonAsciiUtf8Path) {
     EXPECT_EQ(result, "Hello");
 }
 
-TEST(ZipOutputStreamTest, RejectsMoreThanUint16Entries)
-{
+TEST(ZipOutputStreamTest, RejectsMoreThanUint16Entries) {
     // 回归：EOCD 条目数字段为 u16，无 ZIP64 写路径时第 65536 条起计数回绕，
     // 会产出目录损坏却"看似成功"的归档；改为显式失败。
-    const auto outPath = temp_path("zos_entry_overflow.zip");
-    ZipOutputStream zos(outPath.string());
+    const auto        outPath = temp_path("zos_entry_overflow.zip");
+    ZipOutputStream   zos(outPath.string());
     const std::string content = "x";
     for (int i = 0; i < 65535; ++i) {
-        zos.put_next_entry(ZipEntry("e" + std::to_string(i) + ".txt", 0,
-                                    static_cast<ca::u32>(content.size()), 0, 0, 0));
+        zos.put_next_entry(
+            ZipEntry("e" + std::to_string(i) + ".txt", 0, static_cast<ca::u32>(content.size()), 0, 0, 0));
         zos.write(reinterpret_cast<const ca::u8*>(content.data()), content.size());
         zos.close_entry();
     }
@@ -124,8 +123,7 @@ TEST(ZipOutputStreamTest, RejectsMoreThanUint16Entries)
     EXPECT_TRUE(zos.close_entry().is_err());
 }
 
-TEST(ZipOutputStreamTest, MultipleEntries)
-{
+TEST(ZipOutputStreamTest, MultipleEntries) {
     const auto outPath = temp_path("zos_multi.zip");
     {
         ZipOutputStream zos(outPath.string());

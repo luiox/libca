@@ -27,13 +27,13 @@
 
 #if defined(_WIN32) && defined(_MSC_VER)
 
-#include <algorithm>
-#include <cstddef>
-#include <filesystem>
-#include <fstream>
-#include <string>
+#    include <algorithm>
+#    include <cstddef>
+#    include <filesystem>
+#    include <fstream>
+#    include <string>
 
-#include <libca/test/test.hpp>
+#    include <libca/test/test.hpp>
 
 namespace {
 
@@ -45,18 +45,18 @@ constexpr std::size_t kMinLeafLength    = 260;   // > 传统 MAX_PATH 上限 259
 constexpr std::size_t kTargetLeafLength = 300;   // 留出余量
 
 /// 扩展长度（\\?\）路径：仅用于 fixture 构造/清理。
-fs::path extended_path(const fs::path& path)
-{
+fs::path extended_path(const fs::path& path) {
     std::wstring wide = path.wstring();
-    if (wide.rfind(L"\\\\?\\", 0) == 0) return path;
-    if (!path.is_absolute()) return path;
+    if (wide.rfind(L"\\\\?\\", 0) == 0)
+        return path;
+    if (!path.is_absolute())
+        return path;
     std::replace(wide.begin(), wide.end(), L'/', L'\\');
     return fs::path(L"\\\\?\\" + wide);
 }
 
 /// 第 index 层目录名：CJK + ASCII 填充（UTF-16 计 ~37 单位）。
-std::wstring segment_name(std::size_t index)
-{
+std::wstring segment_name(std::size_t index) {
     std::wstring name = L"中文长路径测试目录_";
     name += std::to_wstring(index);
     name += L"_abcdefghijklmnopqrstuvwx";
@@ -64,14 +64,12 @@ std::wstring segment_name(std::size_t index)
 }
 
 /// fixture 根：<CWD>/<固定名>。CWD = libca/test（xmake set_rundir）。
-fs::path fixture_root()
-{
+fs::path fixture_root() {
     return fs::current_path() / kFixtureDirName;
 }
 
 /// 确定性推导叶子目录：自根逐层拼接段名直至总长达标。
-fs::path expected_leaf()
-{
+fs::path expected_leaf() {
     fs::path leaf = fixture_root();
     for (std::size_t index = 0; leaf.wstring().size() < kTargetLeafLength; ++index) {
         leaf /= segment_name(index);
@@ -80,9 +78,8 @@ fs::path expected_leaf()
 }
 
 /// 逐层创建长路径树（已存在忽略，容忍上次硬崩残留），返回叶子目录路径。
-fs::path build_fixture_tree()
-{
-    const fs::path base = fixture_root();
+fs::path build_fixture_tree() {
+    const fs::path  base = fixture_root();
     std::error_code ec;
     fs::create_directories(extended_path(base), ec);
     ec.clear();
@@ -96,10 +93,8 @@ fs::path build_fixture_tree()
     return cumulative;
 }
 
-void write_marker_file(const fs::path& leaf)
-{
-    std::ofstream marker(extended_path(leaf / L".project_root_file"),
-                         std::ios::binary | std::ios::trunc);
+void write_marker_file(const fs::path& leaf) {
+    std::ofstream marker(extended_path(leaf / L".project_root_file"), std::ios::binary | std::ios::trunc);
     marker << kFixtureProject << "\n";
 }
 
@@ -107,8 +102,7 @@ class LongPathFixtureEnvironment : public ::testing::Environment {
 public:
     void SetUp() override { write_marker_file(build_fixture_tree()); }
 
-    void TearDown() override
-    {
+    void TearDown() override {
         std::error_code ec;
         fs::remove_all(extended_path(fixture_root()), ec);
     }
@@ -119,16 +113,13 @@ public:
 
 }   // namespace
 
-TEST(TestLibLongPath, StartupScanSurvivesLongCjkTempDirs)
-{
+TEST(TestLibLongPath, StartupScanSurvivesLongCjkTempDirs) {
     const fs::path leaf = expected_leaf();
 
     // fixture 自检：叶子路径长超过传统 MAX_PATH 上限、含 CJK 且确已就位。
     ASSERT_GE(leaf.wstring().size(), kMinLeafLength);
-    ASSERT_TRUE(leaf.wstring().find(L"中文") != std::wstring::npos)
-        << "fixture 应含 CJK 目录名";
-    ASSERT_TRUE(fs::exists(extended_path(leaf)))
-        << "fixture 缺失：" << extended_path(leaf).wstring();
+    ASSERT_TRUE(leaf.wstring().find(L"中文") != std::wstring::npos) << "fixture 应含 CJK 目录名";
+    ASSERT_TRUE(fs::exists(extended_path(leaf))) << "fixture 缺失：" << extended_path(leaf).wstring();
 
     // 启动期扫描：修复前此调用即抛未捕获 filesystem 异常（硬崩/用例红）。
     ca::test::setup("libca_test");

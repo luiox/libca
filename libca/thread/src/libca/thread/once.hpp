@@ -19,48 +19,35 @@ namespace ca::sync {
 /// 内部存储至多一个 `T`，`get_or_init` 只在首次调用时执行 factory，之后返回缓存值。
 /// 适合单线程内的懒初始化；跨线程使用请用 OnceLock。
 template<typename T>
-class OnceCell
-{
+class OnceCell {
 public:
-    OnceCell() noexcept = default;
-    OnceCell(const OnceCell&)            = delete;
-    OnceCell& operator=(const OnceCell&) = delete;
-    OnceCell(OnceCell&&) noexcept        = default;
+    OnceCell() noexcept                      = default;
+    OnceCell(const OnceCell&)                = delete;
+    OnceCell& operator=(const OnceCell&)     = delete;
+    OnceCell(OnceCell&&) noexcept            = default;
     OnceCell& operator=(OnceCell&&) noexcept = default;
 
     /// @brief 返回已初始化值的指针，未初始化返回 nullptr。
-    T* get() noexcept
-    {
-        return value_.has_value() ? &(*value_) : nullptr;
-    }
+    T* get() noexcept { return value_.has_value() ? &(*value_) : nullptr; }
 
     /// @brief 返回已初始化值的只读指针，未初始化返回 nullptr。
-    const T* get() const noexcept
-    {
-        return value_.has_value() ? &(*value_) : nullptr;
-    }
+    const T* get() const noexcept { return value_.has_value() ? &(*value_) : nullptr; }
 
     /// @brief 是否已完成初始化。
-    bool is_initialized() const noexcept
-    {
-        return value_.has_value();
-    }
+    bool is_initialized() const noexcept { return value_.has_value(); }
 
     /// @brief 首次调用执行 factory 并缓存；后续调用直接返回缓存引用。
     /// @return 指向缓存值的引用（本次调用是否执行了 factory 由 had_value 区分）。
     template<typename Factory>
-    T& get_or_init(Factory&& factory)
-    {
-        static_assert(std::is_invocable_r_v<T, Factory>,
-                      "factory must return a value convertible to T");
+    T& get_or_init(Factory&& factory) {
+        static_assert(std::is_invocable_r_v<T, Factory>, "factory must return a value convertible to T");
         if (!value_.has_value())
             value_.emplace(std::forward<Factory>(factory)());
         return *value_;
     }
 
     /// @brief 取出已缓存的值；未初始化返回空 optional。取出后回到未初始化状态。
-    std::optional<T> take() noexcept(std::is_nothrow_move_constructible_v<T>)
-    {
+    std::optional<T> take() noexcept(std::is_nothrow_move_constructible_v<T>) {
         std::optional<T> result;
         if (value_.has_value())
             result = std::move(*value_);
@@ -78,32 +65,28 @@ private:
 /// 实现全程持锁，保证 factory **恰好执行一次**，调用方无需担心 factory 被重复调用。
 /// 可用于全局单例，规避 static initialization order fiasco。
 template<typename T>
-class OnceLock
-{
+class OnceLock {
 public:
-    OnceLock() noexcept = default;
+    OnceLock() noexcept                  = default;
     OnceLock(const OnceLock&)            = delete;
     OnceLock& operator=(const OnceLock&) = delete;
     OnceLock(OnceLock&&)                 = delete;
     OnceLock& operator=(OnceLock&&)      = delete;
 
     /// @brief 返回已初始化值的指针，未初始化返回 nullptr。
-    T* get() noexcept
-    {
+    T* get() noexcept {
         std::lock_guard<std::mutex> lock(mutex_);
         return value_.has_value() ? &(*value_) : nullptr;
     }
 
     /// @brief 返回已初始化值的只读指针，未初始化返回 nullptr。
-    const T* get() const noexcept
-    {
+    const T* get() const noexcept {
         std::lock_guard<std::mutex> lock(mutex_);
         return value_.has_value() ? &(*value_) : nullptr;
     }
 
     /// @brief 是否已完成初始化。
-    bool is_initialized() const noexcept
-    {
+    bool is_initialized() const noexcept {
         std::lock_guard<std::mutex> lock(mutex_);
         return value_.has_value();
     }
@@ -113,10 +96,8 @@ public:
     /// 多线程并发调用时，内部用锁保证 factory 只在未初始化分支被执行一次；factory
     /// 执行期间持有锁，因此 factory 内不应反向回调本对象，避免死锁。
     template<typename Factory>
-    T& get_or_init(Factory&& factory)
-    {
-        static_assert(std::is_invocable_r_v<T, Factory>,
-                      "factory must return a value convertible to T");
+    T& get_or_init(Factory&& factory) {
+        static_assert(std::is_invocable_r_v<T, Factory>, "factory must return a value convertible to T");
         std::lock_guard<std::mutex> lock(mutex_);
         if (!value_.has_value())
             value_.emplace(std::forward<Factory>(factory)());
@@ -128,4 +109,4 @@ private:
     std::optional<T>   value_;
 };
 
-}  // namespace ca::sync
+}   // namespace ca::sync

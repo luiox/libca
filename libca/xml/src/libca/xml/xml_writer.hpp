@@ -26,14 +26,13 @@ struct XmlWriterOptions {
 class XmlWriter {
 public:
     /// @brief 把 XmlDocument 序列化为 Utf8String。
-    static ca::str::Utf8String write(const XmlDocument& document,
-                                     const XmlWriterOptions& options = XmlWriterOptions());
+    static ca::str::Utf8String write(const XmlDocument& document, const XmlWriterOptions& options = XmlWriterOptions());
 
     /// @brief 把 XmlDocument 写入文件。
     /// @return 成功返回 Ok；写失败返回错误说明 Utf8String。
-    static ca::Result<void, ca::str::Utf8String> write_file(
-        const ca::str::Utf8StringRef& path, const XmlDocument& document,
-        const XmlWriterOptions& options = XmlWriterOptions());
+    static ca::Result<void, ca::str::Utf8String> write_file(const ca::str::Utf8StringRef& path,
+                                                            const XmlDocument&            document,
+                                                            const XmlWriterOptions&       options = XmlWriterOptions());
 };
 
-}  // namespace ca::xml
+}   // namespace ca::xml

@@ -71,4 +71,4 @@ struct DateTime {
     static std::tuple<Date, Time> now();
 };
 
-} // namespace ca::time
+}   // namespace ca::time

@@ -14,50 +14,34 @@
 namespace ca::thread {
 namespace {
 
-enum class LoopPhase
-{
-    Running,
-    Stopping,
-    Joined
-};
+enum class LoopPhase { Running, Stopping, Joined };
 
-enum class LoopStopMode
-{
-    Discard,
-    Drain
-};
+enum class LoopStopMode { Discard, Drain };
 
-ca::core::Status empty_loop_error(const char* operation)
-{
+ca::core::Status empty_loop_error(const char* operation) {
     return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION,
                                std::string(operation) + " on a moved MessageLoop");
 }
 
-ca::core::Status stopped_loop_error()
-{
-    return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION,
-                               "message loop is stopping down");
+ca::core::Status stopped_loop_error() {
+    return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION, "message loop is stopping down");
 }
 
 // 调度线程、Impl 与停止路径共享的状态；除任务执行外全部字段只在 mutex 保护下访问。
-class LoopState
-{
+class LoopState {
 public:
     mutable std::mutex      mutex;
     std::condition_variable wakeup;
     // 即时任务 FIFO 队列；延迟任务到期后也转投到这里，保证所有任务同队列串行。
     std::deque<std::function<void()>> ready;
     // 未到期延迟任务，按 (到期时间, 序号) 排序；序号保证同到期时间有稳定全序。
-    struct DelayedTask
-    {
+    struct DelayedTask {
         std::chrono::steady_clock::time_point due{};
         u64                                   seq{0};
         std::function<void()>                 run;
     };
-    struct DelayedTaskOrder
-    {
-        bool operator()(const DelayedTask& lhs, const DelayedTask& rhs) const
-        {
+    struct DelayedTaskOrder {
+        bool operator()(const DelayedTask& lhs, const DelayedTask& rhs) const {
             if (lhs.due != rhs.due)
                 return lhs.due < rhs.due;
             return lhs.seq < rhs.seq;
@@ -71,8 +55,7 @@ public:
 };
 
 // 工作线程主循环：持锁搬运/出队，任务一律在锁外执行，异常不逃出线程。
-void run_loop(const std::shared_ptr<LoopState>& state)
-{
+void run_loop(const std::shared_ptr<LoopState>& state) {
     std::unique_lock<std::mutex> lock(state->mutex);
     for (;;) {
         // 到期延迟任务转投 ready 队尾：既保证线程亲和，也维持同队列 FIFO。
@@ -89,8 +72,7 @@ void run_loop(const std::shared_ptr<LoopState>& state)
             lock.unlock();
             try {
                 task();
-            }
-            catch (...) {
+            } catch (...) {
                 // 异常隔离：fire-and-forget 任务的异常无处安放，吞掉以保住循环。
             }
             lock.lock();
@@ -100,16 +82,13 @@ void run_loop(const std::shared_ptr<LoopState>& state)
         if (state->phase != LoopPhase::Running)
             return;
         if (state->delayed.empty()) {
-            state->wakeup.wait(lock, [&] {
-                return state->phase != LoopPhase::Running || !state->ready.empty();
-            });
-        }
-        else {
+            state->wakeup.wait(lock, [&] { return state->phase != LoopPhase::Running || !state->ready.empty(); });
+        } else {
             // 睡到最近到期点；队首变化（新更早任务、队首被取走）时提前醒来重算。
             const auto next_due = state->delayed.begin()->due;
             state->wakeup.wait_until(lock, next_due, [&] {
-                return state->phase != LoopPhase::Running || !state->ready.empty() ||
-                       state->delayed.empty() || state->delayed.begin()->due != next_due;
+                return state->phase != LoopPhase::Running || !state->ready.empty() || state->delayed.empty() ||
+                       state->delayed.begin()->due != next_due;
             });
         }
     }
@@ -117,8 +96,7 @@ void run_loop(const std::shared_ptr<LoopState>& state)
 
 }   // namespace
 
-class MessageLoop::Impl
-{
+class MessageLoop::Impl {
 public:
     std::shared_ptr<LoopState> state;
     Thread                     worker;
@@ -127,13 +105,11 @@ public:
 };
 
 MessageLoop::MessageLoop(std::unique_ptr<Impl> impl) noexcept
-    : impl_(std::move(impl))
-{}
+    : impl_(std::move(impl)) {}
 
 MessageLoop::MessageLoop(MessageLoop&& other) noexcept = default;
 
-MessageLoop& MessageLoop::operator=(MessageLoop&& other) noexcept
-{
+MessageLoop& MessageLoop::operator=(MessageLoop&& other) noexcept {
     if (this != &other) {
         finish_noexcept();
         impl_ = std::move(other.impl_);
@@ -141,42 +117,34 @@ MessageLoop& MessageLoop::operator=(MessageLoop&& other) noexcept
     return *this;
 }
 
-MessageLoop::~MessageLoop()
-{
+MessageLoop::~MessageLoop() {
     finish_noexcept();
 }
 
-ca::core::StatusResult<MessageLoop> MessageLoop::create()
-{
+ca::core::StatusResult<MessageLoop> MessageLoop::create() {
     try {
-        auto         impl  = std::make_unique<Impl>();
-        auto         state = std::make_shared<LoopState>();
-        auto         started = Thread::start([state]() { run_loop(state); });
+        auto impl    = std::make_unique<Impl>();
+        auto state   = std::make_shared<LoopState>();
+        auto started = Thread::start([state]() { run_loop(state); });
         if (started.is_err())
             return ca::core::Err(started.unwrap_err());
         impl->state  = std::move(state);
         impl->worker = std::move(started).unwrap();
         return ca::core::Ok(MessageLoop(std::move(impl)));
-    }
-    catch (const std::exception& error) {
-        return ca::core::Err(
-            ca::core::ErrStatus(ca::core::StatusCode::RESOURCE_EXHAUSTED,
-                                std::string("message loop creation failed: ") + error.what()));
-    }
-    catch (...) {
-        return ca::core::Err(
-            ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
-                                "message loop creation failed with a non-standard exception"));
+    } catch (const std::exception& error) {
+        return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::RESOURCE_EXHAUSTED,
+                                                 std::string("message loop creation failed: ") + error.what()));
+    } catch (...) {
+        return ca::core::Err(ca::core::ErrStatus(ca::core::StatusCode::INTERNAL,
+                                                 "message loop creation failed with a non-standard exception"));
     }
 }
 
-ca::core::Status MessageLoop::enqueue(std::function<void()> task)
-{
+ca::core::Status MessageLoop::enqueue(std::function<void()> task) {
     if (impl_ == nullptr)
         return empty_loop_error("post_task");
     if (!task)
-        return ca::core::ErrStatus(ca::core::StatusCode::INVALID_ARGUMENT,
-                                   "message loop task must not be empty");
+        return ca::core::ErrStatus(ca::core::StatusCode::INVALID_ARGUMENT, "message loop task must not be empty");
     auto state = impl_->state;
     {
         std::lock_guard<std::mutex> lock(state->mutex);
@@ -189,14 +157,11 @@ ca::core::Status MessageLoop::enqueue(std::function<void()> task)
     return ca::core::OkStatus();
 }
 
-ca::core::Status MessageLoop::enqueue_delay(std::function<void()>          task,
-                                            std::chrono::milliseconds delay)
-{
+ca::core::Status MessageLoop::enqueue_delay(std::function<void()> task, std::chrono::milliseconds delay) {
     if (impl_ == nullptr)
         return empty_loop_error("post_delay_task");
     if (!task)
-        return ca::core::ErrStatus(ca::core::StatusCode::INVALID_ARGUMENT,
-                                   "message loop task must not be empty");
+        return ca::core::ErrStatus(ca::core::StatusCode::INVALID_ARGUMENT, "message loop task must not be empty");
     auto state = impl_->state;
     {
         std::lock_guard<std::mutex> lock(state->mutex);
@@ -214,8 +179,7 @@ ca::core::Status MessageLoop::enqueue_delay(std::function<void()>          task,
     return ca::core::OkStatus();
 }
 
-ca::core::Status MessageLoop::stop()
-{
+ca::core::Status MessageLoop::stop() {
     if (impl_ == nullptr)
         return empty_loop_error("stop");
     auto state = impl_->state;
@@ -234,8 +198,7 @@ ca::core::Status MessageLoop::stop()
     return ca::core::OkStatus();
 }
 
-ca::core::Status MessageLoop::stop_and_drain()
-{
+ca::core::Status MessageLoop::stop_and_drain() {
     if (impl_ == nullptr)
         return empty_loop_error("stop_and_drain");
     auto state = impl_->state;
@@ -253,8 +216,7 @@ ca::core::Status MessageLoop::stop_and_drain()
     return ca::core::OkStatus();
 }
 
-ca::core::Status MessageLoop::join()
-{
+ca::core::Status MessageLoop::join() {
     if (impl_ == nullptr)
         return empty_loop_error("join");
 
@@ -263,8 +225,7 @@ ca::core::Status MessageLoop::join()
     {
         std::lock_guard<std::mutex> state_lock(impl_->state->mutex);
         if (impl_->state->phase == LoopPhase::Running)
-            return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION,
-                                       "stop must be called before join");
+            return ca::core::ErrStatus(ca::core::StatusCode::FAILED_PRECONDITION, "stop must be called before join");
         if (impl_->state->phase == LoopPhase::Joined)
             return impl_->join_status;
     }
@@ -276,57 +237,49 @@ ca::core::Status MessageLoop::join()
     auto result = impl_->worker.join();
     {
         std::lock_guard<std::mutex> state_lock(impl_->state->mutex);
-        impl_->join_status = result;
+        impl_->join_status  = result;
         impl_->state->phase = LoopPhase::Joined;
     }
     return result;
 }
 
-StopToken MessageLoop::stop_token() const noexcept
-{
+StopToken MessageLoop::stop_token() const noexcept {
     return impl_ == nullptr ? StopToken{} : impl_->state->stop_source.token();
 }
 
-bool MessageLoop::running_on() const noexcept
-{
+bool MessageLoop::running_on() const noexcept {
     return impl_ != nullptr && impl_->worker.id() == std::this_thread::get_id();
 }
 
-bool MessageLoop::is_stopped() const noexcept
-{
+bool MessageLoop::is_stopped() const noexcept {
     if (impl_ == nullptr)
         return true;
     std::lock_guard<std::mutex> lock(impl_->state->mutex);
     return impl_->state->phase != LoopPhase::Running;
 }
 
-bool MessageLoop::is_joined() const noexcept
-{
+bool MessageLoop::is_joined() const noexcept {
     if (impl_ == nullptr)
         return false;
     std::lock_guard<std::mutex> lock(impl_->state->mutex);
     return impl_->state->phase == LoopPhase::Joined;
 }
 
-usize MessageLoop::pending_task_count() const noexcept
-{
+usize MessageLoop::pending_task_count() const noexcept {
     if (impl_ == nullptr)
         return 0;
-    auto state = impl_->state;
+    auto                        state = impl_->state;
     std::lock_guard<std::mutex> lock(state->mutex);
     return state->ready.size() + state->delayed.size();
 }
 
-void MessageLoop::finish_noexcept() noexcept
-{
+void MessageLoop::finish_noexcept() noexcept {
     if (impl_ == nullptr)
         return;
     try {
         stop_and_drain();
         join();
-    }
-    catch (...) {
-    }
+    } catch (...) {}
 }
 
 }   // namespace ca::thread

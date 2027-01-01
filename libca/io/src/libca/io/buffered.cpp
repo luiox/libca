@@ -10,43 +10,35 @@
 namespace ca::io {
 namespace {
 
-IoError invalid_buffered_stream(const char* operation)
-{
+IoError invalid_buffered_stream(const char* operation) {
     return IoError::from_kind(IoErrorKind::InvalidInput,
                               ca::str::format_std("{} on an empty buffered stream", operation));
 }
 
-IoError invalid_read_count()
-{
-    return IoError::from_kind(IoErrorKind::InvalidData,
-                              "Reader returned more bytes than the provided buffer");
+IoError invalid_read_count() {
+    return IoError::from_kind(IoErrorKind::InvalidData, "Reader returned more bytes than the provided buffer");
 }
 
-IoError invalid_write_count()
-{
-    return IoError::from_kind(IoErrorKind::InvalidData,
-                              "Writer returned more bytes than the provided input");
+IoError invalid_write_count() {
+    return IoError::from_kind(IoErrorKind::InvalidData, "Writer returned more bytes than the provided input");
 }
 
 }   // namespace
 
 BufReader::BufReader(std::unique_ptr<Reader> inner, std::vector<u8> buffer) noexcept
     : inner_(std::move(inner))
-    , buffer_(std::move(buffer))
-{}
+    , buffer_(std::move(buffer)) {}
 
 BufReader::BufReader(BufReader&& other) noexcept
     : inner_(std::move(other.inner_))
     , buffer_(std::move(other.buffer_))
     , position_(other.position_)
-    , filled_(other.filled_)
-{
+    , filled_(other.filled_) {
     other.position_ = 0;
     other.filled_   = 0;
 }
 
-BufReader& BufReader::operator=(BufReader&& other) noexcept
-{
+BufReader& BufReader::operator=(BufReader&& other) noexcept {
     if (this != &other) {
         inner_          = std::move(other.inner_);
         buffer_         = std::move(other.buffer_);
@@ -58,31 +50,25 @@ BufReader& BufReader::operator=(BufReader&& other) noexcept
     return *this;
 }
 
-IoResult<BufReader> BufReader::create(std::unique_ptr<Reader> inner, usize capacity)
-{
+IoResult<BufReader> BufReader::create(std::unique_ptr<Reader> inner, usize capacity) {
     if (inner == nullptr)
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::InvalidInput, "BufReader requires a Reader"));
+        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput, "BufReader requires a Reader"));
     if (capacity == 0)
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::InvalidInput, "BufReader capacity must be nonzero"));
+        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput, "BufReader capacity must be nonzero"));
     try {
         return ca::core::Ok(BufReader(std::move(inner), std::vector<u8>(capacity)));
-    }
-    catch (const std::bad_alloc& error) {
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::OutOfMemory,
-                               std::string("BufReader buffer allocation failed: ") + error.what()));
+    } catch (const std::bad_alloc& error) {
+        return ca::core::Err(IoError::from_kind(IoErrorKind::OutOfMemory,
+                                                std::string("BufReader buffer allocation failed: ") + error.what()));
     }
 }
 
-IoResult<usize> BufReader::read(u8* buffer, usize capacity)
-{
+IoResult<usize> BufReader::read(u8* buffer, usize capacity) {
     if (capacity == 0)
         return ca::core::Ok(static_cast<usize>(0));
     if (buffer == nullptr)
-        return ca::core::Err(IoError::from_kind(
-            IoErrorKind::InvalidInput, "read buffer must not be null when capacity is nonzero"));
+        return ca::core::Err(
+            IoError::from_kind(IoErrorKind::InvalidInput, "read buffer must not be null when capacity is nonzero"));
     if (inner_ == nullptr)
         return ca::core::Err(invalid_buffered_stream("read"));
 
@@ -116,8 +102,7 @@ IoResult<usize> BufReader::read(u8* buffer, usize capacity)
     return ca::core::Ok(count);
 }
 
-IoResult<ca::core::ByteSlice> BufReader::fill_buf()
-{
+IoResult<ca::core::ByteSlice> BufReader::fill_buf() {
     if (inner_ == nullptr)
         return ca::core::Err(invalid_buffered_stream("fill_buf"));
     if (position_ < filled_)
@@ -136,19 +121,16 @@ IoResult<ca::core::ByteSlice> BufReader::fill_buf()
     return ca::core::Ok(ca::core::ByteSlice(buffer_.data(), filled_));
 }
 
-IoResult<void> BufReader::consume(usize amount)
-{
+IoResult<void> BufReader::consume(usize amount) {
     if (inner_ == nullptr)
         return ca::core::Err(invalid_buffered_stream("consume"));
     if (amount > filled_ - position_)
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::InvalidInput, "consume amount exceeds buffered data"));
+        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput, "consume amount exceeds buffered data"));
     position_ += amount;
     return ca::core::Ok();
 }
 
-IoResult<usize> BufReader::read_until(u8 delimiter, ca::core::BytesMut& output)
-{
+IoResult<usize> BufReader::read_until(u8 delimiter, ca::core::BytesMut& output) {
     usize total = 0;
     try {
         for (;;) {
@@ -165,44 +147,36 @@ IoResult<usize> BufReader::read_until(u8 delimiter, ca::core::BytesMut& output)
 
             const u8*   end   = view.data() + view.size();
             const u8*   found = std::find(view.data(), end, delimiter);
-            const usize count =
-                static_cast<usize>(found == end ? view.size() : found - view.data() + 1);
+            const usize count = static_cast<usize>(found == end ? view.size() : found - view.data() + 1);
             output.put_slice(view.data(), count);
             position_ += count;
             total += count;
             if (found != end)
                 return ca::core::Ok(total);
         }
-    }
-    catch (const std::bad_alloc& error) {
-        return ca::core::Err(IoError::from_kind(
-            IoErrorKind::OutOfMemory,
-            std::string("read_until buffer allocation failed: ") + error.what()));
+    } catch (const std::bad_alloc& error) {
+        return ca::core::Err(IoError::from_kind(IoErrorKind::OutOfMemory,
+                                                std::string("read_until buffer allocation failed: ") + error.what()));
     }
 }
 
-usize BufReader::capacity() const noexcept
-{
+usize BufReader::capacity() const noexcept {
     return buffer_.size();
 }
 
-usize BufReader::buffered_len() const noexcept
-{
+usize BufReader::buffered_len() const noexcept {
     return filled_ - position_;
 }
 
-Reader* BufReader::inner() noexcept
-{
+Reader* BufReader::inner() noexcept {
     return inner_.get();
 }
 
-const Reader* BufReader::inner() const noexcept
-{
+const Reader* BufReader::inner() const noexcept {
     return inner_.get();
 }
 
-std::unique_ptr<Reader> BufReader::into_inner() noexcept
-{
+std::unique_ptr<Reader> BufReader::into_inner() noexcept {
     position_ = 0;
     filled_   = 0;
     return std::move(inner_);
@@ -210,19 +184,16 @@ std::unique_ptr<Reader> BufReader::into_inner() noexcept
 
 BufWriter::BufWriter(std::unique_ptr<Writer> inner, std::vector<u8> buffer) noexcept
     : inner_(std::move(inner))
-    , buffer_(std::move(buffer))
-{}
+    , buffer_(std::move(buffer)) {}
 
 BufWriter::BufWriter(BufWriter&& other) noexcept
     : inner_(std::move(other.inner_))
     , buffer_(std::move(other.buffer_))
-    , used_(other.used_)
-{
+    , used_(other.used_) {
     other.used_ = 0;
 }
 
-BufWriter& BufWriter::operator=(BufWriter&& other) noexcept
-{
+BufWriter& BufWriter::operator=(BufWriter&& other) noexcept {
     if (this != &other) {
         if (inner_ != nullptr)
             flush_buffer();
@@ -234,37 +205,30 @@ BufWriter& BufWriter::operator=(BufWriter&& other) noexcept
     return *this;
 }
 
-BufWriter::~BufWriter()
-{
+BufWriter::~BufWriter() {
     if (inner_ != nullptr)
         flush_buffer();
 }
 
-IoResult<BufWriter> BufWriter::create(std::unique_ptr<Writer> inner, usize capacity)
-{
+IoResult<BufWriter> BufWriter::create(std::unique_ptr<Writer> inner, usize capacity) {
     if (inner == nullptr)
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::InvalidInput, "BufWriter requires a Writer"));
+        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput, "BufWriter requires a Writer"));
     if (capacity == 0)
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::InvalidInput, "BufWriter capacity must be nonzero"));
+        return ca::core::Err(IoError::from_kind(IoErrorKind::InvalidInput, "BufWriter capacity must be nonzero"));
     try {
         return ca::core::Ok(BufWriter(std::move(inner), std::vector<u8>(capacity)));
-    }
-    catch (const std::bad_alloc& error) {
-        return ca::core::Err(
-            IoError::from_kind(IoErrorKind::OutOfMemory,
-                               std::string("BufWriter buffer allocation failed: ") + error.what()));
+    } catch (const std::bad_alloc& error) {
+        return ca::core::Err(IoError::from_kind(IoErrorKind::OutOfMemory,
+                                                std::string("BufWriter buffer allocation failed: ") + error.what()));
     }
 }
 
-IoResult<usize> BufWriter::write(const u8* data, usize length)
-{
+IoResult<usize> BufWriter::write(const u8* data, usize length) {
     if (length == 0)
         return ca::core::Ok(static_cast<usize>(0));
     if (data == nullptr)
-        return ca::core::Err(IoError::from_kind(
-            IoErrorKind::InvalidInput, "write data must not be null when length is nonzero"));
+        return ca::core::Err(
+            IoError::from_kind(IoErrorKind::InvalidInput, "write data must not be null when length is nonzero"));
     if (inner_ == nullptr)
         return ca::core::Err(invalid_buffered_stream("write"));
 
@@ -287,8 +251,7 @@ IoResult<usize> BufWriter::write(const u8* data, usize length)
     return ca::core::Ok(length);
 }
 
-IoResult<void> BufWriter::flush()
-{
+IoResult<void> BufWriter::flush() {
     if (inner_ == nullptr)
         return ca::core::Err(invalid_buffered_stream("flush"));
     auto buffered = flush_buffer();
@@ -297,36 +260,30 @@ IoResult<void> BufWriter::flush()
     return inner_->flush();
 }
 
-IoResult<std::unique_ptr<Writer>> BufWriter::finish()
-{
+IoResult<std::unique_ptr<Writer>> BufWriter::finish() {
     auto result = flush();
     if (result.is_err())
         return ca::core::Err(result.unwrap_err());
     return ca::core::Ok(std::move(inner_));
 }
 
-usize BufWriter::capacity() const noexcept
-{
+usize BufWriter::capacity() const noexcept {
     return buffer_.size();
 }
 
-usize BufWriter::buffered_len() const noexcept
-{
+usize BufWriter::buffered_len() const noexcept {
     return used_;
 }
 
-Writer* BufWriter::inner() noexcept
-{
+Writer* BufWriter::inner() noexcept {
     return inner_.get();
 }
 
-const Writer* BufWriter::inner() const noexcept
-{
+const Writer* BufWriter::inner() const noexcept {
     return inner_.get();
 }
 
-IoResult<void> BufWriter::flush_buffer()
-{
+IoResult<void> BufWriter::flush_buffer() {
     if (inner_ == nullptr)
         return ca::core::Err(invalid_buffered_stream("flush_buffer"));
 
@@ -349,8 +306,8 @@ IoResult<void> BufWriter::flush_buffer()
         }
         if (count == 0) {
             discard_written_prefix(written);
-            return ca::core::Err(IoError::from_kind(
-                IoErrorKind::WriteZero, "Writer returned zero while flushing buffered data"));
+            return ca::core::Err(
+                IoError::from_kind(IoErrorKind::WriteZero, "Writer returned zero while flushing buffered data"));
         }
         written += count;
     }
@@ -358,8 +315,7 @@ IoResult<void> BufWriter::flush_buffer()
     return ca::core::Ok();
 }
 
-void BufWriter::discard_written_prefix(usize count) noexcept
-{
+void BufWriter::discard_written_prefix(usize count) noexcept {
     if (count == 0)
         return;
     const usize remaining = used_ - count;

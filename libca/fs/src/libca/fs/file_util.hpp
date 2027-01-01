@@ -13,14 +13,14 @@
 
 // 文件工具的设计与取舍见 doc:fs-design，原子写失败语义见 doc:fs-design-atomic-write。
 
-namespace ca { namespace fs {
+namespace ca {
+namespace fs {
 
 /// 文件写入模式常量
-struct FileMode
-{
-    static constexpr unsigned int OVERWRITE   = 0x01;  ///< 覆盖写入（默认）
-    static constexpr unsigned int APPEND      = 0x02;  ///< 追加写入
-    static constexpr unsigned int CREATE_NEW  = 0x04;  ///< 创建新文件，失败若已存在
+struct FileMode {
+    static constexpr unsigned int OVERWRITE  = 0x01;   ///< 覆盖写入（默认）
+    static constexpr unsigned int APPEND     = 0x02;   ///< 追加写入
+    static constexpr unsigned int CREATE_NEW = 0x04;   ///< 创建新文件，失败若已存在
 };
 
 /// @brief 文件元数据快照。
@@ -36,15 +36,14 @@ struct FileMode
 ///          `metadata()` 用 **lstat 不跟随**口径描述链接本身，同一符号链接
 ///          路径在遍历/匹配结果里按目标分类、在 metadata() 里描述链接，
 ///          两口径混用做判断是真实误用风险，调用方须明确自己要哪一口径。
-struct FileMetadata
-{
-    bool exists = false;                         ///< 路径是否存在
-    bool is_file = false;                        ///< 是否为普通文件（符号链接为 false）
-    bool is_directory = false;                   ///< 是否为目录（符号链接为 false）
-    bool is_symlink = false;                     ///< 是否为符号链接
-    ca::i64 size = -1;                           ///< 普通文件大小；非普通文件为 -1
-    std::filesystem::perms permissions{};        ///< 文件权限位（符号链接自身的权限）
-    std::filesystem::file_time_type modified_at; ///< 最后修改时间（符号链接取目标的）
+struct FileMetadata {
+    bool                            exists       = false;   ///< 路径是否存在
+    bool                            is_file      = false;   ///< 是否为普通文件（符号链接为 false）
+    bool                            is_directory = false;   ///< 是否为目录（符号链接为 false）
+    bool                            is_symlink   = false;   ///< 是否为符号链接
+    ca::i64                         size         = -1;      ///< 普通文件大小；非普通文件为 -1
+    std::filesystem::perms          permissions{};          ///< 文件权限位（符号链接自身的权限）
+    std::filesystem::file_time_type modified_at;            ///< 最后修改时间（符号链接取目标的）
 };
 
 /// 文件与目录操作工具类
@@ -62,8 +61,7 @@ struct FileMetadata
 ///
 /// glob 与 create_temp_file/create_temp_directory 的参数是模式/前后缀而非路径，
 /// 仅提供 std::string 版本。
-class FileUtil
-{
+class FileUtil {
 public:
     // ==================== 读写 ====================
 
@@ -80,20 +78,17 @@ public:
     /// @return 成功返回文件内容；strip_bom=true 且文件带 BOM 时，BOM 不包含在结果中。
     /// @note strip_bom 只去头部标记、不做编码转换：带 UTF-16 BOM 的内容按原字节返回，
     ///       需要文本语义的调用方应确认文件本身是 UTF-8（或自行转码）。
-    static Result<std::string, FsError> read_all_text(const std::string& path,
-                                                      bool strip_bom = false);
+    static Result<std::string, FsError> read_all_text(const std::string& path, bool strip_bom = false);
 
     /// @copydoc read_all_text(const std::string&, bool)
     static Result<std::string, FsError> read_all_text(const Path& path, bool strip_bom = false);
 
     /// 按模式写入字节序列到文件。content 为非拥有只读视图（ca::core::ByteSlice）。
-    static Result<void, FsError> write_bytes(const std::string& path,
-                                             const ca::core::ByteSlice& content,
+    static Result<void, FsError> write_bytes(const std::string& path, const ca::core::ByteSlice& content,
                                              unsigned int mode = FileMode::OVERWRITE);
 
     /// @copydoc write_bytes(const std::string&, const ca::core::ByteSlice&, unsigned int)
-    static Result<void, FsError> write_bytes(const Path& path,
-                                             const ca::core::ByteSlice& content,
+    static Result<void, FsError> write_bytes(const Path& path, const ca::core::ByteSlice& content,
                                              unsigned int mode = FileMode::OVERWRITE);
 
     /// 按模式写入字符串到文件
@@ -109,24 +104,20 @@ public:
     /// @param content 待写入的非拥有字节视图。
     /// @return 成功返回 Ok；失败返回 FsError，并尽力清理临时文件。
     /// @note 失败时不会主动删除或截断既有目标文件；rename 是唯一提交点。
-    static Result<void, FsError> atomic_write_bytes(const std::string& path,
-                                                    const ca::core::ByteSlice& content);
+    static Result<void, FsError> atomic_write_bytes(const std::string& path, const ca::core::ByteSlice& content);
 
     /// @copydoc atomic_write_bytes(const std::string&, const ca::core::ByteSlice&)
-    static Result<void, FsError> atomic_write_bytes(const Path& path,
-                                                    const ca::core::ByteSlice& content);
+    static Result<void, FsError> atomic_write_bytes(const Path& path, const ca::core::ByteSlice& content);
 
     /// @brief 原子写入 UTF-8 文本：先写入同目录临时文件，再用 rename 提交。
     /// @param path 目标文件路径。
     /// @param content 待写入文本，按原始字节写入，不做编码转换。
     /// @return 成功返回 Ok；失败返回 FsError，并尽力清理临时文件。
     /// @note 语义同 atomic_write_bytes，适合配置、缓存、状态文件等需要失败不破坏旧内容的场景。
-    static Result<void, FsError> atomic_write_text(const std::string& path,
-                                                   const std::string& content);
+    static Result<void, FsError> atomic_write_text(const std::string& path, const std::string& content);
 
     /// @copydoc atomic_write_text(const std::string&, const std::string&)
-    static Result<void, FsError> atomic_write_text(const Path& path,
-                                                   const std::string& content);
+    static Result<void, FsError> atomic_write_text(const Path& path, const std::string& content);
 
     /// @brief 按行读取文本文件，支持 LF/CRLF。
     /// @param path 文本文件路径。
@@ -183,8 +174,7 @@ public:
     // ==================== 遍历 ====================
 
     /// 列出目录下所有文件（不含子目录本身）。recursive=true 时递归所有子目录。
-    static Result<std::vector<std::string>, FsError> list_files(const std::string& dir,
-                                                                 bool recursive = false);
+    static Result<std::vector<std::string>, FsError> list_files(const std::string& dir, bool recursive = false);
 
     /// @copydoc list_files(const std::string&, bool)
     /// @note 返回 Path 列表，避免每条结果再做一次 UTF-8 编码转换。
@@ -204,12 +194,10 @@ public:
     static bool copy(const std::string& src, const std::string& dst, bool overwrite = true);
 
     /// @brief copy 的错误通道版本：失败返回 FsError（源不存在为 FileNotFound）。
-    static Result<void, FsError> copy_ex(const std::string& src, const std::string& dst,
-                                         bool overwrite = true);
+    static Result<void, FsError> copy_ex(const std::string& src, const std::string& dst, bool overwrite = true);
 
     /// @copydoc copy_ex(const std::string&, const std::string&, bool)
-    static Result<void, FsError> copy_ex(const Path& src, const Path& dst,
-                                         bool overwrite = true);
+    static Result<void, FsError> copy_ex(const Path& src, const Path& dst, bool overwrite = true);
 
     /// @copydoc copy(const std::string&, const std::string&, bool)
     static bool copy(const Path& src, const Path& dst, bool overwrite = true);
@@ -220,12 +208,10 @@ public:
 
     /// @brief move 的错误通道版本：源不存在为 FileNotFound，不覆盖且目标已存在
     ///        为 AlreadyExists（EXDEV、目标占用等失败不再被吞成 false）。
-    static Result<void, FsError> move_ex(const std::string& src, const std::string& dst,
-                                         bool overwrite = true);
+    static Result<void, FsError> move_ex(const std::string& src, const std::string& dst, bool overwrite = true);
 
     /// @copydoc move_ex(const std::string&, const std::string&, bool)
-    static Result<void, FsError> move_ex(const Path& src, const Path& dst,
-                                         bool overwrite = true);
+    static Result<void, FsError> move_ex(const Path& src, const Path& dst, bool overwrite = true);
 
     /// @copydoc move(const std::string&, const std::string&, bool)
     static bool move(const Path& src, const Path& dst, bool overwrite = true);
@@ -236,12 +222,10 @@ public:
     /// @param overwrite true 时覆盖已存在的文件或符号链接目标；false 时遇到冲突返回错误。
     /// @return 成功返回 Ok；失败返回 FsError。
     /// @note 符号链接按链接本身复制，不跟随链接内容；覆盖 broken symlink 时会先移除链接本身。
-    static Result<void, FsError> copy_dir(const std::string& src, const std::string& dst,
-                                          bool overwrite = true);
+    static Result<void, FsError> copy_dir(const std::string& src, const std::string& dst, bool overwrite = true);
 
     /// @copydoc copy_dir(const std::string&, const std::string&, bool)
-    static Result<void, FsError> copy_dir(const Path& src, const Path& dst,
-                                          bool overwrite = true);
+    static Result<void, FsError> copy_dir(const Path& src, const Path& dst, bool overwrite = true);
 
     /// @brief 文件系统 glob 匹配。
     /// @param pattern 匹配模式（UTF-8），使用 `/` 作为逻辑分隔符；Windows 路径会归一化后匹配。
@@ -293,7 +277,7 @@ public:
 
     /// 创建临时文件，返回完整路径（UTF-8）。prefix/suffix 为文件名前后缀（UTF-8），非路径。
     static Result<std::string, FsError> create_temp_file(const std::string& prefix = "",
-                                                          const std::string& suffix = "");
+                                                         const std::string& suffix = "");
 
     /// 创建临时目录，返回完整路径（UTF-8）。prefix 为目录名前缀（UTF-8），非路径。
     static Result<std::string, FsError> create_temp_directory(const std::string& prefix = "");
@@ -322,4 +306,5 @@ public:
     static bool is_writable(const Path& path);
 };
 
-}}  // namespace ca::fs
+}   // namespace fs
+}   // namespace ca

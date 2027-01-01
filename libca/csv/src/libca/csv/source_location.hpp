@@ -17,4 +17,4 @@ struct SourceLocation {
     usize column = 1;
 };
 
-}  // namespace ca::csv
+}   // namespace ca::csv

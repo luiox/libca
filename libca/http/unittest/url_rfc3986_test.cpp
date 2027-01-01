@@ -9,8 +9,7 @@ namespace ca::http::test {
 namespace {
 
 // round-trip：parse(to_string(url)) 与原实例的组件分解完全一致。
-void expect_round_trip(const HttpUrl& url)
-{
+void expect_round_trip(const HttpUrl& url) {
     auto reparsed = HttpUrl::parse(url.to_string());
     ASSERT_TRUE(reparsed.is_ok()) << reparsed.unwrap_err().to_string();
     const auto& other = reparsed.unwrap();
@@ -29,8 +28,7 @@ void expect_round_trip(const HttpUrl& url)
     EXPECT_EQ(other.to_string(), url.to_string());
 }
 
-TEST(HttpUrlRfc3986Test, SplitsUserinfoHostPortPathQueryFragment)
-{
+TEST(HttpUrlRfc3986Test, SplitsUserinfoHostPortPathQueryFragment) {
     auto url = HttpUrl::parse("http://user:pass@example.com:8080/a/b?k=v&k2=v2#frag");
     ASSERT_TRUE(url.is_ok()) << url.unwrap_err().to_string();
     EXPECT_EQ(url.unwrap().scheme(), HttpScheme::Http);
@@ -68,15 +66,12 @@ TEST(HttpUrlRfc3986Test, SplitsUserinfoHostPortPathQueryFragment)
     EXPECT_EQ(encoded.unwrap().userinfo(), "u%20s%3Ap");
 
     // 非法 userinfo 字符仍拒绝。
-    EXPECT_EQ(HttpUrl::parse("http://us er@example.com/").unwrap_err().kind(),
-              HttpErrorKind::InvalidUrl);
-    EXPECT_EQ(HttpUrl::parse("http://u%2@example.com/").unwrap_err().kind(),
-              HttpErrorKind::InvalidUrl);
+    EXPECT_EQ(HttpUrl::parse("http://us er@example.com/").unwrap_err().kind(), HttpErrorKind::InvalidUrl);
+    EXPECT_EQ(HttpUrl::parse("http://u%2@example.com/").unwrap_err().kind(), HttpErrorKind::InvalidUrl);
     EXPECT_EQ(HttpUrl::parse("http://user@/").unwrap_err().kind(), HttpErrorKind::InvalidUrl);
 }
 
-TEST(HttpUrlRfc3986Test, ParsesIpv6AndDefaultPorts)
-{
+TEST(HttpUrlRfc3986Test, ParsesIpv6AndDefaultPorts) {
     auto url = HttpUrl::parse("http://[2001:db8::1]:8080/x?y=1#z");
     ASSERT_TRUE(url.is_ok()) << url.unwrap_err().to_string();
     EXPECT_EQ(url.unwrap().host(), "2001:db8::1");
@@ -108,8 +103,7 @@ TEST(HttpUrlRfc3986Test, ParsesIpv6AndDefaultPorts)
     EXPECT_FALSE(no_port.unwrap().has_explicit_port());
 }
 
-TEST(HttpUrlRfc3986Test, SplitsQueryAndFragmentEdgeShapes)
-{
+TEST(HttpUrlRfc3986Test, SplitsQueryAndFragmentEdgeShapes) {
     auto empty_query = HttpUrl::parse("http://example.com/a?");
     ASSERT_TRUE(empty_query.is_ok());
     EXPECT_TRUE(empty_query.unwrap().has_query());
@@ -150,8 +144,7 @@ TEST(HttpUrlRfc3986Test, SplitsQueryAndFragmentEdgeShapes)
     EXPECT_EQ(truncated_percent.unwrap_err().kind(), HttpErrorKind::InvalidUrl);
 }
 
-TEST(HttpUrlRfc3986Test, PercentEncodeKeepsUnreservedAndUppercaseHex)
-{
+TEST(HttpUrlRfc3986Test, PercentEncodeKeepsUnreservedAndUppercaseHex) {
     EXPECT_EQ(percent_encode("a b/c~"), "a%20b%2Fc~");
     EXPECT_EQ(percent_encode("AZaz09-._~"), "AZaz09-._~");
     EXPECT_EQ(percent_encode(""), "");
@@ -159,14 +152,13 @@ TEST(HttpUrlRfc3986Test, PercentEncodeKeepsUnreservedAndUppercaseHex)
     // UTF-8 多字节按字节逐个编码。
     EXPECT_EQ(percent_encode("ü"), "%C3%BC");
     // round-trip：decode(encode(x)) == x。
-    const std::string raw = "path with spaces/&=?#ü\x01";
-    auto decoded = percent_decode(percent_encode(raw));
+    const std::string raw     = "path with spaces/&=?#ü\x01";
+    auto              decoded = percent_decode(percent_encode(raw));
     ASSERT_TRUE(decoded.is_ok());
     EXPECT_EQ(std::move(decoded).unwrap(), raw);
 }
 
-TEST(HttpUrlRfc3986Test, PercentDecodeRejectsInvalidSequences)
-{
+TEST(HttpUrlRfc3986Test, PercentDecodeRejectsInvalidSequences) {
     EXPECT_EQ(std::move(percent_decode("a%20b%2Fc~")).unwrap(), "a b/c~");
     EXPECT_EQ(std::move(percent_decode("%C3%BC")).unwrap(), "ü");
     // '+' 不作空格处理。
@@ -179,8 +171,7 @@ TEST(HttpUrlRfc3986Test, PercentDecodeRejectsInvalidSequences)
     EXPECT_EQ(percent_decode("%2G").unwrap_err().kind(), HttpErrorKind::InvalidUrl);
 }
 
-TEST(HttpUrlRfc3986Test, ParsesQueryParamsInOrderWithRepeatedKeys)
-{
+TEST(HttpUrlRfc3986Test, ParsesQueryParamsInOrderWithRepeatedKeys) {
     auto params = std::move(parse_query_params("a=1&b=2&a=3").unwrap());
     ASSERT_EQ(params.size(), 3U);
     EXPECT_EQ(params[0].key, "a");
@@ -231,8 +222,7 @@ TEST(HttpUrlRfc3986Test, ParsesQueryParamsInOrderWithRepeatedKeys)
     EXPECT_EQ(member_params[2].value, " x ");
 }
 
-TEST(HttpUrlRfc3986Test, NormalizesCasePortAndDotSegments)
-{
+TEST(HttpUrlRfc3986Test, NormalizesCasePortAndDotSegments) {
     auto mixed = HttpUrl::parse("HTTP://EXAMPLE.COM:80/A/../B/%7Euser?Q=1#F");
     ASSERT_TRUE(mixed.is_ok());
     auto normalized = mixed.unwrap().normalize();
@@ -278,8 +268,7 @@ TEST(HttpUrlRfc3986Test, NormalizesCasePortAndDotSegments)
     EXPECT_EQ(normalized_port.to_string(), "https://example.com:8443/x");
 }
 
-TEST(HttpUrlRfc3986Test, ToStringRoundTripsAcrossComponentShapes)
-{
+TEST(HttpUrlRfc3986Test, ToStringRoundTripsAcrossComponentShapes) {
     const std::string urls[] = {
         "http://example.com",
         "https://example.com:8443",

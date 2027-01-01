@@ -17,10 +17,7 @@ inline uint32_t byteswap(uint32_t x) {
 #elif defined(__GNUC__) || defined(__clang__)
     return __builtin_bswap32(x);
 #else
-    return (x >> 24) |
-          ((x >>  8) & 0x0000FF00) |
-          ((x <<  8) & 0x00FF0000) |
-           (x << 24);
+    return (x >> 24) | ((x >> 8) & 0x0000FF00) | ((x << 8) & 0x00FF0000) | (x << 24);
 #endif
 }
 
@@ -36,21 +33,23 @@ inline uint32_t f2(uint32_t a, uint32_t b, uint32_t c) {
     return term1 + term2;
 }
 
+}   // namespace
+
+SHA256::SHA256() {
+    reset();
 }
 
-SHA256::SHA256() { reset(); }
-
 void SHA256::reset() {
-    num_bytes_ = 0;
+    num_bytes_   = 0;
     buffer_size_ = 0;
-    hash_[0] = 0x6a09e667;
-    hash_[1] = 0xbb67ae85;
-    hash_[2] = 0x3c6ef372;
-    hash_[3] = 0xa54ff53a;
-    hash_[4] = 0x510e527f;
-    hash_[5] = 0x9b05688c;
-    hash_[6] = 0x1f83d9ab;
-    hash_[7] = 0x5be0cd19;
+    hash_[0]     = 0x6a09e667;
+    hash_[1]     = 0xbb67ae85;
+    hash_[2]     = 0x3c6ef372;
+    hash_[3]     = 0xa54ff53a;
+    hash_[4]     = 0x510e527f;
+    hash_[5]     = 0x9b05688c;
+    hash_[6]     = 0x1f83d9ab;
+    hash_[7]     = 0x5be0cd19;
 }
 
 void SHA256::process_block(const void* data) {
@@ -70,10 +69,8 @@ void SHA256::process_block(const void* data) {
         words[i] = byteswap(words[i]);
 
     for (int i = 16; i < 64; i++)
-        words[i] = words[i-16]
-                 + (rotate(words[i-15], 7) ^ rotate(words[i-15], 18) ^ (words[i-15] >> 3))
-                 + words[i-7]
-                 + (rotate(words[i-2], 17) ^ rotate(words[i-2], 19) ^ (words[i-2] >> 10));
+        words[i] = words[i - 16] + (rotate(words[i - 15], 7) ^ rotate(words[i - 15], 18) ^ (words[i - 15] >> 3)) +
+                   words[i - 7] + (rotate(words[i - 2], 17) ^ rotate(words[i - 2], 19) ^ (words[i - 2] >> 10));
 
     static const uint32_t K[64] = {
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -83,23 +80,22 @@ void SHA256::process_block(const void* data) {
         0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
         0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
         0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-    };
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
 
     for (int i = 0; i < 64; i++) {
         uint32_t temp1 = h + f1(e, f, g) + K[i] + words[i];
         uint32_t temp2 = f2(a, b, c);
         d += temp1;
-        h = temp1 + temp2;
+        h            = temp1 + temp2;
         uint32_t tmp = a;
-        a = h;
-        h = g;
-        g = f;
-        f = e;
-        e = d;
-        d = c;
-        c = b;
-        b = tmp;
+        a            = h;
+        h            = g;
+        g            = f;
+        f            = e;
+        e            = d;
+        d            = c;
+        c            = b;
+        b            = tmp;
     }
 
     hash_[0] += a;
@@ -128,7 +124,8 @@ void SHA256::add(const void* data, size_t num_bytes) {
         buffer_size_ = 0;
     }
 
-    if (num_bytes == 0) return;
+    if (num_bytes == 0)
+        return;
 
     while (num_bytes >= BlockSize) {
         process_block(current);
@@ -167,7 +164,7 @@ void SHA256::process_buffer() {
     for (; i < paddedLength; i++)
         extra[i - BlockSize] = 0;
 
-    uint64_t msgBits = 8 * (num_bytes_ + buffer_size_);
+    uint64_t       msgBits = 8 * (num_bytes_ + buffer_size_);
     unsigned char* addLength;
     if (paddedLength < BlockSize)
         addLength = buffer_ + paddedLength;
@@ -180,8 +177,8 @@ void SHA256::process_buffer() {
     *addLength++ = static_cast<unsigned char>((msgBits >> 32) & 0xFF);
     *addLength++ = static_cast<unsigned char>((msgBits >> 24) & 0xFF);
     *addLength++ = static_cast<unsigned char>((msgBits >> 16) & 0xFF);
-    *addLength++ = static_cast<unsigned char>((msgBits >>  8) & 0xFF);
-    *addLength   = static_cast<unsigned char>( msgBits        & 0xFF);
+    *addLength++ = static_cast<unsigned char>((msgBits >> 8) & 0xFF);
+    *addLength   = static_cast<unsigned char>(msgBits & 0xFF);
 
     process_block(buffer_);
     if (paddedLength > BlockSize)
@@ -197,7 +194,7 @@ std::string SHA256::get_hash() {
     for (int i = 0; i < HashBytes; i++) {
         static const char dec2hex[17] = "0123456789abcdef";
         result += dec2hex[(rawHash[i] >> 4) & 15];
-        result += dec2hex[ rawHash[i]       & 15];
+        result += dec2hex[rawHash[i] & 15];
     }
     return result;
 }
@@ -213,9 +210,9 @@ void SHA256::get_hash(unsigned char buffer[HashBytes]) {
     for (int i = 0; i < HashValues; i++) {
         *current++ = static_cast<unsigned char>((hash_[i] >> 24) & 0xFF);
         *current++ = static_cast<unsigned char>((hash_[i] >> 16) & 0xFF);
-        *current++ = static_cast<unsigned char>((hash_[i] >>  8) & 0xFF);
-        *current++ = static_cast<unsigned char>( hash_[i]        & 0xFF);
-        hash_[i] = oldHash[i];
+        *current++ = static_cast<unsigned char>((hash_[i] >> 8) & 0xFF);
+        *current++ = static_cast<unsigned char>(hash_[i] & 0xFF);
+        hash_[i]   = oldHash[i];
     }
 }
 
@@ -231,8 +228,7 @@ std::string SHA256::operator()(const std::string& text) {
     return get_hash();
 }
 
-ca::core::Bytes sha256(ca::core::ByteSlice data)
-{
+ca::core::Bytes sha256(ca::core::ByteSlice data) {
     SHA256 hasher;
     hasher.add(data.data(), data.size());
 
@@ -241,11 +237,10 @@ ca::core::Bytes sha256(ca::core::ByteSlice data)
     return ca::core::Bytes::copy_from_slice(digest, SHA256::HashBytes);
 }
 
-std::string sha256_hex(ca::core::ByteSlice data)
-{
+std::string sha256_hex(ca::core::ByteSlice data) {
     SHA256 hasher;
     hasher.add(data.data(), data.size());
     return hasher.get_hash();
 }
 
-}
+}   // namespace ca::crypto

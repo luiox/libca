@@ -25,13 +25,11 @@ using namespace std::chrono_literals;
 static_assert(std::is_base_of_v<io::Reader, TcpStream>);
 static_assert(std::is_base_of_v<io::Writer, TcpStream>);
 
-SocketAddress loopback_address(u16 port = 0)
-{
+SocketAddress loopback_address(u16 port = 0) {
     return SocketAddress(IpAddress::localhost_v4(), port);
 }
 
-void expect_socket_not_inheritable(RawSocket socket)
-{
+void expect_socket_not_inheritable(RawSocket socket) {
 #if defined(_WIN32)
     DWORD flags = 0;
     ASSERT_NE(GetHandleInformation(reinterpret_cast<HANDLE>(socket), &flags), 0);
@@ -43,19 +41,18 @@ void expect_socket_not_inheritable(RawSocket socket)
 #endif
 }
 
-TEST(TcpTest, LoopbackStreamUsesReaderWriterAndReportsAddresses)
-{
+TEST(TcpTest, LoopbackStreamUsesReaderWriterAndReportsAddresses) {
     auto listener_result = TcpListener::bind(loopback_address());
     ASSERT_TRUE(listener_result.is_ok()) << listener_result.unwrap_err().to_string();
     auto listener = std::move(listener_result).unwrap();
     expect_socket_not_inheritable(listener.native_socket());
-    auto address  = listener.local_address();
+    auto address = listener.local_address();
     ASSERT_TRUE(address.is_ok()) << address.unwrap_err().to_string();
     ASSERT_NE(address.unwrap().port(), 0);
 
     auto client_result = TcpStream::connect(address.unwrap());
     ASSERT_TRUE(client_result.is_ok()) << client_result.unwrap_err().to_string();
-    auto client          = std::move(client_result).unwrap();
+    auto client = std::move(client_result).unwrap();
     expect_socket_not_inheritable(client.native_socket());
     auto accepted_result = listener.accept();
     ASSERT_TRUE(accepted_result.is_ok()) << accepted_result.unwrap_err().to_string();
@@ -63,21 +60,16 @@ TEST(TcpTest, LoopbackStreamUsesReaderWriterAndReportsAddresses)
     expect_socket_not_inheritable(accepted.stream.native_socket());
 
     const std::string request = "ping";
-    ASSERT_TRUE(
-        client.write_all(reinterpret_cast<const u8*>(request.data()), request.size()).is_ok());
+    ASSERT_TRUE(client.write_all(reinterpret_cast<const u8*>(request.data()), request.size()).is_ok());
     std::array<u8, 4> server_buffer{};
     ASSERT_TRUE(accepted.stream.read_exact(server_buffer.data(), server_buffer.size()).is_ok());
-    EXPECT_EQ(std::string(reinterpret_cast<char*>(server_buffer.data()), server_buffer.size()),
-              request);
+    EXPECT_EQ(std::string(reinterpret_cast<char*>(server_buffer.data()), server_buffer.size()), request);
 
     const std::string response = "pong";
-    ASSERT_TRUE(
-        accepted.stream.write_all(reinterpret_cast<const u8*>(response.data()), response.size())
-            .is_ok());
+    ASSERT_TRUE(accepted.stream.write_all(reinterpret_cast<const u8*>(response.data()), response.size()).is_ok());
     std::array<u8, 4> client_buffer{};
     ASSERT_TRUE(client.read_exact(client_buffer.data(), client_buffer.size()).is_ok());
-    EXPECT_EQ(std::string(reinterpret_cast<char*>(client_buffer.data()), client_buffer.size()),
-              response);
+    EXPECT_EQ(std::string(reinterpret_cast<char*>(client_buffer.data()), client_buffer.size()), response);
 
     EXPECT_EQ(client.peer_address().unwrap(), address.unwrap());
     EXPECT_EQ(accepted.peer_address.ip(), IpAddress::localhost_v4());
@@ -85,8 +77,7 @@ TEST(TcpTest, LoopbackStreamUsesReaderWriterAndReportsAddresses)
     EXPECT_EQ(client.read(client_buffer.data(), client_buffer.size()).unwrap(), 0U);
 }
 
-TEST(TcpTest, HostnameConnectAndConnectTimeoutReachListener)
-{
+TEST(TcpTest, HostnameConnectAndConnectTimeoutReachListener) {
     auto listener_result = TcpListener::bind(loopback_address());
     ASSERT_TRUE(listener_result.is_ok()) << listener_result.unwrap_err().to_string();
     auto       listener = std::move(listener_result).unwrap();
@@ -102,10 +93,9 @@ TEST(TcpTest, HostnameConnectAndConnectTimeoutReachListener)
     EXPECT_LT(std::chrono::steady_clock::now() - started, 1s);
     EXPECT_TRUE(listener.accept().is_ok());
 
-    started = std::chrono::steady_clock::now();
+    started                      = std::chrono::steady_clock::now();
     auto hostname_timeout_client = TcpStream::connect_timeout("127.0.0.1", address.port(), 2s);
-    ASSERT_TRUE(hostname_timeout_client.is_ok())
-        << hostname_timeout_client.unwrap_err().to_string();
+    ASSERT_TRUE(hostname_timeout_client.is_ok()) << hostname_timeout_client.unwrap_err().to_string();
     EXPECT_LT(std::chrono::steady_clock::now() - started, 1s);
     EXPECT_TRUE(listener.accept().is_ok());
 
@@ -122,27 +112,25 @@ TEST(TcpTest, HostnameConnectAndConnectTimeoutReachListener)
     EXPECT_EQ(invalid_host_timeout.unwrap_err().kind(), io::IoErrorKind::InvalidInput);
 }
 
-TEST(TcpTest, ConnectTimeoutUsesInjectedResolver)
-{
+TEST(TcpTest, ConnectTimeoutUsesInjectedResolver) {
     auto listener_result = TcpListener::bind(loopback_address());
     ASSERT_TRUE(listener_result.is_ok()) << listener_result.unwrap_err().to_string();
     auto       listener = std::move(listener_result).unwrap();
     const auto address  = listener.local_address().unwrap();
 
     // 计数解析器：记录调用后固定返回监听地址（不依赖本机对主机名的真实解析）。
-    int calls = 0;
-    net::DnsResolveFn fixed_resolver =
-        [&calls, address](const std::string& host, u16 port, AddressFamily family, SocketKind kind) {
-            (void)host;
-            (void)port;
-            (void)family;
-            (void)kind;
-            calls += 1;
-            return ca::core::Ok(std::vector<SocketAddress>{address});
-        };
+    int               calls          = 0;
+    net::DnsResolveFn fixed_resolver = [&calls, address](
+                                           const std::string& host, u16 port, AddressFamily family, SocketKind kind) {
+        (void)host;
+        (void)port;
+        (void)family;
+        (void)kind;
+        calls += 1;
+        return ca::core::Ok(std::vector<SocketAddress>{address});
+    };
 
-    auto connected =
-        TcpStream::connect_timeout("cached.test", address.port(), 2s, &fixed_resolver);
+    auto connected = TcpStream::connect_timeout("cached.test", address.port(), 2s, &fixed_resolver);
     ASSERT_TRUE(connected.is_ok()) << connected.unwrap_err().to_string();
     EXPECT_EQ(calls, 1);
     auto injected_stream = std::move(connected).unwrap();
@@ -156,8 +144,7 @@ TEST(TcpTest, ConnectTimeoutUsesInjectedResolver)
     EXPECT_TRUE(listener.accept().is_ok());
 }
 
-TEST(TcpTest, ConfiguresTimeoutNodelayNonblockingAndClone)
-{
+TEST(TcpTest, ConfiguresTimeoutNodelayNonblockingAndClone) {
     auto listener_result = TcpListener::bind(loopback_address());
     ASSERT_TRUE(listener_result.is_ok()) << listener_result.unwrap_err().to_string();
     auto       listener      = std::move(listener_result).unwrap();
@@ -179,8 +166,7 @@ TEST(TcpTest, ConfiguresTimeoutNodelayNonblockingAndClone)
     auto timed_read = client.read(&timeout_buffer, 1);
     ASSERT_TRUE(timed_read.is_err());
     const auto timeout_kind = timed_read.unwrap_err().kind();
-    EXPECT_TRUE(timeout_kind == io::IoErrorKind::TimedOut ||
-                timeout_kind == io::IoErrorKind::WouldBlock);
+    EXPECT_TRUE(timeout_kind == io::IoErrorKind::TimedOut || timeout_kind == io::IoErrorKind::WouldBlock);
 
     EXPECT_TRUE(client.set_read_timeout(std::nullopt).is_ok());
     EXPECT_FALSE(client.read_timeout().unwrap().has_value());
@@ -203,24 +189,23 @@ TEST(TcpTest, ConfiguresTimeoutNodelayNonblockingAndClone)
     expect_socket_not_inheritable(cloned_stream.native_socket());
 }
 
-TEST(TcpListenerTest, ValidatesBindOptionsAndClosesExplicitly)
-{
+TEST(TcpListenerTest, ValidatesBindOptionsAndClosesExplicitly) {
     TcpListenerOptions invalid_backlog;
     invalid_backlog.backlog = 0;
-    auto invalid = TcpListener::bind(loopback_address(), invalid_backlog);
+    auto invalid            = TcpListener::bind(loopback_address(), invalid_backlog);
     ASSERT_TRUE(invalid.is_err());
     EXPECT_EQ(invalid.unwrap_err().kind(), io::IoErrorKind::InvalidInput);
 
     TcpListenerOptions invalid_ipv6;
     invalid_ipv6.ipv6_only = true;
-    auto wrong_family = TcpListener::bind(loopback_address(), invalid_ipv6);
+    auto wrong_family      = TcpListener::bind(loopback_address(), invalid_ipv6);
     ASSERT_TRUE(wrong_family.is_err());
     EXPECT_EQ(wrong_family.unwrap_err().kind(), io::IoErrorKind::InvalidInput);
 
     TcpListenerOptions options;
     options.backlog       = 16;
     options.reuse_address = true;
-    auto bound = TcpListener::bind(loopback_address(), options);
+    auto bound            = TcpListener::bind(loopback_address(), options);
     ASSERT_TRUE(bound.is_ok()) << bound.unwrap_err().to_string();
     auto listener = std::move(bound).unwrap();
     EXPECT_TRUE(listener.is_open());
@@ -230,8 +215,7 @@ TEST(TcpListenerTest, ValidatesBindOptionsAndClosesExplicitly)
     EXPECT_FALSE(listener.is_open());
 }
 
-TEST(TcpListenerTest, NonblockingAcceptReturnsWouldBlockAndCloneSurvivesClose)
-{
+TEST(TcpListenerTest, NonblockingAcceptReturnsWouldBlockAndCloneSurvivesClose) {
     auto listener_result = TcpListener::bind(loopback_address());
     ASSERT_TRUE(listener_result.is_ok()) << listener_result.unwrap_err().to_string();
     auto listener = std::move(listener_result).unwrap();
@@ -249,8 +233,7 @@ TEST(TcpListenerTest, NonblockingAcceptReturnsWouldBlockAndCloneSurvivesClose)
     EXPECT_TRUE(clone.local_address().is_ok());
 }
 
-TEST(OwnedSocketTest, RejectsInvalidSocket)
-{
+TEST(OwnedSocketTest, RejectsInvalidSocket) {
     auto invalid = OwnedSocket::adopt(invalid_raw_socket());
 
     ASSERT_TRUE(invalid.is_err());

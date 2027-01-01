@@ -15,11 +15,11 @@ namespace {
 
 /// ρ 步旋转偏移（位），按 [x][y] 索引，与 m_state 的 x + 5*y 对应。
 constexpr int kRhoOffsets[5][5] = {
-    {  0, 36,  3, 41, 18},
-    {  1, 44, 10, 45,  2},
-    { 62,  6, 43, 15, 61},
-    { 28, 55, 25, 21, 56},
-    { 27, 20, 39,  8, 14},
+    {0, 36, 3, 41, 18},
+    {1, 44, 10, 45, 2},
+    {62, 6, 43, 15, 61},
+    {28, 55, 25, 21, 56},
+    {27, 20, 39, 8, 14},
 };
 
 /// π 步坐标置换（FIPS 202 §3.2.3）：B[y][2x+3y mod 5] = rot(A[x][y], r[x][y])。
@@ -27,49 +27,68 @@ constexpr int kRhoOffsets[5][5] = {
 /// （x 为列、变化最快，y 为行、每 5 项一行）。
 constexpr int kPiDestination[25] = {
     // y = 0
-     0, 10, 20,  5, 15,
+    0,
+    10,
+    20,
+    5,
+    15,
     // y = 1
-    16,  1, 11, 21,  6,
+    16,
+    1,
+    11,
+    21,
+    6,
     // y = 2
-     7, 17,  2, 12, 22,
+    7,
+    17,
+    2,
+    12,
+    22,
     // y = 3
-    23,  8, 18,  3, 13,
+    23,
+    8,
+    18,
+    3,
+    13,
     // y = 4
-    14, 24,  9, 19,  4,
+    14,
+    24,
+    9,
+    19,
+    4,
 };
 
 /// ι 步的 24 轮常数（FIPS 202 §3.2.5）。
 constexpr ca::u64 kRoundConstants[24] = {
-    0x0000000000000001ULL, 0x0000000000008082ULL, 0x800000000000808aULL,
-    0x8000000080008000ULL, 0x000000000000808bULL, 0x0000000080000001ULL,
-    0x8000000080008081ULL, 0x8000000000008009ULL, 0x000000000000008aULL,
-    0x0000000000000088ULL, 0x0000000080008009ULL, 0x000000008000000aULL,
-    0x000000008000808bULL, 0x800000000000008bULL, 0x8000000000008089ULL,
-    0x8000000000008003ULL, 0x8000000000008002ULL, 0x8000000000000080ULL,
-    0x000000000000800aULL, 0x800000008000000aULL, 0x8000000080008081ULL,
-    0x8000000000008080ULL, 0x0000000080000001ULL, 0x8000000080008008ULL,
+    0x0000000000000001ULL, 0x0000000000008082ULL, 0x800000000000808aULL, 0x8000000080008000ULL, 0x000000000000808bULL,
+    0x0000000080000001ULL, 0x8000000080008081ULL, 0x8000000000008009ULL, 0x000000000000008aULL, 0x0000000000000088ULL,
+    0x0000000080008009ULL, 0x000000008000000aULL, 0x000000008000808bULL, 0x800000000000008bULL, 0x8000000000008089ULL,
+    0x8000000000008003ULL, 0x8000000000008002ULL, 0x8000000000000080ULL, 0x000000000000800aULL, 0x800000008000000aULL,
+    0x8000000080008081ULL, 0x8000000000008080ULL, 0x0000000080000001ULL, 0x8000000080008008ULL,
 };
 
 /// 循环左移；偏移为 0 时原样返回，避免 `x >> 64` 触发未定义行为。
 constexpr ca::u64 rotateLeft(ca::u64 value, int bits) {
-    return bits == 0 ? value
-                     : static_cast<ca::u64>((value << bits) | (value >> (64 - bits)));
+    return bits == 0 ? value : static_cast<ca::u64>((value << bits) | (value >> (64 - bits)));
 }
 
-}  // namespace
+}   // namespace
 
 // ---------------------------------------------------------------------------
 // 构造与重置
 // ---------------------------------------------------------------------------
 
 SHA3::SHA3(Bits bits)
-    : m_rate(0), m_digest_size(0), m_buffer_size(0), m_bits(bits) {
+    : m_rate(0)
+    , m_digest_size(0)
+    , m_buffer_size(0)
+    , m_bits(bits) {
     // FIPS 202 §6.1：rate = 1600 - 2*capacity，capacity = 2 × digest_bits。
     switch (bits) {
     case Bits224: m_rate = 144; break;
     case Bits256: m_rate = 136; break;
     case Bits384: m_rate = 104; break;
-    case Bits512: m_rate = 72;  break;
+    case Bits512: m_rate = 72; break;
     }
     m_digest_size = static_cast<ca::usize>(bits) / 8;
     reset();
@@ -90,8 +109,7 @@ void SHA3::permute() {
         // θ：计算列奇偶校验并扩散
         ca::u64 parity[5];
         for (int x = 0; x < 5; ++x) {
-            parity[x] = m_state[x] ^ m_state[x + 5] ^ m_state[x + 10] ^
-                        m_state[x + 15] ^ m_state[x + 20];
+            parity[x] = m_state[x] ^ m_state[x + 5] ^ m_state[x + 10] ^ m_state[x + 15] ^ m_state[x + 20];
         }
         for (int x = 0; x < 5; ++x) {
             const ca::u64 delta = parity[(x + 4) % 5] ^ rotateLeft(parity[(x + 1) % 5], 1);
@@ -106,7 +124,7 @@ void SHA3::permute() {
         ca::u64 shuffled[25];
         for (int y = 0; y < 5; ++y) {
             for (int x = 0; x < 5; ++x) {
-                const int source = x + 5 * y;
+                const int source                 = x + 5 * y;
                 shuffled[kPiDestination[source]] = rotateLeft(m_state[source], kRhoOffsets[x][y]);
             }
         }
@@ -115,8 +133,7 @@ void SHA3::permute() {
         for (int y = 0; y < 5; ++y) {
             const int row = 5 * y;
             for (int x = 0; x < 5; ++x) {
-                m_state[row + x] =
-                    shuffled[row + x] ^ ((~shuffled[row + (x + 1) % 5]) & shuffled[row + (x + 2) % 5]);
+                m_state[row + x] = shuffled[row + x] ^ ((~shuffled[row + (x + 1) % 5]) & shuffled[row + (x + 2) % 5]);
             }
         }
 
@@ -144,13 +161,14 @@ void SHA3::absorb_block(const ca::u8* block) {
 }
 
 void SHA3::add(const void* data, ca::usize num_bytes) {
-    if (data == nullptr || num_bytes == 0) return;
+    if (data == nullptr || num_bytes == 0)
+        return;
     const ca::u8* cursor = static_cast<const ca::u8*>(data);
 
     // 已有残余缓冲：先补满一块并吸收
     if (m_buffer_size > 0) {
         const ca::usize wanted = m_rate - m_buffer_size;
-        const ca::usize taken = num_bytes < wanted ? num_bytes : wanted;
+        const ca::usize taken  = num_bytes < wanted ? num_bytes : wanted;
         std::memcpy(m_buffer + m_buffer_size, cursor, taken);
         m_buffer_size += taken;
         cursor += taken;
@@ -187,7 +205,7 @@ void SHA3::squeeze_into(ca::u8* out) const {
     std::memcpy(block, m_buffer, m_buffer_size);
     std::memset(block + m_buffer_size, 0, m_rate - m_buffer_size);
     block[m_buffer_size] = 0x06;
-    block[m_rate - 1] = static_cast<ca::u8>(block[m_rate - 1] | 0x80);
+    block[m_rate - 1]    = static_cast<ca::u8>(block[m_rate - 1] | 0x80);
 
     // 复制状态后在副本上做末次吸收与输出，保持本对象状态不变。
     SHA3 scratch(*this);
@@ -226,4 +244,4 @@ std::string SHA3::operator()(const std::string& text) {
     return get_hash();
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

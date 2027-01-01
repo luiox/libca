@@ -10,8 +10,8 @@ namespace ca::crypto {
 
 TEST(HexTest, EncodesRawBytesAsLowercase) {
     const std::array<ca::u8, 5> input{0x0f, 0x00, 0x10, 0x8a, 0xff};
-    const ca::core::ByteSlice bytes(input.data(), input.size());
-    const std::string text(reinterpret_cast<const char*>(input.data()), input.size());
+    const ca::core::ByteSlice   bytes(input.data(), input.size());
+    const std::string           text(reinterpret_cast<const char*>(input.data()), input.size());
 
     EXPECT_EQ(hex_encode(bytes), "0f00108aff");
     EXPECT_EQ(hex_encode(input.data(), input.size()), "0f00108aff");
@@ -20,7 +20,7 @@ TEST(HexTest, EncodesRawBytesAsLowercase) {
 
 TEST(HexTest, DecodesMixedCase) {
     const std::array<ca::u8, 5> expected{0x00, 0x0f, 0x10, 0x8a, 0xff};
-    auto decoded = hex_decode("000F108aFf");
+    auto                        decoded = hex_decode("000F108aFf");
 
     ASSERT_TRUE(decoded.is_ok());
     const auto output = decoded.unwrap();
@@ -37,7 +37,13 @@ TEST(HexTest, EmptyInputProducesEmptyOutput) {
 
 TEST(HexTest, RejectsMalformedInputs) {
     const std::array<std::string, 7> malformed{
-        "abc", "g0", "0g", "0x00", "ff ff ", "-f", std::string("a\0", 2),
+        "abc",
+        "g0",
+        "0g",
+        "0x00",
+        "ff ff ",
+        "-f",
+        std::string("a\0", 2),
     };
     for (const auto& input : malformed) {
         SCOPED_TRACE(input);
@@ -47,4 +53,4 @@ TEST(HexTest, RejectsMalformedInputs) {
     }
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

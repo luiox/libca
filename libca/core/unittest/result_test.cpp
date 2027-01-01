@@ -7,7 +7,8 @@
 #include <string>
 #include <utility>
 
-namespace ca::core { namespace test {
+namespace ca::core {
+namespace test {
 
 using namespace testing;
 using namespace std::literals;
@@ -58,7 +59,7 @@ TEST(ResultTest, CopyOk) {
 TEST(ResultTest, MoveAssignOkOverErr) {
     Result<std::string, int> dst = Err(7);
     Result<std::string, int> src = Ok(std::string("hello"));
-    dst = std::move(src);
+    dst                          = std::move(src);
     EXPECT_TRUE(dst.is_ok());
     EXPECT_EQ(dst.unwrap(), "hello");
 }
@@ -66,7 +67,7 @@ TEST(ResultTest, MoveAssignOkOverErr) {
 TEST(ResultTest, MoveAssignErrOverOk) {
     Result<std::string, int> dst = Ok(std::string("x"));
     Result<std::string, int> src = Err(99);
-    dst = std::move(src);
+    dst                          = std::move(src);
     ASSERT_TRUE(dst.is_err());
     EXPECT_EQ(dst.unwrap_err(), 99);
 }
@@ -74,15 +75,15 @@ TEST(ResultTest, MoveAssignErrOverOk) {
 TEST(ResultTest, CopyAssignPreservesSource) {
     Result<int, std::string> dst = Err(std::string("boom"));
     Result<int, std::string> src = Ok(42);
-    dst = src;
+    dst                          = src;
     EXPECT_EQ(dst.unwrap(), 42);
-    EXPECT_EQ(src.unwrap(), 42);  // 拷贝赋值不动源
+    EXPECT_EQ(src.unwrap(), 42);   // 拷贝赋值不动源
 }
 
 TEST(ResultTest, SelfAssignMoveIsSafe) {
-    Result<std::string, int> r = Ok(std::string("keep"));
+    Result<std::string, int>  r   = Ok(std::string("keep"));
     Result<std::string, int>& ref = r;
-    r = std::move(ref);  // 自赋值不应破坏内容
+    r                             = std::move(ref);   // 自赋值不应破坏内容
     ASSERT_TRUE(r.is_ok());
     EXPECT_EQ(r.unwrap(), "keep");
 }
@@ -90,13 +91,14 @@ TEST(ResultTest, SelfAssignMoveIsSafe) {
 TEST(ResultTest, VoidResultAssign) {
     Result<void, int> dst = Err(3);
     Result<void, int> src = Ok();
-    dst = std::move(src);
+    dst                   = std::move(src);
     EXPECT_TRUE(dst.is_ok());
 }
 
 TEST(ResultTest, ReassignInLoop) {
     Result<std::string, int> r = Err(0);
-    for (int i = 1; i <= 3; ++i) r = Ok(std::to_string(i));
+    for (int i = 1; i <= 3; ++i)
+        r = Ok(std::to_string(i));
     ASSERT_TRUE(r.is_ok());
     EXPECT_EQ(r.unwrap(), "3");
 }
@@ -133,30 +135,30 @@ TEST(ResultTest, ExpectOk) {
 // ==================== map ====================
 
 TEST(ResultTest, MapOk) {
-    Result<int, std::string> r = Ok(3);
-    auto mapped = r.map([](int x) { return x * 2; });
+    Result<int, std::string> r      = Ok(3);
+    auto                     mapped = r.map([](int x) { return x * 2; });
     EXPECT_TRUE(mapped.is_ok());
     EXPECT_EQ(mapped.unwrap(), 6);
 }
 
 TEST(ResultTest, MapErr) {
-    Result<int, std::string> r = Err("fail"s);
-    auto mapped = r.map([](int x) { return x * 2; });
+    Result<int, std::string> r      = Err("fail"s);
+    auto                     mapped = r.map([](int x) { return x * 2; });
     EXPECT_TRUE(mapped.is_err());
     EXPECT_EQ(mapped.unwrap_err(), "fail");
 }
 
 TEST(ResultTest, MapToDifferentType) {
-    Result<int, std::string> r = Ok(42);
-    auto mapped = r.map([](int x) { return std::to_string(x); });
+    Result<int, std::string> r      = Ok(42);
+    auto                     mapped = r.map([](int x) { return std::to_string(x); });
     EXPECT_TRUE(mapped.is_ok());
     EXPECT_EQ(mapped.unwrap(), "42");
 }
 
 TEST(ResultTest, MapVoidOk) {
-    Result<void, std::string> r = Ok();
-    int side = 0;
-    auto mapped = r.map([&]() { side = 1; });
+    Result<void, std::string> r      = Ok();
+    int                       side   = 0;
+    auto                      mapped = r.map([&]() { side = 1; });
     EXPECT_TRUE(mapped.is_ok());
     EXPECT_EQ(side, 1);
 }
@@ -164,15 +166,15 @@ TEST(ResultTest, MapVoidOk) {
 // ==================== map_error ====================
 
 TEST(ResultTest, MapErrorOnErr) {
-    Result<int, std::string> r = Err("fail"s);
-    auto mapped = r.map_error([](const std::string& e) { return e.size(); });
+    Result<int, std::string> r      = Err("fail"s);
+    auto                     mapped = r.map_error([](const std::string& e) { return e.size(); });
     EXPECT_TRUE(mapped.is_err());
     EXPECT_EQ(mapped.unwrap_err(), 4u);
 }
 
 TEST(ResultTest, MapErrorOnOk) {
-    Result<int, std::string> r = Ok(10);
-    auto mapped = r.map_error([](const std::string& e) { return e.size(); });
+    Result<int, std::string> r      = Ok(10);
+    auto                     mapped = r.map_error([](const std::string& e) { return e.size(); });
     EXPECT_TRUE(mapped.is_ok());
     EXPECT_EQ(mapped.unwrap(), 10);
 }
@@ -180,18 +182,18 @@ TEST(ResultTest, MapErrorOnOk) {
 // ==================== then (副作用 on Ok) ====================
 
 TEST(ResultTest, ThenOk) {
-    Result<int, std::string> r = Ok(5);
-    int side = 0;
-    auto result = r.then([&](int x) { side = x; });
+    Result<int, std::string> r      = Ok(5);
+    int                      side   = 0;
+    auto                     result = r.then([&](int x) { side = x; });
     EXPECT_TRUE(result.is_ok());
     EXPECT_EQ(side, 5);
     EXPECT_EQ(result.unwrap(), 5);
 }
 
 TEST(ResultTest, ThenErr) {
-    Result<int, std::string> r = Err("skip"s);
-    int side = -1;
-    auto result = r.then([&](int x) { side = x; });
+    Result<int, std::string> r      = Err("skip"s);
+    int                      side   = -1;
+    auto                     result = r.then([&](int x) { side = x; });
     EXPECT_TRUE(result.is_err());
     EXPECT_EQ(side, -1);
 }
@@ -200,16 +202,16 @@ TEST(ResultTest, ThenErr) {
 
 TEST(ResultTest, OtherwiseErr) {
     Result<int, std::string> r = Err("log me"s);
-    std::string logged;
-    auto result = r.otherwise([&](const std::string& e) { logged = e; });
+    std::string              logged;
+    auto                     result = r.otherwise([&](const std::string& e) { logged = e; });
     EXPECT_TRUE(result.is_err());
     EXPECT_EQ(logged, "log me");
 }
 
 TEST(ResultTest, OtherwiseOk) {
-    Result<int, std::string> r = Ok(99);
-    std::string logged = "none";
-    auto result = r.otherwise([&](const std::string& e) { logged = e; });
+    Result<int, std::string> r      = Ok(99);
+    std::string              logged = "none";
+    auto                     result = r.otherwise([&](const std::string& e) { logged = e; });
     EXPECT_TRUE(result.is_ok());
     EXPECT_EQ(logged, "none");
 }
@@ -218,27 +220,21 @@ TEST(ResultTest, OtherwiseOk) {
 
 TEST(ResultTest, OrElseErr) {
     Result<int, std::string> r = Err("not found"s);
-    auto recovered = r.or_else([](const std::string&) -> Result<int, std::string> {
-        return Ok(42);
-    });
+    auto recovered             = r.or_else([](const std::string&) -> Result<int, std::string> { return Ok(42); });
     EXPECT_TRUE(recovered.is_ok());
     EXPECT_EQ(recovered.unwrap(), 42);
 }
 
 TEST(ResultTest, OrElseOk) {
     Result<int, std::string> r = Ok(10);
-    auto recovered = r.or_else([](const std::string&) -> Result<int, std::string> {
-        return Ok(99);
-    });
+    auto recovered             = r.or_else([](const std::string&) -> Result<int, std::string> { return Ok(99); });
     EXPECT_TRUE(recovered.is_ok());
     EXPECT_EQ(recovered.unwrap(), 10);
 }
 
 TEST(ResultTest, OrElseChangeErrorType) {
-    Result<int, std::string> r = Err("bad"s);
-    auto recovered = r.or_else([](const std::string&) -> Result<int, bool> {
-        return Err(true);
-    });
+    Result<int, std::string> r         = Err("bad"s);
+    auto                     recovered = r.or_else([](const std::string&) -> Result<int, bool> { return Err(true); });
     EXPECT_TRUE(recovered.is_err());
     EXPECT_EQ(recovered.unwrap_err(), true);
 }
@@ -247,49 +243,45 @@ TEST(ResultTest, OrElseChangeErrorType) {
 
 TEST(ResultTest, AndThenOk) {
     Result<int, std::string> r = Ok(5);
-    auto next = r.and_then([](int x) -> Result<std::string, std::string> {
-        return Ok(std::to_string(x));
-    });
+    auto next = r.and_then([](int x) -> Result<std::string, std::string> { return Ok(std::to_string(x)); });
     EXPECT_TRUE(next.is_ok());
     EXPECT_EQ(next.unwrap(), "5");
 }
 
 TEST(ResultTest, AndThenErr) {
     Result<int, std::string> r = Err("fail"s);
-    auto next = r.and_then([](int x) -> Result<std::string, std::string> {
-        return Ok(std::to_string(x));
-    });
+    auto next = r.and_then([](int x) -> Result<std::string, std::string> { return Ok(std::to_string(x)); });
     EXPECT_TRUE(next.is_err());
     EXPECT_EQ(next.unwrap_err(), "fail");
 }
 
 TEST(ResultTest, AndThenChained) {
-    Result<int, std::string> r = Ok(3);
-    auto r2 = r
-        .and_then([](int x) -> Result<int, std::string> { return Ok(x * 2); })
-        .and_then([](int x) -> Result<int, std::string> { return Ok(x + 1); });
+    Result<int, std::string> r  = Ok(3);
+    auto                     r2 = r.and_then([](int x) -> Result<int, std::string> {
+                   return Ok(x * 2);
+               }).and_then([](int x) -> Result<int, std::string> { return Ok(x + 1); });
     EXPECT_EQ(r2.unwrap(), 7);
 }
 
 TEST(ResultTest, AndThenShortCircuit) {
-    Result<int, std::string> r = Ok(3);
-    auto r2 = r
-        .and_then([](int) -> Result<int, std::string> { return Err("stop"s); })
-        .and_then([](int) -> Result<int, std::string> { return Ok(999); });
+    Result<int, std::string> r  = Ok(3);
+    auto                     r2 = r.and_then([](int) -> Result<int, std::string> {
+                   return Err("stop"s);
+               }).and_then([](int) -> Result<int, std::string> { return Ok(999); });
     EXPECT_TRUE(r2.is_err());
     EXPECT_EQ(r2.unwrap_err(), "stop");
 }
 
 TEST(ResultTest, AndThenVoidToNonVoid) {
-    Result<void, std::string> r = Ok();
-    auto next = r.and_then([]() -> Result<int, std::string> { return Ok(42); });
+    Result<void, std::string> r    = Ok();
+    auto                      next = r.and_then([]() -> Result<int, std::string> { return Ok(42); });
     EXPECT_TRUE(next.is_ok());
     EXPECT_EQ(next.unwrap(), 42);
 }
 
 TEST(ResultTest, AndThenVoidErr) {
-    Result<void, std::string> r = Err("bad"s);
-    auto next = r.and_then([]() -> Result<int, std::string> { return Ok(42); });
+    Result<void, std::string> r    = Err("bad"s);
+    auto                      next = r.and_then([]() -> Result<int, std::string> { return Ok(42); });
     EXPECT_TRUE(next.is_err());
     EXPECT_EQ(next.unwrap_err(), "bad");
 }
@@ -322,9 +314,7 @@ TEST(ResultTest, EqualOkVoid) {
 
 TEST(ResultTest, MapThenAndThen) {
     Result<int, std::string> r = Ok(10);
-    auto r2 = r
-        .map([](int x) { return x * 2; })
-        .and_then([](int x) -> Result<int, std::string> { return Ok(x + 3); });
+    auto r2 = r.map([](int x) { return x * 2; }).and_then([](int x) -> Result<int, std::string> { return Ok(x + 3); });
     EXPECT_EQ(r2.unwrap(), 23);
 }
 
@@ -420,7 +410,7 @@ TEST(ResultTest, TryMacroMoveOnlyErr) {
 // 对象对齐不足（严格 UB，MSVC debug/ARM 上可能崩溃）。
 TEST(ResultTest, StorageAlignmentCoversBothTypes) {
     using MisalignedByErr = details::Storage<std::array<char, 40>, std::string>;
-    using MisalignedByOk = details::Storage<double, std::array<char, 8>>;
+    using MisalignedByOk  = details::Storage<double, std::array<char, 8>>;
     static_assert(MisalignedByErr::Align >= alignof(std::string), "err under-aligned");
     static_assert(MisalignedByOk::Align >= alignof(double), "ok under-aligned");
 
@@ -428,10 +418,11 @@ TEST(ResultTest, StorageAlignmentCoversBothTypes) {
     ASSERT_TRUE(ok.is_ok());
     EXPECT_EQ(ok.unwrap()[0], 'a');
 
-    std::array<char, 8> payload{'b'};
+    std::array<char, 8>                 payload{'b'};
     Result<double, std::array<char, 8>> err = Err(payload);
     ASSERT_TRUE(err.is_err());
     EXPECT_EQ(err.unwrap_err()[0], 'b');
 }
 
-}} // namespace ca::core::test
+}   // namespace test
+}   // namespace ca::core

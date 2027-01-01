@@ -15,8 +15,7 @@ struct HttpTlsClientOptions;
 
 namespace detail {
 
-class ClientTransport : public io::Reader, public io::Writer
-{
+class ClientTransport : public io::Reader, public io::Writer {
 public:
     ~ClientTransport() override = default;
 
@@ -25,9 +24,9 @@ public:
 
 bool tls_client_available() noexcept;
 
-HttpResult<std::unique_ptr<ClientTransport>> make_tls_client_transport(
-    net::TcpStream stream, const std::string& host, const HttpTlsClientOptions& options,
-    std::chrono::milliseconds handshake_timeout);
+HttpResult<std::unique_ptr<ClientTransport>> make_tls_client_transport(net::TcpStream stream, const std::string& host,
+                                                                       const HttpTlsClientOptions& options,
+                                                                       std::chrono::milliseconds   handshake_timeout);
 
 }   // namespace detail
 }   // namespace ca::http

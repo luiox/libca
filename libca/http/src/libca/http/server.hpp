@@ -15,8 +15,7 @@ namespace ca::http {
 class HttpServerImpl;
 
 /// @brief 单次 route handler 调用期间有效的 server request 上下文。
-class HttpServerRequestContext
-{
+class HttpServerRequestContext {
 public:
     /// @brief 返回完整缓冲的 request。
     const HttpRequest& request() const noexcept;
@@ -41,12 +40,10 @@ private:
 /// @brief 生成未知长度 chunked response body 的同步回调。
 /// @note 返回 Ok 后 server 显式写入 final chunk；返回错误时连接直接关闭，不伪装成完整响应。
 /// @note 回调占用当前 connection worker；长连接应等待业务事件并协作检查 StopToken。
-using HttpChunkedBodyProducer =
-    std::function<HttpResult<void>(Http1ChunkedBodyWriter&, const ca::thread::StopToken&)>;
+using HttpChunkedBodyProducer = std::function<HttpResult<void>(Http1ChunkedBodyWriter&, const ca::thread::StopToken&)>;
 
 /// @brief route handler 返回的完整缓冲或 chunked streaming response。
-class HttpServerResponse
-{
+class HttpServerResponse {
 public:
     /// @brief 创建完整缓冲 response。
     static HttpServerResponse buffered(HttpResponse response);
@@ -60,8 +57,7 @@ public:
 
 private:
     explicit HttpServerResponse(HttpResponse response);
-    HttpServerResponse(HttpResponseHead head, HttpChunkedBodyProducer producer,
-                       HttpHeaders trailers);
+    HttpServerResponse(HttpResponseHead head, HttpChunkedBodyProducer producer, HttpHeaders trailers);
 
     bool                    chunked_{false};
     HttpResponse            response_;
@@ -74,8 +70,7 @@ private:
 
 /// @brief 处理一条完整 request 并返回 response 的 route 回调。
 /// @note 不同连接上的回调可并发执行；共享业务状态由调用方同步。
-using HttpRouteHandler =
-    std::function<HttpResult<HttpServerResponse>(const HttpServerRequestContext&)>;
+using HttpRouteHandler = std::function<HttpResult<HttpServerResponse>(const HttpServerRequestContext&)>;
 
 /// @brief 在 route 解析前检查一条完整 request 的 middleware。
 /// @details 返回空 optional 时继续执行后续 middleware 与 route；返回 response 时立即短路。
@@ -84,8 +79,7 @@ using HttpRequestMiddleware =
     std::function<HttpResult<std::optional<HttpServerResponse>>(const HttpServerRequestContext&)>;
 
 /// @brief 可选 OpenSSL HTTPS server 的证书与客户端校验配置。
-struct HttpTlsServerOptions
-{
+struct HttpTlsServerOptions {
     /// @brief PEM 证书链文件路径(leaf 证书在前,后跟 intermediate)。
     std::string certificate_chain_file;
 
@@ -108,28 +102,26 @@ struct HttpTlsServerOptions
 };
 
 /// @brief 同步 HTTP server 的 listener、期限和有界并发配置。
-struct HttpServerOptions
-{
-    net::TcpListenerOptions listener;         ///< bind/listen 选项。
-    usize worker_threads{0};                  ///< worker 数量；0 使用 hardware_concurrency。
-    usize pending_connections{64};            ///< 等待 worker 的连接队列容量。
-    usize max_requests_per_connection{100};   ///< 单连接最多处理的 request 数。
-    std::chrono::milliseconds idle_timeout{30000};   ///< 等待下一条 request 首字节的期限。
-    std::chrono::milliseconds request_header_timeout{10000};   ///< 首字节后的 head 总期限。
-    std::chrono::milliseconds request_body_timeout{30000};     ///< request body 总期限。
-    std::chrono::milliseconds response_write_timeout{30000};   ///< 每条 response 写入总期限。
-    std::chrono::milliseconds overload_response_timeout{1000};   ///< 过载响应与关闭的总期限。
-    std::chrono::milliseconds stop_poll_interval{10};   ///< accept 与阻塞 IO 的 stop 检查间隔。
-    HttpLimits request_limits;                          ///< request 解析限制。
-    bool       tcp_nodelay{true};   ///< 是否为 accepted stream 启用 TCP_NODELAY。
+struct HttpServerOptions {
+    net::TcpListenerOptions   listener;                           ///< bind/listen 选项。
+    usize                     worker_threads{0};                  ///< worker 数量；0 使用 hardware_concurrency。
+    usize                     pending_connections{64};            ///< 等待 worker 的连接队列容量。
+    usize                     max_requests_per_connection{100};   ///< 单连接最多处理的 request 数。
+    std::chrono::milliseconds idle_timeout{30000};                ///< 等待下一条 request 首字节的期限。
+    std::chrono::milliseconds request_header_timeout{10000};      ///< 首字节后的 head 总期限。
+    std::chrono::milliseconds request_body_timeout{30000};        ///< request body 总期限。
+    std::chrono::milliseconds response_write_timeout{30000};      ///< 每条 response 写入总期限。
+    std::chrono::milliseconds overload_response_timeout{1000};    ///< 过载响应与关闭的总期限。
+    std::chrono::milliseconds stop_poll_interval{10};             ///< accept 与阻塞 IO 的 stop 检查间隔。
+    HttpLimits                request_limits;                     ///< request 解析限制。
+    bool                      tcp_nodelay{true};                  ///< 是否为 accepted stream 启用 TCP_NODELAY。
     /// @brief 启用 HTTPS server 的配置;空 optional 时为纯 HTTP(默认)。
     /// @note 仅在构建启用 with_openssl 时实际生效;未启用时配置了也会握手失败。
     std::optional<HttpTlsServerOptions> tls;
 };
 
 /// @brief 精确路由、有界并发且可协作停止的同步 HTTP/1 server。
-class HttpServer
-{
+class HttpServer {
 public:
     /// @brief bind listener 并创建尚未进入 accept loop 的 server。
     static HttpResult<HttpServer> bind(const net::SocketAddress& address,

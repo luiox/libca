@@ -19,8 +19,7 @@ namespace ca::net::test {
 // ==================== from_native：静态映射用例（平台门控） ====================
 
 #if defined(_WIN32)
-TEST(SocketErrorTest, FromNativeWindowsMappings)
-{
+TEST(SocketErrorTest, FromNativeWindowsMappings) {
     EXPECT_EQ(from_native(static_cast<i64>(WSAEWOULDBLOCK)), SocketError::WouldBlock);
     EXPECT_EQ(from_native(static_cast<i64>(WSAEINPROGRESS)), SocketError::WouldBlock);
     EXPECT_EQ(from_native(static_cast<i64>(WSAEALREADY)), SocketError::WouldBlock);
@@ -35,14 +34,11 @@ TEST(SocketErrorTest, FromNativeWindowsMappings)
     EXPECT_EQ(from_native(static_cast<i64>(WSAENOTCONN)), SocketError::NotConnected);
     EXPECT_EQ(from_native(static_cast<i64>(WSAENETUNREACH)), SocketError::NetworkUnreachable);
     EXPECT_EQ(from_native(static_cast<i64>(WSAEHOSTUNREACH)), SocketError::NetworkUnreachable);
-    EXPECT_EQ(from_native(static_cast<i64>(ERROR_NETWORK_UNREACHABLE)),
-              SocketError::NetworkUnreachable);
-    EXPECT_EQ(from_native(static_cast<i64>(ERROR_HOST_UNREACHABLE)),
-              SocketError::NetworkUnreachable);
+    EXPECT_EQ(from_native(static_cast<i64>(ERROR_NETWORK_UNREACHABLE)), SocketError::NetworkUnreachable);
+    EXPECT_EQ(from_native(static_cast<i64>(ERROR_HOST_UNREACHABLE)), SocketError::NetworkUnreachable);
 }
 #else
-TEST(SocketErrorTest, FromNativePosixMappings)
-{
+TEST(SocketErrorTest, FromNativePosixMappings) {
     EXPECT_EQ(from_native(EWOULDBLOCK), SocketError::WouldBlock);
     EXPECT_EQ(from_native(EINPROGRESS), SocketError::WouldBlock);
     EXPECT_EQ(from_native(EALREADY), SocketError::WouldBlock);
@@ -60,16 +56,14 @@ TEST(SocketErrorTest, FromNativePosixMappings)
 }
 #endif
 
-TEST(SocketErrorTest, FromNativeUnknownCodeFallsBack)
-{
+TEST(SocketErrorTest, FromNativeUnknownCodeFallsBack) {
     // 不落入任何已知错误码空间的值归 Unknown
     EXPECT_EQ(from_native(0x7FFFFFFF), SocketError::Unknown);
 }
 
 // ==================== socket_error_name ====================
 
-TEST(SocketErrorTest, NameIsStable)
-{
+TEST(SocketErrorTest, NameIsStable) {
     EXPECT_STREQ(socket_error_name(SocketError::WouldBlock), "WouldBlock");
     EXPECT_STREQ(socket_error_name(SocketError::TimedOut), "TimedOut");
     EXPECT_STREQ(socket_error_name(SocketError::ConnectionRefused), "ConnectionRefused");
@@ -84,8 +78,7 @@ TEST(SocketErrorTest, NameIsStable)
 
 // ==================== to_io_error_kind 桥接 ====================
 
-TEST(SocketErrorTest, BridgeToIoErrorKind)
-{
+TEST(SocketErrorTest, BridgeToIoErrorKind) {
     EXPECT_EQ(to_io_error_kind(SocketError::WouldBlock), io::IoErrorKind::WouldBlock);
     EXPECT_EQ(to_io_error_kind(SocketError::TimedOut), io::IoErrorKind::TimedOut);
     EXPECT_EQ(to_io_error_kind(SocketError::ConnectionRefused), io::IoErrorKind::ConnectionRefused);
@@ -96,9 +89,8 @@ TEST(SocketErrorTest, BridgeToIoErrorKind)
     EXPECT_EQ(to_io_error_kind(SocketError::AccessDenied), io::IoErrorKind::PermissionDenied);
     EXPECT_EQ(to_io_error_kind(SocketError::NotConnected), io::IoErrorKind::NotConnected);
     // io 词表无 NetworkUnreachable，取语义最接近的 AddrNotAvailable
-    EXPECT_EQ(to_io_error_kind(SocketError::NetworkUnreachable),
-              io::IoErrorKind::AddrNotAvailable);
+    EXPECT_EQ(to_io_error_kind(SocketError::NetworkUnreachable), io::IoErrorKind::AddrNotAvailable);
     EXPECT_EQ(to_io_error_kind(SocketError::Unknown), io::IoErrorKind::Other);
 }
 
-}  // namespace ca::net::test
+}   // namespace ca::net::test

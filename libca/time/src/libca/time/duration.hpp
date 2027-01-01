@@ -16,13 +16,13 @@ namespace detail {
 struct TimeDivision {
     ca::u64 quotient;
     ca::u64 remainder;
-    bool overflow;
+    bool    overflow;
 };
 
 constexpr TimeDivision divide_time_product(ca::u64 left, ca::u64 right, ca::u64 divisor, ca::u64 limit) noexcept {
-    ca::u64 quotient = 0;
-    ca::u64 remainder = 0;
-    const ca::u64 left_quotient = left / divisor;
+    ca::u64       quotient       = 0;
+    ca::u64       remainder      = 0;
+    const ca::u64 left_quotient  = left / divisor;
     const ca::u64 left_remainder = left % divisor;
     for (ca::usize shift = 64; shift > 0; --shift) {
         if (quotient > limit / 2) {
@@ -55,7 +55,7 @@ constexpr TimeDivision divide_time_product(ca::u64 left, ca::u64 right, ca::u64 
     return {quotient, remainder, false};
 }
 
-}  // namespace detail
+}   // namespace detail
 
 /// @brief 纳秒精度时间间隔。
 /// @note Duration 是纯值类型，不读取系统时钟；所有算术和单位转换均可 constexpr 求值。
@@ -118,16 +118,15 @@ public:
         if constexpr (std::is_signed_v<Rep>) {
             negative = value.count() < 0;
         }
-        const ca::u64 count = negative ? magnitude(static_cast<ca::i64>(value.count()))
-                                       : static_cast<ca::u64>(value.count());
-        const ca::u64 limit = negative ? MIN_MAGNITUDE : MAX_MAGNITUDE;
-        const auto seconds = detail::divide_time_product(count, Period::num, Period::den, limit / 1000000000);
+        const ca::u64 count =
+            negative ? magnitude(static_cast<ca::i64>(value.count())) : static_cast<ca::u64>(value.count());
+        const ca::u64 limit   = negative ? MIN_MAGNITUDE : MAX_MAGNITUDE;
+        const auto    seconds = detail::divide_time_product(count, Period::num, Period::den, limit / 1000000000);
         if (seconds.overflow) {
             return std::nullopt;
         }
-        const auto fraction = detail::divide_time_product(
-            seconds.remainder, 1000000000, Period::den, 999999999);
-        const ca::u64 whole = seconds.quotient * 1000000000;
+        const auto    fraction = detail::divide_time_product(seconds.remainder, 1000000000, Period::den, 999999999);
+        const ca::u64 whole    = seconds.quotient * 1000000000;
         if (fraction.quotient > limit - whole) {
             return std::nullopt;
         }
@@ -148,9 +147,7 @@ public:
     constexpr bool is_zero() const noexcept { return nanoseconds_ == 0; }
     constexpr bool is_negative() const noexcept { return nanoseconds_ < 0; }
 
-    constexpr std::chrono::nanoseconds to_chrono() const noexcept {
-        return std::chrono::nanoseconds(nanoseconds_);
-    }
+    constexpr std::chrono::nanoseconds to_chrono() const noexcept { return std::chrono::nanoseconds(nanoseconds_); }
 
     /// @brief 加法，溢出返回 nullopt。
     constexpr std::optional<Duration> checked_add(Duration other) const noexcept {
@@ -172,10 +169,10 @@ public:
 
     /// @brief 乘整数倍，溢出返回 nullopt。
     constexpr std::optional<Duration> checked_mul(ca::i64 factor) const noexcept {
-        const bool negative = (nanoseconds_ < 0) != (factor < 0);
-        const ca::u64 count = magnitude(nanoseconds_);
+        const bool    negative   = (nanoseconds_ < 0) != (factor < 0);
+        const ca::u64 count      = magnitude(nanoseconds_);
         const ca::u64 multiplier = magnitude(factor);
-        const ca::u64 limit = negative ? MIN_MAGNITUDE : MAX_MAGNITUDE;
+        const ca::u64 limit      = negative ? MIN_MAGNITUDE : MAX_MAGNITUDE;
         if (multiplier != 0 && count > limit / multiplier) {
             return std::nullopt;
         }
@@ -183,14 +180,12 @@ public:
     }
 
     /// @brief 取相反数，INT64_MIN 返回 nullopt。
-    constexpr std::optional<Duration> checked_neg() const noexcept {
-        return checked_mul(-1);
-    }
+    constexpr std::optional<Duration> checked_neg() const noexcept { return checked_mul(-1); }
 
-    constexpr Duration operator+() const noexcept { return *this; }
-    constexpr Duration operator-() const noexcept { return Duration(-nanoseconds_); }
-    constexpr Duration operator+(Duration other) const noexcept { return Duration(nanoseconds_ + other.nanoseconds_); }
-    constexpr Duration operator-(Duration other) const noexcept { return Duration(nanoseconds_ - other.nanoseconds_); }
+    constexpr Duration  operator+() const noexcept { return *this; }
+    constexpr Duration  operator-() const noexcept { return Duration(-nanoseconds_); }
+    constexpr Duration  operator+(Duration other) const noexcept { return Duration(nanoseconds_ + other.nanoseconds_); }
+    constexpr Duration  operator-(Duration other) const noexcept { return Duration(nanoseconds_ - other.nanoseconds_); }
     constexpr Duration& operator+=(Duration other) noexcept {
         nanoseconds_ += other.nanoseconds_;
         return *this;
@@ -208,12 +203,13 @@ public:
     constexpr bool operator>=(Duration other) const noexcept { return nanoseconds_ >= other.nanoseconds_; }
 
 private:
-    static constexpr ca::i64 MIN_VALUE = std::numeric_limits<ca::i64>::min();
-    static constexpr ca::i64 MAX_VALUE = std::numeric_limits<ca::i64>::max();
+    static constexpr ca::i64 MIN_VALUE     = std::numeric_limits<ca::i64>::min();
+    static constexpr ca::i64 MAX_VALUE     = std::numeric_limits<ca::i64>::max();
     static constexpr ca::u64 MIN_MAGNITUDE = ca::u64{1} << 63;
     static constexpr ca::u64 MAX_MAGNITUDE = static_cast<ca::u64>(MAX_VALUE);
 
-    explicit constexpr Duration(ca::i64 nanoseconds) noexcept : nanoseconds_(nanoseconds) {}
+    explicit constexpr Duration(ca::i64 nanoseconds) noexcept
+        : nanoseconds_(nanoseconds) {}
 
     static constexpr ca::u64 magnitude(ca::i64 value) noexcept {
         return value < 0 ? static_cast<ca::u64>(-(value + 1)) + 1 : static_cast<ca::u64>(value);
@@ -236,4 +232,4 @@ private:
     ca::i64 nanoseconds_{0};
 };
 
-}  // namespace ca::time
+}   // namespace ca::time

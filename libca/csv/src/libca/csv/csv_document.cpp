@@ -40,27 +40,33 @@ void CsvRow::push_back(ca::str::Utf8StringRef value) {
 // CsvDocument 构造 / 析构 / 移动（arena_ 声明先于 header_/rows_，保证析构逆序：先树后池）
 // ============================================================================
 
-CsvDocument::CsvDocument() : arena_(), header_enabled_(false), header_(), rows_() {}
+CsvDocument::CsvDocument()
+    : arena_()
+    , header_enabled_(false)
+    , header_()
+    , rows_() {}
 
 CsvDocument::~CsvDocument() = default;
 
 CsvDocument::CsvDocument(CsvDocument&& other) noexcept
-    : arena_(std::move(other.arena_)),
-      header_enabled_(other.header_enabled_),
-      header_(std::move(other.header_)),
-      rows_(std::move(other.rows_)) {}
+    : arena_(std::move(other.arena_))
+    , header_enabled_(other.header_enabled_)
+    , header_(std::move(other.header_))
+    , rows_(std::move(other.rows_)) {}
 
 CsvDocument& CsvDocument::operator=(CsvDocument&& other) noexcept {
     if (this != &other) {
-        arena_ = std::move(other.arena_);
+        arena_          = std::move(other.arena_);
         header_enabled_ = other.header_enabled_;
-        header_ = std::move(other.header_);
-        rows_ = std::move(other.rows_);
+        header_         = std::move(other.header_);
+        rows_           = std::move(other.rows_);
     }
     return *this;
 }
 
-ca::str::Utf8StringArena& CsvDocument::arena() noexcept { return arena_; }
+ca::str::Utf8StringArena& CsvDocument::arena() noexcept {
+    return arena_;
+}
 
 ca::str::Utf8StringRef CsvDocument::intern_field(const ca::u8* data, ca::usize byte_length) {
     return arena_.intern_raw(data, byte_length);
@@ -74,8 +80,7 @@ void CsvDocument::set_header(const std::vector<std::string>& header) {
     header_.clear();
     header_.reserve(header.size());
     for (const auto& h : header) {
-        header_.push_back(arena_.intern_raw(
-            reinterpret_cast<const ca::u8*>(h.data()), h.size()));
+        header_.push_back(arena_.intern_raw(reinterpret_cast<const ca::u8*>(h.data()), h.size()));
     }
     header_enabled_ = true;
 }
@@ -113,4 +118,4 @@ void CsvDocument::clear() noexcept {
     arena_.clear();
 }
 
-}  // namespace ca::csv
+}   // namespace ca::csv

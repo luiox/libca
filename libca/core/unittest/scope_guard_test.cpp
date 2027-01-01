@@ -29,7 +29,7 @@ TEST(ScopeGuardTest, DismissSkipsCallback) {
 TEST(ScopeGuardTest, MoveTransfersCallback) {
     int calls = 0;
     {
-        auto first = make_scope_guard([&]() { ++calls; });
+        auto first  = make_scope_guard([&]() { ++calls; });
         auto second = std::move(first);
         EXPECT_FALSE(first.is_active());
         EXPECT_TRUE(second.is_active());
@@ -55,4 +55,4 @@ TEST(ScopeGuardTest, DeferRunsInReverseDeclarationOrder) {
     EXPECT_EQ(order, "ab");
 }
 
-} // namespace ca::core::test
+}   // namespace ca::core::test

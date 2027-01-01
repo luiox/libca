@@ -35,12 +35,12 @@ TEST(Gb18030BuiltinTest, DecodeKnownVectors) {
         usize          expect_len;
     };
     const Case cases[] = {
-        {"\x81\x40", 2, L"\x4E02", 1},              // 丂（双字节表首项）
-        {"\xA1\xA1", 2, L"\x3000", 1},              // 全角空格（GB2312 区）
-        {"\xD6\xD0\xCE\xC4", 4, L"\x4E2D\x6587", 2}, // 中文
-        {"\xAA\xA1", 2, L"\xE000", 1},              // PUA 区段起点
-        {"\xA7\xA0", 2, L"\xE765", 1},              // PUA 区段末段
-        {"\xA2\xE3", 2, L"\x20AC", 1},              // 欧元（GB18030 编码）
+        {"\x81\x40", 2, L"\x4E02", 1},                 // 丂（双字节表首项）
+        {"\xA1\xA1", 2, L"\x3000", 1},                 // 全角空格（GB2312 区）
+        {"\xD6\xD0\xCE\xC4", 4, L"\x4E2D\x6587", 2},   // 中文
+        {"\xAA\xA1", 2, L"\xE000", 1},                 // PUA 区段起点
+        {"\xA7\xA0", 2, L"\xE765", 1},                 // PUA 区段末段
+        {"\xA2\xE3", 2, L"\x20AC", 1},                 // 欧元（GB18030 编码）
     };
     for (const auto& c : cases) {
         auto utf8 = CharsetConverter::gbk_to_utf8(std::string_view(c.bytes, c.size));
@@ -58,11 +58,11 @@ TEST(Gb18030BuiltinTest, DecodeKnownVectors) {
 TEST(Gb18030BuiltinTest, FourByteSequences) {
     // {码点 UTF-8, 四字节编码}；U+0080 与 U+FFFF 也走四字节（不在双字节表）。
     const std::pair<const char*, const char*> cases[] = {
-        {"\xC2\x80", "\x81\x30\x81\x30"},         // U+0080
-        {"\xF0\xA0\x80\x80", "\x95\x32\x82\x36"}, // U+20000
-        {"\xF0\x9F\x98\x80", "\x94\x39\xFC\x36"}, // U+1F600
-        {"\xEF\xBF\xBF", "\x84\x31\xA4\x39"},     // U+FFFF
-        {"\xF4\x8F\xBF\xBF", "\xE3\x32\x9A\x35"}, // U+10FFFF
+        {"\xC2\x80", "\x81\x30\x81\x30"},           // U+0080
+        {"\xF0\xA0\x80\x80", "\x95\x32\x82\x36"},   // U+20000
+        {"\xF0\x9F\x98\x80", "\x94\x39\xFC\x36"},   // U+1F600
+        {"\xEF\xBF\xBF", "\x84\x31\xA4\x39"},       // U+FFFF
+        {"\xF4\x8F\xBF\xBF", "\xE3\x32\x9A\x35"},   // U+10FFFF
     };
     for (const auto& c : cases) {
         auto wide = CharsetConverter::utf8_to_wide(c.first);
@@ -81,13 +81,11 @@ TEST(Gb18030BuiltinTest, FourByteSequences) {
 
 // 混合样本往返：中文标点 + ASCII（python gb18030 codec 对拍）。
 TEST(Gb18030BuiltinTest, MixedSampleRoundtrip) {
-    const std::string utf8 =
-        "\xE4\xB8\xAD\xE5\x8D\x8E\xE4\xBA\xBA\xE6\xB0\x91\xE5\x85\xB1\xE5\x92\x8C"
-        "\xE5\x9B\xBD\xEF\xBC\x8C\xE4\xBD\xA0\xE5\xA5\xBD\xEF\xBC\x81\x48\x65\x6C"
-        "\x6C\x6F\x20\x31\x32\x33";  // 中华人民共和国，你好！Hello 123
-    const std::string gb =
-        "\xD6\xD0\xBB\xAA\xC8\xCB\xC3\xF1\xB9\xB2\xBA\xCD\xB9\xFA\xA3\xAC\xC4\xE3"
-        "\xBA\xC3\xA3\xA1\x48\x65\x6C\x6C\x6F\x20\x31\x32\x33";
+    const std::string utf8 = "\xE4\xB8\xAD\xE5\x8D\x8E\xE4\xBA\xBA\xE6\xB0\x91\xE5\x85\xB1\xE5\x92\x8C"
+                             "\xE5\x9B\xBD\xEF\xBC\x8C\xE4\xBD\xA0\xE5\xA5\xBD\xEF\xBC\x81\x48\x65\x6C"
+                             "\x6C\x6F\x20\x31\x32\x33";   // 中华人民共和国，你好！Hello 123
+    const std::string gb   = "\xD6\xD0\xBB\xAA\xC8\xCB\xC3\xF1\xB9\xB2\xBA\xCD\xB9\xFA\xA3\xAC\xC4\xE3"
+                             "\xBA\xC3\xA3\xA1\x48\x65\x6C\x6C\x6F\x20\x31\x32\x33";
 
     auto gbk = CharsetConverter::utf8_to_gbk(utf8);
     ASSERT_TRUE(gbk.is_ok()) << gbk.unwrap_err().to_string();
@@ -115,7 +113,7 @@ TEST(Gb18030BuiltinTest, Cp936EuroDifferencePinned) {
     ASSERT_TRUE(bad.is_err());
     EXPECT_EQ(bad.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT);
 
-    auto euro = CharsetConverter::utf8_to_gbk("\xE2\x82\xAC");  // €
+    auto euro = CharsetConverter::utf8_to_gbk("\xE2\x82\xAC");   // €
     ASSERT_TRUE(euro.is_ok()) << euro.unwrap_err().to_string();
     EXPECT_EQ(euro.unwrap(), std::string("\xA2\xE3"));
 }
@@ -123,22 +121,21 @@ TEST(Gb18030BuiltinTest, Cp936EuroDifferencePinned) {
 // 非法 / 残缺序列一律 Err（INVALID_ARGUMENT），不做静默字节替换。
 TEST(Gb18030BuiltinTest, InvalidSequencesRejected) {
     const std::string invalid_inputs[] = {
-        "\x80",                   // 非法单字节（CP_936 欧元位，GB18030 拒绝）
-        "\xFF",                   // 非法单字节
-        "\xD6",                   // 双字节残缺
-        "\xD6\x7F",               // 非法 trail（0x7F 不在 0x40-0x7E）
-        "\xD6\x00",               // 非法 trail（0x00）
-        "\xD6\x39",               // 0x39 进入四字节路径但长度不足
-        "\x81\x30\x41\x30",       // 四字节第 3 字节非 0x81-0xFE
-        "\x81\x30\x81\x40",       // 四字节第 4 字节非 0x30-0x39
-        "\xFE\x39\xFE\x39",       // 指针 1587599 超出映射上限（GB18030 保留）
-        "\x84\x31\xA5\x30",       // 指针 39420 落在保留指针洞 [39420, 188999]
+        "\x80",               // 非法单字节（CP_936 欧元位，GB18030 拒绝）
+        "\xFF",               // 非法单字节
+        "\xD6",               // 双字节残缺
+        "\xD6\x7F",           // 非法 trail（0x7F 不在 0x40-0x7E）
+        "\xD6\x00",           // 非法 trail（0x00）
+        "\xD6\x39",           // 0x39 进入四字节路径但长度不足
+        "\x81\x30\x41\x30",   // 四字节第 3 字节非 0x81-0xFE
+        "\x81\x30\x81\x40",   // 四字节第 4 字节非 0x30-0x39
+        "\xFE\x39\xFE\x39",   // 指针 1587599 超出映射上限（GB18030 保留）
+        "\x84\x31\xA5\x30",   // 指针 39420 落在保留指针洞 [39420, 188999]
     };
     for (const auto& input : invalid_inputs) {
         auto utf8 = CharsetConverter::gb18030_to_utf8(input);
         ASSERT_TRUE(utf8.is_err()) << "input " << input;
-        EXPECT_EQ(utf8.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT)
-            << "input " << input;
+        EXPECT_EQ(utf8.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT) << "input " << input;
         EXPECT_FALSE(utf8.unwrap_err().message().empty()) << "input " << input;
 
         auto wide = CharsetConverter::gb18030_to_wide(input);
@@ -161,7 +158,7 @@ TEST(Gb18030BuiltinTest, SurrogateUtf8InputRejected) {
 // 数值等同代理码点，内置校验口径一致）。
 TEST(Gb18030BuiltinTest, LoneSurrogateWideRejected) {
     const std::wstring lone{static_cast<wchar_t>(0xD800)};
-    auto gb = CharsetConverter::wide_to_gbk(lone);
+    auto               gb = CharsetConverter::wide_to_gbk(lone);
     ASSERT_TRUE(gb.is_err());
     EXPECT_EQ(gb.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT);
 
@@ -177,7 +174,7 @@ TEST(Gb18030BuiltinTest, LoneSurrogateWideRejected) {
 #if !defined(_WIN32)
 TEST(Gb18030BuiltinTest, OverRangeWideCodePointRejected) {
     const std::wstring over{static_cast<wchar_t>(0x110000)};
-    auto utf8 = CharsetConverter::wide_to_utf8(over);
+    auto               utf8 = CharsetConverter::wide_to_utf8(over);
     ASSERT_TRUE(utf8.is_err());
     EXPECT_EQ(utf8.unwrap_err().code(), core::StatusCode::INVALID_ARGUMENT);
 }
@@ -185,9 +182,9 @@ TEST(Gb18030BuiltinTest, OverRangeWideCodePointRejected) {
 
 // gb18030_* 与 gbk_* 同路径（GBK 统一按 GB18030 处理）。
 TEST(Gb18030BuiltinTest, GbkAndGb18030SamePath) {
-    const std::string utf8 = "\xE4\xB8\xAD\xE6\x96\x87";  // 中文
-    auto via_gbk = CharsetConverter::utf8_to_gbk(utf8);
-    auto via_gb = CharsetConverter::utf8_to_gb18030(utf8);
+    const std::string utf8    = "\xE4\xB8\xAD\xE6\x96\x87";   // 中文
+    auto              via_gbk = CharsetConverter::utf8_to_gbk(utf8);
+    auto              via_gb  = CharsetConverter::utf8_to_gb18030(utf8);
     ASSERT_TRUE(via_gbk.is_ok()) << via_gbk.unwrap_err().to_string();
     ASSERT_TRUE(via_gb.is_ok()) << via_gb.unwrap_err().to_string();
     EXPECT_EQ(via_gbk.unwrap(), via_gb.unwrap());
@@ -203,15 +200,15 @@ TEST(Latin1BuiltinTest, AllBytesRoundtrip) {
         all.push_back(static_cast<char>(b));
     auto utf8 = CharsetConverter::latin1_to_utf8(all);
     ASSERT_TRUE(utf8.is_ok()) << utf8.unwrap_err().to_string();
-    EXPECT_EQ(utf8.unwrap().size(), all.size() + 128);  // 0x80-0xFF 各占 2 字节
+    EXPECT_EQ(utf8.unwrap().size(), all.size() + 128);   // 0x80-0xFF 各占 2 字节
     auto back = CharsetConverter::utf8_to_latin1(utf8.unwrap());
     ASSERT_TRUE(back.is_ok()) << back.unwrap_err().to_string();
     EXPECT_EQ(back.unwrap(), all);
 }
 
 TEST(Latin1BuiltinTest, WideRoundtripAndReject) {
-    const std::string latin1 = "caf\xE9";  // café
-    auto wide = CharsetConverter::latin1_to_wide(latin1);
+    const std::string latin1 = "caf\xE9";   // café
+    auto              wide   = CharsetConverter::latin1_to_wide(latin1);
     ASSERT_TRUE(wide.is_ok()) << wide.unwrap_err().to_string();
     const std::wstring expected{L'c', L'a', L'f', 0xE9};
     EXPECT_EQ(wide.unwrap(), expected);
@@ -232,23 +229,23 @@ TEST(Latin1BuiltinTest, WideRoundtripAndReject) {
 TEST(Cp1252BuiltinTest, DecodeWhatWGDiffTable) {
     // 27 项差异代表值（WHATWG index-windows-1252；python cp1252 对拍）。
     struct Case {
-        char         byte;
-        wchar_t      cp;
+        char    byte;
+        wchar_t cp;
     };
     const Case cases[] = {
-        {'\x80', 0x20AC},  // € EURO SIGN
-        {'\x82', 0x201A},  // ‚
-        {'\x84', 0x201E},  // „
-        {'\x85', 0x2026},  // …
-        {'\x91', 0x2018},  // '
-        {'\x92', 0x2019},  // '
-        {'\x93', 0x201C},  // "
-        {'\x94', 0x201D},  // "
-        {'\x96', 0x2013},  // –
-        {'\x97', 0x2014},  // ，
-        {'\x99', 0x2122},  // ™
-        {'\x9C', 0x0153},  // œ
-        {'\x9F', 0x0178},  // Ÿ
+        {'\x80', 0x20AC},   // € EURO SIGN
+        {'\x82', 0x201A},   // ‚
+        {'\x84', 0x201E},   // „
+        {'\x85', 0x2026},   // …
+        {'\x91', 0x2018},   // '
+        {'\x92', 0x2019},   // '
+        {'\x93', 0x201C},   // "
+        {'\x94', 0x201D},   // "
+        {'\x96', 0x2013},   // –
+        {'\x97', 0x2014},   // ，
+        {'\x99', 0x2122},   // ™
+        {'\x9C', 0x0153},   // œ
+        {'\x9F', 0x0178},   // Ÿ
     };
     for (const auto& c : cases) {
         auto wide = CharsetConverter::cp1252_to_wide(std::string(1, c.byte));
@@ -266,7 +263,7 @@ TEST(Cp1252BuiltinTest, UndefinedBytesC1Identity) {
     const char undefined[] = {'\x81', '\x8D', '\x8F', '\x90', '\x9D'};
     for (char b : undefined) {
         const auto expect_cp = static_cast<wchar_t>(static_cast<unsigned char>(b));
-        auto wide = CharsetConverter::cp1252_to_wide(std::string(1, b));
+        auto       wide      = CharsetConverter::cp1252_to_wide(std::string(1, b));
         ASSERT_TRUE(wide.is_ok()) << wide.unwrap_err().to_string();
         EXPECT_EQ(wide.unwrap(), std::wstring(1, expect_cp));
         auto back = CharsetConverter::wide_to_cp1252(std::wstring(1, expect_cp));
@@ -302,8 +299,20 @@ TEST(Cp1252BuiltinTest, UnrepresentableRejected) {
 
 TEST(CharsetQueryTest, BuiltinNamesSupportedCaseInsensitive) {
     const char* names[] = {
-        "utf-8", "UTF-8", "utf8", "gb18030", "GB18030", "gbk", "GBK", "gb2312",
-        "cp936", "iso-8859-1", "LATIN1", "latin-1", "windows-1252", "CP1252",
+        "utf-8",
+        "UTF-8",
+        "utf8",
+        "gb18030",
+        "GB18030",
+        "gbk",
+        "GBK",
+        "gb2312",
+        "cp936",
+        "iso-8859-1",
+        "LATIN1",
+        "latin-1",
+        "windows-1252",
+        "CP1252",
         "local",
     };
     for (const char* name : names)
@@ -325,8 +334,17 @@ TEST(CharsetQueryTest, ListSupportedSortedAndConsistent) {
 
     // 关键规范名与别名必须在列表中，且列表内所有名字都被 supported() 接受。
     const char* required[] = {
-        "utf-8", "utf8", "gb18030", "gbk", "cp936", "gb2312",
-        "iso-8859-1", "latin1", "windows-1252", "cp1252", "local",
+        "utf-8",
+        "utf8",
+        "gb18030",
+        "gbk",
+        "cp936",
+        "gb2312",
+        "iso-8859-1",
+        "latin1",
+        "windows-1252",
+        "cp1252",
+        "local",
     };
     for (const char* name : required) {
         EXPECT_NE(std::find(names.begin(), names.end(), name), names.end()) << name;
@@ -342,4 +360,4 @@ TEST(CharsetQueryTest, LongTailViaIconvProbe) {
 }
 #endif
 
-}  // namespace ca::str
+}   // namespace ca::str

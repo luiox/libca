@@ -12,21 +12,19 @@ using namespace ca::core;
 namespace {
 
 // 循环左移，shift 取 1..31
-inline u32 rotl32(u32 value, i32 shift)
-{
+inline u32 rotl32(u32 value, i32 shift) {
     return (value << shift) | (value >> (32 - shift));
 }
 
-}  // namespace
+}   // namespace
 
-u32 murmur3_32(ByteSlice data, u32 seed)
-{
+u32 murmur3_32(ByteSlice data, u32 seed) {
     // canonical 乘法常量
     constexpr u32 kC1 = 0xcc9e2d51u;
     constexpr u32 kC2 = 0x1b873593u;
 
-    const u8* bytes = data.data();
-    const usize len = data.size();
+    const u8*   bytes = data.data();
+    const usize len   = data.size();
 
     u32 h = seed;
 
@@ -34,10 +32,8 @@ u32 murmur3_32(ByteSlice data, u32 seed)
     const usize block_count = len / 4;
     for (usize i = 0; i < block_count; ++i) {
         const usize off = i * 4;
-        u32 k = static_cast<u32>(bytes[off]) |
-                (static_cast<u32>(bytes[off + 1]) << 8) |
-                (static_cast<u32>(bytes[off + 2]) << 16) |
-                (static_cast<u32>(bytes[off + 3]) << 24);
+        u32         k   = static_cast<u32>(bytes[off]) | (static_cast<u32>(bytes[off + 1]) << 8) |
+                (static_cast<u32>(bytes[off + 2]) << 16) | (static_cast<u32>(bytes[off + 3]) << 24);
 
         k *= kC1;
         k = rotl32(k, 15);
@@ -73,4 +69,4 @@ u32 murmur3_32(ByteSlice data, u32 seed)
     return h;
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

@@ -14,16 +14,14 @@ namespace {
 
 using namespace std::chrono_literals;
 
-TEST(BoundedQueueTest, RejectsZeroCapacity)
-{
+TEST(BoundedQueueTest, RejectsZeroCapacity) {
     auto queue = BoundedQueue<int>::create(0);
 
     ASSERT_TRUE(queue.is_err());
     EXPECT_EQ(queue.unwrap_err().code(), ca::core::StatusCode::INVALID_ARGUMENT);
 }
 
-TEST(BoundedQueueTest, PreservesFifoAndDrainsAfterClose)
-{
+TEST(BoundedQueueTest, PreservesFifoAndDrainsAfterClose) {
     auto created = BoundedQueue<int>::create(3);
     ASSERT_TRUE(created.is_ok()) << created.unwrap_err().to_string();
     auto queue = std::move(created).unwrap();
@@ -44,8 +42,7 @@ TEST(BoundedQueueTest, PreservesFifoAndDrainsAfterClose)
     EXPECT_EQ(finished.unwrap_err().code(), ca::core::StatusCode::CANCELLED);
 }
 
-TEST(BoundedQueueTest, TryAndTimedOperationsReportCapacityAndTimeout)
-{
+TEST(BoundedQueueTest, TryAndTimedOperationsReportCapacityAndTimeout) {
     auto created = BoundedQueue<int>::create(1);
     ASSERT_TRUE(created.is_ok()) << created.unwrap_err().to_string();
     auto queue = std::move(created).unwrap();
@@ -66,8 +63,7 @@ TEST(BoundedQueueTest, TryAndTimedOperationsReportCapacityAndTimeout)
     EXPECT_FALSE(timed_pop.unwrap().has_value());
 }
 
-TEST(BoundedQueueTest, BlockingPushResumesAfterConsumerMakesSpace)
-{
+TEST(BoundedQueueTest, BlockingPushResumesAfterConsumerMakesSpace) {
     auto created = BoundedQueue<int>::create(1);
     ASSERT_TRUE(created.is_ok()) << created.unwrap_err().to_string();
     auto queue = std::move(created).unwrap();
@@ -81,8 +77,7 @@ TEST(BoundedQueueTest, BlockingPushResumesAfterConsumerMakesSpace)
     EXPECT_EQ(queue.pop().unwrap(), 2);
 }
 
-TEST(BoundedQueueTest, CloseWakesBlockedProducerAndConsumer)
-{
+TEST(BoundedQueueTest, CloseWakesBlockedProducerAndConsumer) {
     auto producer_created = BoundedQueue<int>::create(1);
     ASSERT_TRUE(producer_created.is_ok());
     auto producer_queue = std::move(producer_created).unwrap();
@@ -92,7 +87,7 @@ TEST(BoundedQueueTest, CloseWakesBlockedProducerAndConsumer)
     auto consumer_created = BoundedQueue<int>::create(1);
     ASSERT_TRUE(consumer_created.is_ok());
     auto consumer_queue = std::move(consumer_created).unwrap();
-    auto consumer = std::async(std::launch::async, [&]() { return consumer_queue.pop(); });
+    auto consumer       = std::async(std::launch::async, [&]() { return consumer_queue.pop(); });
 
     EXPECT_EQ(producer.wait_for(10ms), std::future_status::timeout);
     EXPECT_EQ(consumer.wait_for(10ms), std::future_status::timeout);
@@ -106,8 +101,7 @@ TEST(BoundedQueueTest, CloseWakesBlockedProducerAndConsumer)
     EXPECT_EQ(consumer_status.unwrap_err().code(), ca::core::StatusCode::CANCELLED);
 }
 
-TEST(BoundedQueueTest, CloseAndTakeReturnsPendingMoveOnlyValues)
-{
+TEST(BoundedQueueTest, CloseAndTakeReturnsPendingMoveOnlyValues) {
     auto created = BoundedQueue<std::unique_ptr<int>>::create(2);
     ASSERT_TRUE(created.is_ok());
     auto queue = std::move(created).unwrap();
@@ -123,13 +117,12 @@ TEST(BoundedQueueTest, CloseAndTakeReturnsPendingMoveOnlyValues)
     EXPECT_EQ(queue.size(), 0U);
 }
 
-TEST(BoundedQueueTest, SupportsConcurrentProducersAndConsumers)
-{
+TEST(BoundedQueueTest, SupportsConcurrentProducersAndConsumers) {
     auto created = BoundedQueue<int>::create(8);
     ASSERT_TRUE(created.is_ok());
-    auto queue = std::move(created).unwrap();
-    std::atomic<int> count{0};
-    std::atomic<int> sum{0};
+    auto                     queue = std::move(created).unwrap();
+    std::atomic<int>         count{0};
+    std::atomic<int>         sum{0};
     std::vector<std::thread> consumers;
     for (int index = 0; index < 4; ++index) {
         consumers.emplace_back([&]() {

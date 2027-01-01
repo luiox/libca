@@ -13,11 +13,10 @@
 
 namespace ca::str {
 
-Utf8String format_runtime(fmt::string_view fmt_str, fmt::format_args args)
-{
+Utf8String format_runtime(fmt::string_view fmt_str, fmt::format_args args) {
     std::string tmp;
     fmt::vformat_to(std::back_inserter(tmp), fmt_str, args);
     return Utf8String(reinterpret_cast<const u8*>(tmp.data()), tmp.size());
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

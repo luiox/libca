@@ -1,16 +1,16 @@
 #include "libca/crypto/random.hpp"
 
 #if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#include <bcrypt.h>
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    include <windows.h>
+#    include <bcrypt.h>
 #elif defined(__linux__)
-#include <cerrno>
-#include <sys/random.h>
+#    include <cerrno>
+#    include <sys/random.h>
 #else
-#include <random>
+#    include <random>
 #endif
 
 namespace ca::crypto {
@@ -18,8 +18,7 @@ namespace ca::crypto {
 using namespace ca;
 using namespace ca::core;
 
-Result<Bytes, CryptoError> secure_random_bytes(usize len)
-{
+Result<Bytes, CryptoError> secure_random_bytes(usize len) {
     BytesMut output = BytesMut::with_capacity(len);
     for (usize i = 0; i < len; ++i)
         output.put_u8(0);
@@ -30,12 +29,9 @@ Result<Bytes, CryptoError> secure_random_bytes(usize len)
 #if defined(_WIN32)
     usize offset = 0;
     while (offset < len) {
-        const usize chunk = (len - offset) > 0xFFFFFFFFu ? 0xFFFFFFFFu : (len - offset);
-        const auto status = BCryptGenRandom(
-            nullptr,
-            output.as_mut_ptr() + offset,
-            static_cast<ULONG>(chunk),
-            BCRYPT_USE_SYSTEM_PREFERRED_RNG);
+        const usize chunk  = (len - offset) > 0xFFFFFFFFu ? 0xFFFFFFFFu : (len - offset);
+        const auto  status = BCryptGenRandom(
+            nullptr, output.as_mut_ptr() + offset, static_cast<ULONG>(chunk), BCRYPT_USE_SYSTEM_PREFERRED_RNG);
         if (status < 0)
             return Err(CryptoError::RANDOM_FAILED);
         offset += chunk;
@@ -53,7 +49,7 @@ Result<Bytes, CryptoError> secure_random_bytes(usize len)
     }
 #else
     std::random_device rd;
-    usize i = 0;
+    usize              i = 0;
     while (i < len) {
         auto value = rd();
         for (usize j = 0; j < sizeof(value) && i < len; ++j) {
@@ -66,4 +62,4 @@ Result<Bytes, CryptoError> secure_random_bytes(usize len)
     return Ok(output.freeze());
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

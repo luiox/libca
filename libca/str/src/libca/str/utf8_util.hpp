@@ -31,8 +31,7 @@ bool utf8_valid_continuation(const u8* bytes, usize clen) noexcept;
 usize utf8_encode_code_point(u32 cp, u8* out) noexcept;
 
 /// @brief 统计 UTF-8 序列码点数；遇非法返回 0 并通过 invalid_pos 输出非法位置。
-usize utf8_count_code_points(const u8* data, usize byte_length,
-                             usize* invalid_pos = nullptr) noexcept;
+usize utf8_count_code_points(const u8* data, usize byte_length, usize* invalid_pos = nullptr) noexcept;
 
 /// @brief 检查是否为合法 UTF-8。
 bool utf8_is_valid(const u8* data, usize byte_length) noexcept;
@@ -43,4 +42,4 @@ bool utf8_is_valid(const u8* data, usize byte_length) noexcept;
 ///       ASCII 合法性语义收敛在一处实现，避免两层各自维护。
 bool ascii_is_valid(const u8* data, usize byte_length) noexcept;
 
-}  // namespace ca::str
+}   // namespace ca::str

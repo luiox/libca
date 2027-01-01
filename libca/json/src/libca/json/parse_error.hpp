@@ -18,4 +18,4 @@ struct ParseError {
     ca::str::Utf8String message;
 };
 
-}  // namespace ca::json
+}   // namespace ca::json

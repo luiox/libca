@@ -21,8 +21,7 @@ namespace {
 // Windows 原生错误码 → IoErrorKind。同时匹配 ERROR_*（Win32，来自 GetLastError）
 // 与 WSA_*（Winsock，来自 WSAGetLastError）两套常量，因为二者共用错误码空间，
 // 调用方可能经任一接口拿到错误。
-IoErrorKind classify_native_error(i64 native_code) noexcept
-{
+IoErrorKind classify_native_error(i64 native_code) noexcept {
     switch (static_cast<DWORD>(native_code)) {
     case ERROR_FILE_NOT_FOUND:
     case ERROR_PATH_NOT_FOUND: return IoErrorKind::NotFound;
@@ -65,30 +64,27 @@ IoErrorKind classify_native_error(i64 native_code) noexcept
     }
 }
 
-std::string native_error_message(i64 native_code)
-{
+std::string native_error_message(i64 native_code) {
     char*       message = nullptr;
-    const DWORD length  = FormatMessageA(
-        FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-        nullptr,
-        static_cast<DWORD>(native_code),
-        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-        reinterpret_cast<char*>(&message),
-        0,
-        nullptr);
+    const DWORD length =
+        FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                       nullptr,
+                       static_cast<DWORD>(native_code),
+                       MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                       reinterpret_cast<char*>(&message),
+                       0,
+                       nullptr);
     if (length == 0 || message == nullptr)
         return ca::str::format_std("Windows error {}", native_code);
 
     std::string result(message, length);
     LocalFree(message);
-    while (!result.empty() &&
-           (result.back() == '\r' || result.back() == '\n' || result.back() == ' '))
+    while (!result.empty() && (result.back() == '\r' || result.back() == '\n' || result.back() == ' '))
         result.pop_back();
     return result;
 }
 #else
-IoErrorKind classify_native_error(i64 native_code) noexcept
-{
+IoErrorKind classify_native_error(i64 native_code) noexcept {
     switch (static_cast<int>(native_code)) {
     case ENOENT: return IoErrorKind::NotFound;
     case EACCES:
@@ -100,8 +96,9 @@ IoErrorKind classify_native_error(i64 native_code) noexcept
     case EADDRINUSE: return IoErrorKind::AddrInUse;
     case EADDRNOTAVAIL: return IoErrorKind::AddrNotAvailable;
     case EPIPE: return IoErrorKind::BrokenPipe;
-    case EEXIST: return IoErrorKind::AlreadyExists;
-    // Linux 上 EAGAIN 与 EWOULDBLOCK 同值，直接写两个 case 会重复标签编译失败，故用预处理守卫。
+    case EEXIST:
+        return IoErrorKind::AlreadyExists;
+        // Linux 上 EAGAIN 与 EWOULDBLOCK 同值，直接写两个 case 会重复标签编译失败，故用预处理守卫。
 #    if EAGAIN != EWOULDBLOCK
     case EAGAIN:
 #    endif
@@ -119,14 +116,12 @@ IoErrorKind classify_native_error(i64 native_code) noexcept
     }
 }
 
-std::string native_error_message(i64 native_code)
-{
+std::string native_error_message(i64 native_code) {
     return std::strerror(static_cast<int>(native_code));
 }
 #endif
 
-ca::core::StatusCode status_code_for(IoErrorKind kind) noexcept
-{
+ca::core::StatusCode status_code_for(IoErrorKind kind) noexcept {
     // 瞬时类 I/O 错误（WouldBlock、连接中断、管道断裂等）统一归到 UNAVAILABLE，
     // 对齐 gRPC 重试语义，与永久性的 InvalidInput/NotFound 区分，便于上层决定是否重试。
     using ca::core::StatusCode;
@@ -157,8 +152,7 @@ ca::core::StatusCode status_code_for(IoErrorKind kind) noexcept
 
 }   // namespace
 
-const char* io_error_kind_name(IoErrorKind kind) noexcept
-{
+const char* io_error_kind_name(IoErrorKind kind) noexcept {
     switch (kind) {
     case IoErrorKind::NotFound: return "NotFound";
     case IoErrorKind::PermissionDenied: return "PermissionDenied";
@@ -187,24 +181,20 @@ const char* io_error_kind_name(IoErrorKind kind) noexcept
 IoError::IoError(IoErrorKind kind, i64 native_code, std::string message) noexcept
     : kind_(kind)
     , native_code_(native_code)
-    , message_(std::move(message))
-{}
+    , message_(std::move(message)) {}
 
-IoError IoError::from_kind(IoErrorKind kind, std::string message)
-{
+IoError IoError::from_kind(IoErrorKind kind, std::string message) {
     return IoError(kind, 0, std::move(message));
 }
 
-IoError IoError::from_native_error(i64 native_code, std::string operation)
-{
+IoError IoError::from_native_error(i64 native_code, std::string operation) {
     std::string message = native_error_message(native_code);
     if (!operation.empty())
         message = ca::str::format_std("{} failed: {}", operation, message);
     return IoError(classify_native_error(native_code), native_code, std::move(message));
 }
 
-IoError IoError::last_os_error(std::string operation)
-{
+IoError IoError::last_os_error(std::string operation) {
 #if defined(_WIN32)
     return from_native_error(static_cast<i64>(GetLastError()), std::move(operation));
 #else
@@ -212,23 +202,19 @@ IoError IoError::last_os_error(std::string operation)
 #endif
 }
 
-IoErrorKind IoError::kind() const noexcept
-{
+IoErrorKind IoError::kind() const noexcept {
     return kind_;
 }
 
-i64 IoError::native_code() const noexcept
-{
+i64 IoError::native_code() const noexcept {
     return native_code_;
 }
 
-const std::string& IoError::message() const noexcept
-{
+const std::string& IoError::message() const noexcept {
     return message_;
 }
 
-std::string IoError::to_string() const
-{
+std::string IoError::to_string() const {
     std::string output = io_error_kind_name(kind_);
     if (native_code_ != 0)
         ca::str::format_to(output, " (native {})", native_code_);
@@ -237,8 +223,7 @@ std::string IoError::to_string() const
     return output;
 }
 
-ca::core::Status IoError::to_status() const
-{
+ca::core::Status IoError::to_status() const {
     return ca::core::ErrStatus(status_code_for(kind_), to_string());
 }
 

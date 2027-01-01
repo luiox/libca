@@ -8,8 +8,7 @@
 namespace ca::io {
 
 /// @brief 跨平台 IO 错误类别，语义参考 Rust std::io::ErrorKind。
-enum class IoErrorKind
-{
+enum class IoErrorKind {
     NotFound,
     PermissionDenied,
     ConnectionRefused,
@@ -39,8 +38,7 @@ const char* io_error_kind_name(IoErrorKind kind) noexcept;
 ///
 /// 原生系统错误通过 from_native_error() / last_os_error() 创建。库内部产生的 EOF、
 /// WriteZero 等错误通过 from_kind() 创建，其 native_code() 为 0。
-class IoError
-{
+class IoError {
 public:
     /// @brief 创建不带原生错误码的合成错误。
     static IoError from_kind(IoErrorKind kind, std::string message = {});

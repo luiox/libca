@@ -29,12 +29,12 @@ private:
     void process_block(const void* data);
     void process_buffer();
 
-    uint64_t num_bytes_ = 0;
-    size_t buffer_size_ = 0;
-    uint8_t buffer_[BlockSize]{};
+    uint64_t num_bytes_   = 0;
+    size_t   buffer_size_ = 0;
+    uint8_t  buffer_[BlockSize]{};
 
     enum { HashValues = HashBytes / 4 };
     uint32_t hash_[HashValues]{};
 };
 
-}
+}   // namespace ca::crypto

@@ -29,9 +29,9 @@ public:
 private:
     void process_buffer();
 
-    uint64_t num_bytes_ = 0;
-    size_t buffer_size_ = 0;
-    uint8_t buffer_[BlockSize]{};
+    uint64_t num_bytes_   = 0;
+    size_t   buffer_size_ = 0;
+    uint8_t  buffer_[BlockSize]{};
 
     enum { HashValues = HashBytes / 8 };
     uint64_t hash_[HashValues]{};
@@ -60,9 +60,9 @@ public:
 private:
     void process_buffer();
 
-    uint64_t num_bytes_ = 0;
-    size_t buffer_size_ = 0;
-    uint8_t buffer_[BlockSize]{};
+    uint64_t num_bytes_   = 0;
+    size_t   buffer_size_ = 0;
+    uint8_t  buffer_[BlockSize]{};
 
     // SHA-384 内部状态与 SHA-512 相同（8 个 64 位字），仅输出截断为 48 字节。
     enum { StateValues = 8 };
@@ -89,4 +89,4 @@ ca::core::Bytes sha384(ca::core::ByteSlice data);
 /// @return 96 字符小写十六进制 digest。
 std::string sha384_hex(ca::core::ByteSlice data);
 
-}
+}   // namespace ca::crypto

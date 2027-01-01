@@ -4,11 +4,10 @@
 
 namespace ca::io {
 
-IoResult<void> Writer::write_all(const u8* data, usize length)
-{
+IoResult<void> Writer::write_all(const u8* data, usize length) {
     if (length != 0 && data == nullptr)
-        return ca::core::Err(IoError::from_kind(
-            IoErrorKind::InvalidInput, "write data must not be null when length is nonzero"));
+        return ca::core::Err(
+            IoError::from_kind(IoErrorKind::InvalidInput, "write data must not be null when length is nonzero"));
 
     usize offset = 0;
     while (offset < length) {
@@ -21,18 +20,17 @@ IoResult<void> Writer::write_all(const u8* data, usize length)
         }
         const usize count = result.unwrap();
         if (count > length - offset)
-            return ca::core::Err(IoError::from_kind(
-                IoErrorKind::InvalidData, "Writer returned more bytes than the requested length"));
+            return ca::core::Err(
+                IoError::from_kind(IoErrorKind::InvalidData, "Writer returned more bytes than the requested length"));
         if (count == 0)
-            return ca::core::Err(IoError::from_kind(
-                IoErrorKind::WriteZero, "Writer returned zero before all bytes were written"));
+            return ca::core::Err(
+                IoError::from_kind(IoErrorKind::WriteZero, "Writer returned zero before all bytes were written"));
         offset += count;
     }
     return ca::core::Ok();
 }
 
-IoResult<void> Writer::write_all(ca::core::ByteSlice data)
-{
+IoResult<void> Writer::write_all(ca::core::ByteSlice data) {
     return write_all(data.data(), data.size());
 }
 

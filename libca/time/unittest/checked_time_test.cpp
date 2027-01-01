@@ -13,19 +13,18 @@ using namespace ca::time;
 
 namespace {
 
-constexpr ca::i64 MIN_VALUE = std::numeric_limits<ca::i64>::min();
-constexpr ca::i64 MAX_VALUE = std::numeric_limits<ca::i64>::max();
-constexpr auto MIN_DURATION = Duration::from_nanoseconds(MIN_VALUE);
-constexpr auto MAX_DURATION = Duration::from_nanoseconds(MAX_VALUE);
-constexpr auto MIN_TIMESTAMP = Timestamp::from_unix_nanoseconds(MIN_VALUE);
-constexpr auto MAX_TIMESTAMP = Timestamp::from_unix_nanoseconds(MAX_VALUE);
+constexpr ca::i64 MIN_VALUE     = std::numeric_limits<ca::i64>::min();
+constexpr ca::i64 MAX_VALUE     = std::numeric_limits<ca::i64>::max();
+constexpr auto    MIN_DURATION  = Duration::from_nanoseconds(MIN_VALUE);
+constexpr auto    MAX_DURATION  = Duration::from_nanoseconds(MAX_VALUE);
+constexpr auto    MIN_TIMESTAMP = Timestamp::from_unix_nanoseconds(MIN_VALUE);
+constexpr auto    MAX_TIMESTAMP = Timestamp::from_unix_nanoseconds(MAX_VALUE);
 
 template<typename T, typename = void>
 struct HasCheckedChrono : std::false_type {};
 
 template<typename T>
-struct HasCheckedChrono<T, std::void_t<decltype(Duration::checked_from_chrono(std::declval<T>()))>>
-    : std::true_type {};
+struct HasCheckedChrono<T, std::void_t<decltype(Duration::checked_from_chrono(std::declval<T>()))>> : std::true_type {};
 
 constexpr auto SECOND = Duration::checked_from_seconds(1);
 static_assert(SECOND && SECOND->nanoseconds() == 1000000000, "checked factories must be constexpr");
@@ -55,12 +54,12 @@ static_assert(!MAX_TIMESTAMP.checked_add(Duration::from_nanoseconds(1)), "timest
 static_assert(!MAX_TIMESTAMP.checked_duration_since(MIN_TIMESTAMP), "timestamp differences may overflow");
 static_assert(MIN_TIMESTAMP.checked_duration_since(MIN_TIMESTAMP)->is_zero(), "identical endpoints subtract safely");
 
-using MillisecondPoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>;
+using MillisecondPoint            = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>;
 constexpr auto CHECKED_TIME_POINT = Timestamp::checked_from_time_point(MillisecondPoint(std::chrono::milliseconds(-1)));
 static_assert(CHECKED_TIME_POINT && CHECKED_TIME_POINT->unix_nanoseconds() == -1000000,
               "checked chrono time-point conversion is constexpr");
 
-}  // namespace
+}   // namespace
 
 TEST(DurationCheckedTest, FactoriesAcceptLastRepresentableUnitsAndRejectNeighbors) {
     using Factory = std::optional<Duration> (*)(ca::i64);
@@ -90,7 +89,7 @@ TEST(DurationCheckedTest, FactoriesAcceptLastRepresentableUnitsAndRejectNeighbor
 }
 
 TEST(DurationCheckedTest, AdditionAndSubtractionCoverBothLimits) {
-    const auto one = Duration::from_nanoseconds(1);
+    const auto one       = Duration::from_nanoseconds(1);
     const auto minus_one = Duration::from_nanoseconds(-1);
 
     EXPECT_FALSE(MAX_DURATION.checked_add(one));
@@ -106,7 +105,7 @@ TEST(DurationCheckedTest, AdditionAndSubtractionCoverBothLimits) {
 }
 
 TEST(DurationCheckedTest, MultiplicationAndNegationCoverAllSignQuadrants) {
-    const auto two = Duration::from_nanoseconds(2);
+    const auto two       = Duration::from_nanoseconds(2);
     const auto minus_two = Duration::from_nanoseconds(-2);
 
     EXPECT_EQ(two.checked_mul(3)->nanoseconds(), 6);
@@ -127,7 +126,7 @@ TEST(DurationCheckedTest, MultiplicationAndNegationCoverAllSignQuadrants) {
 
 TEST(DurationCheckedTest, ChronoSignedAndUnsignedCountsRetainExactNanosecondLimits) {
     using UnsignedNanos = std::chrono::duration<ca::u64, std::nano>;
-    using SignedNanos = std::chrono::duration<ca::i64, std::nano>;
+    using SignedNanos   = std::chrono::duration<ca::i64, std::nano>;
 
     EXPECT_EQ(Duration::checked_from_chrono(SignedNanos(MIN_VALUE))->nanoseconds(), MIN_VALUE);
     EXPECT_EQ(Duration::checked_from_chrono(UnsignedNanos(MAX_VALUE))->nanoseconds(), MAX_VALUE);
@@ -138,12 +137,12 @@ TEST(DurationCheckedTest, ChronoSignedAndUnsignedCountsRetainExactNanosecondLimi
 }
 
 TEST(DurationCheckedTest, ChronoRationalPeriodsUseTruncationWithoutIntermediateOverflow) {
-    using Thirds = std::chrono::duration<ca::i64, std::ratio<1, 3>>;
-    using HalfNanos = std::chrono::duration<ca::i64, std::ratio<1, 2000000000>>;
-    using Picos = std::chrono::duration<ca::i64, std::pico>;
-    using HugePeriod = std::chrono::duration<ca::i64, std::ratio<MAX_VALUE>>;
+    using Thirds           = std::chrono::duration<ca::i64, std::ratio<1, 3>>;
+    using HalfNanos        = std::chrono::duration<ca::i64, std::ratio<1, 2000000000>>;
+    using Picos            = std::chrono::duration<ca::i64, std::pico>;
+    using HugePeriod       = std::chrono::duration<ca::i64, std::ratio<MAX_VALUE>>;
     using FractionalPeriod = std::chrono::duration<ca::u64, std::ratio<MAX_VALUE - 1, MAX_VALUE>>;
-    using TinyPeriod = std::chrono::duration<ca::u64, std::ratio<1, MAX_VALUE>>;
+    using TinyPeriod       = std::chrono::duration<ca::u64, std::ratio<1, MAX_VALUE>>;
 
     EXPECT_EQ(Duration::checked_from_chrono(Thirds(2))->nanoseconds(), 666666666);
     EXPECT_EQ(Duration::checked_from_chrono(Thirds(-2))->nanoseconds(), -666666666);
@@ -170,7 +169,7 @@ TEST(TimestampCheckedTest, FactoriesCheckBothEnds) {
 }
 
 TEST(TimestampCheckedTest, ArithmeticAndDifferenceCheckBothLimits) {
-    const auto one = Duration::from_nanoseconds(1);
+    const auto one       = Duration::from_nanoseconds(1);
     const auto minus_one = Duration::from_nanoseconds(-1);
 
     EXPECT_FALSE(MAX_TIMESTAMP.checked_add(one));
@@ -189,7 +188,7 @@ TEST(TimestampCheckedTest, ArithmeticAndDifferenceCheckBothLimits) {
 
 TEST(TimestampCheckedTest, TimePointConversionChecksRepresentableNanosecondRange) {
     using SecondsPoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::seconds>;
-    const auto valid = Timestamp::checked_from_time_point(SecondsPoint(std::chrono::seconds(-1)));
+    const auto valid   = Timestamp::checked_from_time_point(SecondsPoint(std::chrono::seconds(-1)));
     ASSERT_TRUE(valid);
     EXPECT_EQ(valid->unix_nanoseconds(), -1000000000);
     EXPECT_FALSE(Timestamp::checked_from_time_point(SecondsPoint(std::chrono::seconds(MAX_VALUE))));

@@ -15,21 +15,16 @@ namespace {
 
 using namespace std::chrono_literals;
 
-class ThrowingMoveCallable
-{
+class ThrowingMoveCallable {
 public:
     ThrowingMoveCallable()                            = default;
     ThrowingMoveCallable(const ThrowingMoveCallable&) = delete;
-    ThrowingMoveCallable(ThrowingMoveCallable&&)
-    {
-        throw std::runtime_error("callable move failed");
-    }
+    ThrowingMoveCallable(ThrowingMoveCallable&&) { throw std::runtime_error("callable move failed"); }
 
     void operator()() const {}
 };
 
-ThreadPool create_pool(usize thread_count, usize queue_capacity)
-{
+ThreadPool create_pool(usize thread_count, usize queue_capacity) {
     ThreadPoolOptions options;
     options.thread_count   = thread_count;
     options.queue_capacity = queue_capacity;
@@ -39,8 +34,7 @@ ThreadPool create_pool(usize thread_count, usize queue_capacity)
     return std::move(created).unwrap();
 }
 
-TEST(ThreadPoolTest, RejectsZeroQueueCapacity)
-{
+TEST(ThreadPoolTest, RejectsZeroQueueCapacity) {
     ThreadPoolOptions options;
     options.queue_capacity = 0;
 
@@ -50,8 +44,7 @@ TEST(ThreadPoolTest, RejectsZeroQueueCapacity)
     EXPECT_EQ(created.unwrap_err().code(), ca::core::StatusCode::INVALID_ARGUMENT);
 }
 
-TEST(ThreadPoolTest, ZeroThreadCountUsesAutomaticWorkerCount)
-{
+TEST(ThreadPoolTest, ZeroThreadCountUsesAutomaticWorkerCount) {
     auto pool = create_pool(0, 1);
 
     EXPECT_GE(pool.worker_count(), 1U);
@@ -59,8 +52,7 @@ TEST(ThreadPoolTest, ZeroThreadCountUsesAutomaticWorkerCount)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, PropagatesReturnValuesAndSupportsVoidTasks)
-{
+TEST(ThreadPoolTest, PropagatesReturnValuesAndSupportsVoidTasks) {
     auto pool = create_pool(2, 4);
 
     auto value_result = pool.submit([] { return 42; });
@@ -76,8 +68,7 @@ TEST(ThreadPoolTest, PropagatesReturnValuesAndSupportsVoidTasks)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, AcceptsMoveOnlyCallable)
-{
+TEST(ThreadPoolTest, AcceptsMoveOnlyCallable) {
     auto pool      = create_pool(1, 1);
     auto submitted = pool.submit([value = std::make_unique<int>(6)] { return *value; });
     ASSERT_TRUE(submitted.is_ok());
@@ -88,8 +79,7 @@ TEST(ThreadPoolTest, AcceptsMoveOnlyCallable)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, ReportsCallableSetupExceptionAsInternalError)
-{
+TEST(ThreadPoolTest, ReportsCallableSetupExceptionAsInternalError) {
     auto pool = create_pool(1, 1);
 
     auto submitted = pool.submit(ThrowingMoveCallable{});
@@ -100,8 +90,7 @@ TEST(ThreadPoolTest, ReportsCallableSetupExceptionAsInternalError)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, SuppliesSharedStopTokenToTasks)
-{
+TEST(ThreadPoolTest, SuppliesSharedStopTokenToTasks) {
     auto pool = create_pool(1, 1);
 
     auto submitted = pool.submit([expected = pool.stop_token()](StopToken actual) {
@@ -116,8 +105,7 @@ TEST(ThreadPoolTest, SuppliesSharedStopTokenToTasks)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, TaskExceptionStaysInFutureAndWorkerContinues)
-{
+TEST(ThreadPoolTest, TaskExceptionStaysInFutureAndWorkerContinues) {
     auto pool = create_pool(1, 2);
 
     auto failed = pool.submit([]() -> int { throw std::runtime_error("task failure"); });
@@ -133,8 +121,7 @@ TEST(ThreadPoolTest, TaskExceptionStaysInFutureAndWorkerContinues)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, BlockingSubmitAppliesBackpressure)
-{
+TEST(ThreadPoolTest, BlockingSubmitAppliesBackpressure) {
     auto               pool = create_pool(1, 1);
     std::promise<void> entered;
     std::promise<void> release;
@@ -166,8 +153,7 @@ TEST(ThreadPoolTest, BlockingSubmitAppliesBackpressure)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, NonblockingAndTimedSubmitReportFullQueue)
-{
+TEST(ThreadPoolTest, NonblockingAndTimedSubmitReportFullQueue) {
     auto               pool = create_pool(1, 1);
     std::promise<void> entered;
     std::promise<void> release;
@@ -194,8 +180,7 @@ TEST(ThreadPoolTest, NonblockingAndTimedSubmitReportFullQueue)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, DrainExecutesAllAcceptedTasks)
-{
+TEST(ThreadPoolTest, DrainExecutesAllAcceptedTasks) {
     auto                           pool = create_pool(2, 16);
     std::atomic<int>               completed{0};
     std::vector<std::future<void>> futures;
@@ -212,8 +197,7 @@ TEST(ThreadPoolTest, DrainExecutesAllAcceptedTasks)
         EXPECT_NO_THROW(future.get());
 }
 
-TEST(ThreadPoolTest, CancelPendingSignalsRunningTaskAndCancelsQueuedTask)
-{
+TEST(ThreadPoolTest, CancelPendingSignalsRunningTaskAndCancelsQueuedTask) {
     auto               pool = create_pool(1, 1);
     std::promise<void> entered;
     auto               running = pool.submit([&](StopToken token) {
@@ -234,8 +218,7 @@ TEST(ThreadPoolTest, CancelPendingSignalsRunningTaskAndCancelsQueuedTask)
     EXPECT_THROW(pending_future.get(), TaskCancelled);
 }
 
-TEST(ThreadPoolTest, DrainCanUpgradeToCancelPending)
-{
+TEST(ThreadPoolTest, DrainCanUpgradeToCancelPending) {
     auto               pool = create_pool(1, 1);
     std::promise<void> entered;
     std::promise<void> release;
@@ -257,8 +240,7 @@ TEST(ThreadPoolTest, DrainCanUpgradeToCancelPending)
     EXPECT_THROW(pending_future.get(), TaskCancelled);
 }
 
-TEST(ThreadPoolTest, RejectsSubmitAfterShutdownAndJoinRequiresShutdown)
-{
+TEST(ThreadPoolTest, RejectsSubmitAfterShutdownAndJoinRequiresShutdown) {
     auto pool = create_pool(1, 1);
 
     auto premature_join = pool.join();
@@ -276,8 +258,7 @@ TEST(ThreadPoolTest, RejectsSubmitAfterShutdownAndJoinRequiresShutdown)
     EXPECT_TRUE(pool.is_joined());
 }
 
-TEST(ThreadPoolTest, WorkerCannotJoinItsOwnPool)
-{
+TEST(ThreadPoolTest, WorkerCannotJoinItsOwnPool) {
     auto               pool = create_pool(1, 1);
     std::promise<void> may_join;
     auto               may_join_signal = may_join.get_future().share();
@@ -297,8 +278,7 @@ TEST(ThreadPoolTest, WorkerCannotJoinItsOwnPool)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, ShutdownWakesSubmitBlockedByBackpressure)
-{
+TEST(ThreadPoolTest, ShutdownWakesSubmitBlockedByBackpressure) {
     auto               pool = create_pool(1, 1);
     std::promise<void> entered;
     std::promise<void> release;
@@ -322,8 +302,7 @@ TEST(ThreadPoolTest, ShutdownWakesSubmitBlockedByBackpressure)
     EXPECT_TRUE(pool.join().is_ok());
 }
 
-TEST(ThreadPoolTest, DestructorDrainsAcceptedTasks)
-{
+TEST(ThreadPoolTest, DestructorDrainsAcceptedTasks) {
     std::future<int> future;
     {
         auto pool   = create_pool(1, 1);
@@ -335,8 +314,7 @@ TEST(ThreadPoolTest, DestructorDrainsAcceptedTasks)
     EXPECT_EQ(future.get(), 11);
 }
 
-TEST(ThreadPoolTest, MoveAssignmentDrainsPreviousPoolBeforeTakingOwnership)
-{
+TEST(ThreadPoolTest, MoveAssignmentDrainsPreviousPoolBeforeTakingOwnership) {
     auto               destination = create_pool(1, 1);
     std::promise<void> entered;
     std::promise<void> release;
@@ -364,8 +342,7 @@ TEST(ThreadPoolTest, MoveAssignmentDrainsPreviousPoolBeforeTakingOwnership)
     EXPECT_TRUE(destination.join().is_ok());
 }
 
-TEST(ThreadPoolTest, PoolCanBeReleasedByItsOwnTask)
-{
+TEST(ThreadPoolTest, PoolCanBeReleasedByItsOwnTask) {
     auto                      owner      = std::make_shared<ThreadPool>(create_pool(1, 1));
     std::weak_ptr<ThreadPool> weak_owner = owner;
     std::promise<void>        release;
@@ -387,8 +364,7 @@ TEST(ThreadPoolTest, PoolCanBeReleasedByItsOwnTask)
     EXPECT_TRUE(weak_owner.expired());
 }
 
-TEST(ThreadPoolTest, SupportsConcurrentSubmitters)
-{
+TEST(ThreadPoolTest, SupportsConcurrentSubmitters) {
     auto                                       pool               = create_pool(4, 8);
     constexpr int                              producer_count     = 4;
     constexpr int                              tasks_per_producer = 50;
@@ -397,9 +373,8 @@ TEST(ThreadPoolTest, SupportsConcurrentSubmitters)
     for (int producer = 0; producer < producer_count; ++producer) {
         producers.emplace_back([&, producer] {
             for (int value = 1; value <= tasks_per_producer; ++value) {
-                auto submitted = pool.submit([producer, value, tasks_per_producer] {
-                    return producer * tasks_per_producer + value;
-                });
+                auto submitted = pool.submit(
+                    [producer, value, tasks_per_producer] { return producer * tasks_per_producer + value; });
                 if (submitted.is_ok())
                     futures[producer].push_back(std::move(submitted).unwrap());
             }

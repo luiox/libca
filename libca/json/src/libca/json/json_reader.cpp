@@ -16,7 +16,7 @@ namespace {
 JsonParserOptions to_parser_options(const JsonReaderOptions& o) {
     JsonParserOptions p;
     p.allow_trailing_comma = o.allow_trailing_comma;
-    p.allow_comments = o.allow_comments;
+    p.allow_comments       = o.allow_comments;
     return p;
 }
 
@@ -25,27 +25,26 @@ JsonParserOptions to_parser_options(const JsonReaderOptions& o) {
 ParseError clone_error(const ParseError& src) {
     ParseError dst;
     dst.location = src.location;
-    dst.message = src.message.clone();
+    dst.message  = src.message.clone();
     return dst;
 }
 
 ParseError make_read_error(const ca::str::Utf8StringRef& path) {
     ParseError err;
-    err.location = SourceLocation{};
+    err.location    = SourceLocation{};
     std::string msg = "failed to read JSON file: ";
     msg.append(path.data(), path.data() + path.byte_length());
     err.message = ca::str::Utf8String::from_cstr(msg.c_str());
     return err;
 }
 
-}  // namespace
+}   // namespace
 
-ca::Result<JsonDocument, ParseError> JsonReader::read(
-    const ca::str::Utf8StringRef& input,
-    const JsonReaderOptions& options) {
-    JsonDocument document;
+ca::Result<JsonDocument, ParseError> JsonReader::read(const ca::str::Utf8StringRef& input,
+                                                      const JsonReaderOptions&      options) {
+    JsonDocument   document;
     JsonDomBuilder builder;
-    JsonParser parser(input, builder, document.arena(), to_parser_options(options));
+    JsonParser     parser(input, builder, document.arena(), to_parser_options(options));
     if (!parser.parse()) {
         return ca::Err(clone_error(parser.last_error()));
     }
@@ -56,12 +55,11 @@ ca::Result<JsonDocument, ParseError> JsonReader::read(
     return ca::Ok(std::move(document));
 }
 
-ca::Result<JsonDocument, ParseError> JsonReader::read_file(
-    const ca::str::Utf8StringRef& path,
-    const JsonReaderOptions& options) {
+ca::Result<JsonDocument, ParseError> JsonReader::read_file(const ca::str::Utf8StringRef& path,
+                                                           const JsonReaderOptions&      options) {
     // 整读经 fs 的 stdio 路径（#249：ifstream+ostringstream 双层流换 fopen+fread 单读）
     std::string path_str(path.data(), path.data() + path.byte_length());
-    auto content = ca::fs::read_file_all(ca::fs::Path::from_utf8_lossy(path_str));
+    auto        content = ca::fs::read_file_all(ca::fs::Path::from_utf8_lossy(path_str));
     if (content.is_err()) {
         return ca::Err(make_read_error(path));
     }
@@ -69,9 +67,8 @@ ca::Result<JsonDocument, ParseError> JsonReader::read_file(
 
     // text 是局部 std::string，Utf8StringRef 在解析期间必须有效。
     // read() 内部同步完成解析，所以 text 在返回前一直有效。
-    ca::str::Utf8StringRef view = ca::str::Utf8StringRef::from_string_view(
-        std::string_view(text.data(), text.size()));
+    ca::str::Utf8StringRef view = ca::str::Utf8StringRef::from_string_view(std::string_view(text.data(), text.size()));
     return read(view, options);
 }
 
-}  // namespace ca::json
+}   // namespace ca::json

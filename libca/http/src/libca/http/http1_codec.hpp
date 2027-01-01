@@ -16,8 +16,7 @@ class Http1Writer;
 /// @brief 逐块写入一个已经开始的 HTTP/1 chunked body。
 /// @details 仅由 Http1Writer::begin_chunked_request/response 创建。析构不会隐式写 final
 /// chunk；未调用 finish() 时连接上的报文不完整，所属 Http1Writer 也不能继续复用。
-class Http1ChunkedBodyWriter
-{
+class Http1ChunkedBodyWriter {
 public:
     Http1ChunkedBodyWriter(const Http1ChunkedBodyWriter&)            = delete;
     Http1ChunkedBodyWriter& operator=(const Http1ChunkedBodyWriter&) = delete;
@@ -55,8 +54,7 @@ private:
 /// @brief 保留预读字节的同步 HTTP/1 request/response reader。
 /// @details 对底层 Reader 仅借用不接管，可连续读取 keep-alive 或 pipelined 报文。底层
 /// Reader 必须在本对象生命周期内保持有效且地址不变；解析返回错误后不应继续复用该连接。
-class Http1Reader
-{
+class Http1Reader {
 public:
     /// @brief 创建借用 reader 的 codec，并保存解析限制。
     explicit Http1Reader(io::Reader& reader, HttpLimits limits = HttpLimits()) noexcept;
@@ -73,8 +71,7 @@ public:
 
     /// @brief 读取 response head 并开始一个 incoming body。
     /// @param request_method 对应 request method，用于 HEAD/CONNECT body 规则。
-    HttpResult<std::optional<HttpResponseHead>> read_response_head(
-        std::string_view request_method = {});
+    HttpResult<std::optional<HttpResponseHead>> read_response_head(std::string_view request_method = {});
 
     /// @brief 返回当前 incoming body 的 framing；没有活动报文时返回 None。
     HttpBodyInfo body_info() const noexcept;
@@ -108,8 +105,7 @@ public:
     usize buffered_len() const noexcept;
 
 private:
-    enum class ReadState
-    {
+    enum class ReadState {
         Ready,
         ReadingHead,
         FixedBody,
@@ -121,18 +117,17 @@ private:
         Failed
     };
 
-    HttpResult<void>                       validate_limits() const;
-    HttpResult<void>                       ensure_ready();
-    HttpResult<void>                       begin_body(HttpBodyInfo body, usize used_header_bytes,
-                                                      usize used_header_count);
-    HttpResult<bool>                       fill_buffer();
-    HttpResult<std::optional<u8>>          read_byte();
+    HttpResult<void>              validate_limits() const;
+    HttpResult<void>              ensure_ready();
+    HttpResult<void>              begin_body(HttpBodyInfo body, usize used_header_bytes, usize used_header_count);
+    HttpResult<bool>              fill_buffer();
+    HttpResult<std::optional<u8>> read_byte();
     HttpResult<std::optional<std::string>> read_line(usize limit, bool allow_clean_eof);
     HttpResult<HttpHeaders>                read_headers(usize& used_bytes, usize& used_count);
     HttpResult<usize>                      read_fixed_body_part(u8* output, usize capacity);
     HttpResult<usize>                      read_chunked_body_part(u8* output, usize capacity);
-    HttpResult<usize>           read_close_delimited_body_part(u8* output, usize capacity);
-    HttpResult<ca::core::Bytes> read_body_all(HttpHeaders& trailers);
+    HttpResult<usize>                      read_close_delimited_body_part(u8* output, usize capacity);
+    HttpResult<ca::core::Bytes>            read_body_all(HttpHeaders& trailers);
 
     io::Reader*          reader_{nullptr};
     HttpLimits           limits_;
@@ -150,8 +145,7 @@ private:
 };
 
 /// @brief 把完整缓冲或 chunked streaming HTTP/1 request/response 写入同步 Writer。
-class Http1Writer
-{
+class Http1Writer {
 public:
     /// @brief 创建借用 writer 的 codec。
     explicit Http1Writer(io::Writer& writer) noexcept;
@@ -165,8 +159,7 @@ public:
     HttpResult<void> write_request(const HttpRequest& request);
 
     /// @brief 校验并写入 response；request_method 用于 HEAD/CONNECT body 规则。
-    HttpResult<void> write_response(const HttpResponse& response,
-                                    std::string_view    request_method = {});
+    HttpResult<void> write_response(const HttpResponse& response, std::string_view request_method = {});
 
     /// @brief 写入 request head 并开始 chunked body。
     HttpResult<Http1ChunkedBodyWriter> begin_chunked_request(const HttpRequestHead& request);
@@ -174,14 +167,13 @@ public:
     /// @brief 写入 response head 并开始 chunked body。
     /// @param request_method 对应 request method；HEAD/CONNECT 与无 body 状态会被拒绝。
     HttpResult<Http1ChunkedBodyWriter> begin_chunked_response(const HttpResponseHead& response,
-                                                              std::string_view request_method = {});
+                                                              std::string_view        request_method = {});
 
 private:
     HttpResult<void> ensure_idle() const;
     HttpResult<void> write_bytes(std::string_view value);
     HttpResult<void> write_headers(const HttpHeaders& headers);
-    HttpResult<void> write_body(const ca::core::Bytes& body, const HttpHeaders& trailers,
-                                bool chunked, bool send_body);
+    HttpResult<void> write_body(const ca::core::Bytes& body, const HttpHeaders& trailers, bool chunked, bool send_body);
 
     io::Writer* writer_{nullptr};
     bool        chunked_body_active_{false};

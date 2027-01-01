@@ -21,7 +21,7 @@ TEST(AtExitManagerTest, DestructorRunsCallbacksLifo) {
 }
 
 TEST(AtExitManagerTest, RunExecutesLifoAndClearsQueue) {
-    std::string order;
+    std::string   order;
     AtExitManager manager;
     ASSERT_TRUE(AtExitManager::register_callback([&]() { order += "1"; }));
     ASSERT_TRUE(AtExitManager::register_callback([&]() { order += "2"; }));
@@ -45,7 +45,7 @@ TEST(AtExitManagerTest, RegisterWithoutManagerFails) {
 }
 
 TEST(AtExitManagerTest, RunOnlyConsumesCurrentManager) {
-    std::string order;
+    std::string   order;
     AtExitManager outer;
     ASSERT_TRUE(AtExitManager::register_callback([&]() { order += "O"; }));
     {
@@ -60,7 +60,7 @@ TEST(AtExitManagerTest, RunOnlyConsumesCurrentManager) {
 }
 
 TEST(AtExitManagerTest, NestedManagerChainsBackToParent) {
-    std::string order;
+    std::string   order;
     AtExitManager outer;
     ASSERT_TRUE(AtExitManager::register_callback([&]() { order += "A"; }));
     {
@@ -81,7 +81,7 @@ TEST(AtExitManagerTest, EmptyCallbackIsSkippedSafely) {
 }
 
 TEST(AtExitManagerTest, CallbacksRegisteredDuringRunAreConsumed) {
-    int count = 0;
+    int           count = 0;
     AtExitManager manager;
     // 第一个回调执行时再注册一个回调，验证分批消费不丢回调。
     ASSERT_TRUE(AtExitManager::register_callback([&]() {
@@ -93,7 +93,7 @@ TEST(AtExitManagerTest, CallbacksRegisteredDuringRunAreConsumed) {
 }
 
 TEST(AtExitManagerTest, ThreadSafeRegistration) {
-    constexpr int kThreads = 4;
+    constexpr int kThreads   = 4;
     constexpr int kPerThread = 100;
 
     int counter = 0;
@@ -117,4 +117,4 @@ TEST(AtExitManagerTest, ThreadSafeRegistration) {
     EXPECT_EQ(counter, kThreads * kPerThread);
 }
 
-} // namespace ca::core::test
+}   // namespace ca::core::test

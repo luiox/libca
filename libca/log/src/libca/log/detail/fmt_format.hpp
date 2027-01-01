@@ -17,24 +17,19 @@
 namespace ca::log::detail {
 
 /// @brief 持有 fmt 格式串 + format_args 的 OpaqueFormat 实现。
-class FmtArgsHolder final : public OpaqueFormat
-{
+class FmtArgsHolder final : public OpaqueFormat {
 public:
     /// @param fmt_str 格式串（view）。
     /// @param args    fmt::format_args（view，指向调用方栈帧实参）。
     FmtArgsHolder(fmt::string_view fmt_str, fmt::format_args args) noexcept
         : fmt_str_(fmt_str)
-        , args_(args)
-    {}
+        , args_(args) {}
 
-    void render_to(std::string& out) const override
-    {
-        fmt::vformat_to(std::back_inserter(out), fmt_str_, args_);
-    }
+    void render_to(std::string& out) const override { fmt::vformat_to(std::back_inserter(out), fmt_str_, args_); }
 
 private:
-    fmt::string_view  fmt_str_;
-    fmt::format_args  args_;
+    fmt::string_view fmt_str_;
+    fmt::format_args args_;
 };
 
-}  // namespace ca::log::detail
+}   // namespace ca::log::detail

@@ -18,22 +18,20 @@ Utf8StringRef ref(const char* text) {
     return Utf8StringRef::from_cstr(text);
 }
 
-}  // namespace
+}   // namespace
 
 TEST(CsvIoTest, RoundTripsThroughFile) {
     const std::string path = "build/libca_csv_roundtrip_test.csv";
-    CsvDocument document;
+    CsvDocument       document;
     document.set_header({"key", "value"});
-    document.add_row(CsvRow({document.intern_field(
-                            reinterpret_cast<const ca::u8*>("answer"), 6),
-                        document.intern_field(
-                            reinterpret_cast<const ca::u8*>("42"), 2)}));
+    document.add_row(CsvRow({document.intern_field(reinterpret_cast<const ca::u8*>("answer"), 6),
+                             document.intern_field(reinterpret_cast<const ca::u8*>("42"), 2)}));
 
     ASSERT_TRUE(CsvWriter::write_file(ref(path.c_str()), document).is_ok());
 
     CsvReaderOptions options;
     options.first_row_is_header = true;
-    auto loaded = CsvReader::read_file(ref(path.c_str()), options);
+    auto loaded                 = CsvReader::read_file(ref(path.c_str()), options);
 
     ASSERT_TRUE(loaded.is_ok());
     auto loaded_document = std::move(loaded).unwrap();
@@ -46,10 +44,8 @@ TEST(CsvIoTest, RoundTripsThroughFile) {
 
 TEST(CsvIoTest, Utf8RoundTrip) {
     CsvDocument document;
-    document.add_row(CsvRow({document.intern_field(
-                            reinterpret_cast<const ca::u8*>("\xE5\xBC\xA0\xE4\xB8\x89"), 6),
-                        document.intern_field(
-                            reinterpret_cast<const ca::u8*>("30"), 2)}));
+    document.add_row(CsvRow({document.intern_field(reinterpret_cast<const ca::u8*>("\xE5\xBC\xA0\xE4\xB8\x89"), 6),
+                             document.intern_field(reinterpret_cast<const ca::u8*>("30"), 2)}));
     auto text = CsvWriter::write(document).unwrap();
     auto back = CsvReader::read(text.ref());
     ASSERT_TRUE(back.is_ok());
@@ -62,7 +58,7 @@ TEST(CsvIoTest, NonUtf8RoundTripWithValidateOff) {
     // 非 UTF-8 字节经 intern_raw 入池，writer 在 validate_utf8=false 时不校验，
     // 原样输出，可与 reader 完整 round-trip。
     const ca::u8 bytes[] = {0xFF, 0xFE, 0xFD};
-    CsvDocument document;
+    CsvDocument  document;
     document.add_row(CsvRow({
         document.intern_field(bytes, 3),
         document.intern_field(reinterpret_cast<const ca::u8*>("ok"), 2),
@@ -70,8 +66,8 @@ TEST(CsvIoTest, NonUtf8RoundTripWithValidateOff) {
 
     CsvWriterOptions opts;
     opts.validate_utf8 = false;
-    auto text = CsvWriter::write(document, opts).unwrap();
-    auto back = CsvReader::read(text.ref());
+    auto text          = CsvWriter::write(document, opts).unwrap();
+    auto back          = CsvReader::read(text.ref());
     ASSERT_TRUE(back.is_ok());
     auto back_doc = std::move(back).unwrap();
     ASSERT_EQ(back_doc.rows().size(), 1u);
@@ -87,10 +83,8 @@ TEST(CsvDsvPresetTest, TsvRoundTrip) {
     // 构造含 Tab 的字段，验证 Tab 作为分隔符、字段内 Tab 仍被正确引号包裹。
     CsvDocument document;
     document.set_header({"id", "note"});
-    document.add_row(CsvRow({document.intern_field(
-                            reinterpret_cast<const ca::u8*>("1"), 1),
-                        document.intern_field(
-                            reinterpret_cast<const ca::u8*>("hello\tworld"), 11)}));
+    document.add_row(CsvRow({document.intern_field(reinterpret_cast<const ca::u8*>("1"), 1),
+                             document.intern_field(reinterpret_cast<const ca::u8*>("hello\tworld"), 11)}));
 
     auto text = CsvWriter::write(document, CsvWriterOptions::tsv()).unwrap();
     // 字段内含 Tab，需引号包裹；分隔符也是 Tab。
@@ -98,10 +92,9 @@ TEST(CsvDsvPresetTest, TsvRoundTrip) {
 
     // 用相同预设读回。预设只管分隔符，header 是独立关注点：document 带 header，
     // 这里显式打开 first_row_is_header 让 reader 把首行当标题行。
-    auto reader_opt = CsvReaderOptions::tsv();
+    auto reader_opt                = CsvReaderOptions::tsv();
     reader_opt.first_row_is_header = true;
-    auto back = CsvReader::read(text.ref(),
-        reader_opt);
+    auto back                      = CsvReader::read(text.ref(), reader_opt);
     ASSERT_TRUE(back.is_ok());
     auto back_doc = std::move(back).unwrap();
     ASSERT_EQ(back_doc.rows().size(), 1u);
@@ -159,18 +152,16 @@ TEST(CsvDsvPresetTest, CsvPresetMatchesDefault) {
 // 非 ASCII（UTF-8）路径经 ca::fs::Path 构造原生路径的真实文件往返回归，理由同 json 用例。
 TEST(CsvIoTest, RoundTripsThroughUtf8PathFile) {
     const std::string path = "build/libca_csv_utf8路径回归.csv";
-    CsvDocument document;
+    CsvDocument       document;
     document.set_header({"key", "value"});
-    document.add_row(CsvRow({document.intern_field(
-                            reinterpret_cast<const ca::u8*>("answer"), 6),
-                        document.intern_field(
-                            reinterpret_cast<const ca::u8*>("42"), 2)}));
+    document.add_row(CsvRow({document.intern_field(reinterpret_cast<const ca::u8*>("answer"), 6),
+                             document.intern_field(reinterpret_cast<const ca::u8*>("42"), 2)}));
 
     ASSERT_TRUE(CsvWriter::write_file(ref(path.c_str()), document).is_ok());
 
     CsvReaderOptions options;
     options.first_row_is_header = true;
-    auto loaded = CsvReader::read_file(ref(path.c_str()), options);
+    auto loaded                 = CsvReader::read_file(ref(path.c_str()), options);
 
     ASSERT_TRUE(loaded.is_ok());
     auto loaded_document = std::move(loaded).unwrap();

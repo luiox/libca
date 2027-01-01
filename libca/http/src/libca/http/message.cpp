@@ -3,35 +3,30 @@
 namespace ca::http {
 namespace {
 
-unsigned char ascii_lower(unsigned char value) noexcept
-{
+unsigned char ascii_lower(unsigned char value) noexcept {
     return value >= 'A' && value <= 'Z' ? static_cast<unsigned char>(value + ('a' - 'A')) : value;
 }
 
-bool ascii_equals(std::string_view lhs, std::string_view rhs) noexcept
-{
+bool ascii_equals(std::string_view lhs, std::string_view rhs) noexcept {
     if (lhs.size() != rhs.size())
         return false;
     for (usize index = 0; index < lhs.size(); ++index) {
-        if (ascii_lower(static_cast<unsigned char>(lhs[index])) !=
-            ascii_lower(static_cast<unsigned char>(rhs[index])))
+        if (ascii_lower(static_cast<unsigned char>(lhs[index])) != ascii_lower(static_cast<unsigned char>(rhs[index])))
             return false;
     }
     return true;
 }
 
-bool contains_connection_token(const HttpHeaders& headers, std::string_view expected) noexcept
-{
+bool contains_connection_token(const HttpHeaders& headers, std::string_view expected) noexcept {
     for (const auto& header : headers.entries()) {
         if (!ascii_equals(header.name, "Connection"))
             continue;
-        const std::string_view value = header.value;
-        usize position = 0;
+        const std::string_view value    = header.value;
+        usize                  position = 0;
         while (position <= value.size()) {
             const auto comma = value.find(',', position);
-            auto token = value.substr(position,
-                                      comma == std::string_view::npos ? value.size() - position
-                                                                      : comma - position);
+            auto       token =
+                value.substr(position, comma == std::string_view::npos ? value.size() - position : comma - position);
             while (!token.empty() && (token.front() == ' ' || token.front() == '\t'))
                 token.remove_prefix(1);
             while (!token.empty() && (token.back() == ' ' || token.back() == '\t'))
@@ -48,13 +43,11 @@ bool contains_connection_token(const HttpHeaders& headers, std::string_view expe
 
 }   // namespace
 
-const char* http_version_name(HttpVersion version) noexcept
-{
+const char* http_version_name(HttpVersion version) noexcept {
     return version == HttpVersion::Http10 ? "HTTP/1.0" : "HTTP/1.1";
 }
 
-const char* default_reason_phrase(u16 status) noexcept
-{
+const char* default_reason_phrase(u16 status) noexcept {
     switch (status) {
     case 100: return "Continue";
     case 101: return "Switching Protocols";
@@ -95,13 +88,11 @@ const char* default_reason_phrase(u16 status) noexcept
     }
 }
 
-bool status_forbids_body(u16 status) noexcept
-{
+bool status_forbids_body(u16 status) noexcept {
     return (status >= 100 && status < 200) || status == 204 || status == 304;
 }
 
-bool should_keep_alive(HttpVersion version, const HttpHeaders& headers) noexcept
-{
+bool should_keep_alive(HttpVersion version, const HttpHeaders& headers) noexcept {
     if (contains_connection_token(headers, "close"))
         return false;
     if (version == HttpVersion::Http11)

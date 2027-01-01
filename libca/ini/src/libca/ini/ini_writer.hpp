@@ -24,15 +24,13 @@ class IniWriter {
 public:
     /// @brief 序列化 INI 文档为 Utf8String。
     /// @return INI 文本；未修改行会按原始文本输出。
-    static ca::str::Utf8String write(const IniDocument& document,
-                                     const IniWriterOptions& options = IniWriterOptions());
+    static ca::str::Utf8String write(const IniDocument& document, const IniWriterOptions& options = IniWriterOptions());
 
     /// @brief 将 INI 文档写入文件。
     /// @return 写入成功返回 Ok；打开或写入失败返回错误说明。
-    static ca::Result<void, ca::str::Utf8String> write_file(
-        const ca::str::Utf8StringRef& path,
-        const IniDocument& document,
-        const IniWriterOptions& options = IniWriterOptions());
+    static ca::Result<void, ca::str::Utf8String> write_file(const ca::str::Utf8StringRef& path,
+                                                            const IniDocument&            document,
+                                                            const IniWriterOptions&       options = IniWriterOptions());
 };
 
-}  // namespace ca::ini
+}   // namespace ca::ini

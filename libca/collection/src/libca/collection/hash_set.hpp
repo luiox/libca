@@ -23,23 +23,21 @@ namespace ca::collection {
 template<typename T, typename Hash = std::hash<T>, typename KeyEqual = std::equal_to<T>>
 class HashSet {
 public:
-    using value_type = T;
-    using iterator = typename std::unordered_set<T, Hash, KeyEqual>::iterator;
+    using value_type     = T;
+    using iterator       = typename std::unordered_set<T, Hash, KeyEqual>::iterator;
     using const_iterator = typename std::unordered_set<T, Hash, KeyEqual>::const_iterator;
 
     HashSet() = default;
 
     /// @brief 用初始化列表构造集合，重复值会被去重。
-    HashSet(std::initializer_list<T> values)
-    {
+    HashSet(std::initializer_list<T> values) {
         reserve(static_cast<ca::usize>(values.size()));
         for (const auto& value : values)
             add(value);
     }
 
     /// @brief 创建并预留 capacity 桶容量的空集合。
-    static HashSet with_capacity(ca::usize capacity)
-    {
+    static HashSet with_capacity(ca::usize capacity) {
         HashSet out;
         out.reserve(capacity);
         return out;
@@ -47,8 +45,7 @@ public:
 
     /// @brief 从连续数组拷贝构造集合。
     /// @throws std::invalid_argument 当 length 非 0 且 data 为空。
-    static HashSet from_slice(const T* data, ca::usize length)
-    {
+    static HashSet from_slice(const T* data, ca::usize length) {
         HashSet out;
         out.extend_from_slice(data, length);
         return out;
@@ -72,8 +69,7 @@ public:
     bool contains(const T& value) const { return data_.find(value) != data_.end(); }
 
     /// @brief 返回集合中等价 value 的只读指针；不存在时返回 nullptr。
-    const T* get(const T& value) const
-    {
+    const T* get(const T& value) const {
         auto it = data_.find(value);
         if (it == data_.end())
             return nullptr;
@@ -81,8 +77,7 @@ public:
     }
 
     /// @brief 判断当前集合是否是 other 的子集。
-    bool is_subset_of(const HashSet& other) const
-    {
+    bool is_subset_of(const HashSet& other) const {
         if (len() > other.len())
             return false;
         for (const auto& value : data_) {
@@ -96,13 +91,12 @@ public:
     bool is_superset_of(const HashSet& other) const { return other.is_subset_of(*this); }
 
     /// @brief 判断当前集合与 other 是否没有交集。
-    bool is_disjoint(const HashSet& other) const
-    {
+    bool is_disjoint(const HashSet& other) const {
         const HashSet* smaller = this;
-        const HashSet* larger = &other;
+        const HashSet* larger  = &other;
         if (other.len() < len()) {
             smaller = &other;
-            larger = this;
+            larger  = this;
         }
 
         for (const auto& value : smaller->data_) {
@@ -113,8 +107,7 @@ public:
     }
 
     /// @brief 返回并集快照。
-    HashSet union_with(const HashSet& other) const
-    {
+    HashSet union_with(const HashSet& other) const {
         auto out = HashSet::with_capacity(len() + other.len());
         out.add_all(*this);
         out.add_all(other);
@@ -122,13 +115,12 @@ public:
     }
 
     /// @brief 返回交集快照。
-    HashSet intersection_with(const HashSet& other) const
-    {
+    HashSet intersection_with(const HashSet& other) const {
         const HashSet* smaller = this;
-        const HashSet* larger = &other;
+        const HashSet* larger  = &other;
         if (other.len() < len()) {
             smaller = &other;
-            larger = this;
+            larger  = this;
         }
 
         auto out = HashSet::with_capacity(smaller->len());
@@ -140,8 +132,7 @@ public:
     }
 
     /// @brief 返回差集快照，即当前集合中存在而 other 中不存在的元素。
-    HashSet difference_with(const HashSet& other) const
-    {
+    HashSet difference_with(const HashSet& other) const {
         auto out = HashSet::with_capacity(len());
         for (const auto& value : data_) {
             if (!other.contains(value))
@@ -151,8 +142,7 @@ public:
     }
 
     /// @brief 返回当前元素的快照列表。
-    ArrayList<T> values() const
-    {
+    ArrayList<T> values() const {
         auto out = ArrayList<T>::with_capacity(len());
         for (const auto& value : data_)
             out.add(value);
@@ -176,8 +166,7 @@ public:
 
     /// @brief 从连续数组批量插入元素。
     /// @throws std::invalid_argument 当 length 非 0 且 data 为空。
-    void extend_from_slice(const T* data, ca::usize length)
-    {
+    void extend_from_slice(const T* data, ca::usize length) {
         if (length == 0)
             return;
         if (data == nullptr)
@@ -194,8 +183,7 @@ public:
 
     /// @brief 移除并返回集合中等价 value 的实际存储值。
     /// @return value 不存在时返回 `std::nullopt`。
-    std::optional<T> take(const T& value)
-    {
+    std::optional<T> take(const T& value) {
         auto node = data_.extract(value);
         if (node.empty())
             return std::nullopt;
@@ -204,8 +192,7 @@ public:
 
     /// @brief 插入 value；如果等价旧值已存在，则替换并返回旧值。
     /// @return 新插入时返回 `std::nullopt`，替换时返回被移出的旧值。
-    std::optional<T> replace(T value)
-    {
+    std::optional<T> replace(T value) {
         auto node = data_.extract(value);
         if (node.empty()) {
             data_.insert(std::move(value));
@@ -219,18 +206,14 @@ public:
 
     /// @brief 只保留谓词返回 true 的元素。
     template<typename Pred>
-    void retain(Pred&& keep)
-    {
-        remove_if([&keep](const T& value) {
-            return !keep(value);
-        });
+    void retain(Pred&& keep) {
+        remove_if([&keep](const T& value) { return !keep(value); });
     }
 
     /// @brief 移除谓词返回 true 的元素。
     /// @return 被移除的元素数量。
     template<typename Pred>
-    ca::usize remove_if(Pred&& remove)
-    {
+    ca::usize remove_if(Pred&& remove) {
         ca::usize removed = 0;
         for (auto it = data_.begin(); it != data_.end();) {
             if (remove(*it)) {
@@ -243,8 +226,8 @@ public:
         return removed;
     }
 
-    iterator begin() noexcept { return data_.begin(); }
-    iterator end() noexcept { return data_.end(); }
+    iterator       begin() noexcept { return data_.begin(); }
+    iterator       end() noexcept { return data_.end(); }
     const_iterator begin() const noexcept { return data_.begin(); }
     const_iterator end() const noexcept { return data_.end(); }
     const_iterator cbegin() const noexcept { return data_.cbegin(); }
@@ -254,4 +237,4 @@ private:
     std::unordered_set<T, Hash, KeyEqual> data_;
 };
 
-}  // namespace ca::collection
+}   // namespace ca::collection

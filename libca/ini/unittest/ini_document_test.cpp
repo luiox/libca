@@ -12,11 +12,10 @@ using namespace ca::ini;
 using namespace ca::ini::test;
 
 TEST(IniDocumentTest, SetPreservesInlineCommentAndOrder) {
-    auto document = read_ok(
-        "# comment\n"
-        "[server]\n"
-        "host = 127.0.0.1 ; keep inline\n"
-        "port = 8080\n");
+    auto document = read_ok("# comment\n"
+                            "[server]\n"
+                            "host = 127.0.0.1 ; keep inline\n"
+                            "port = 8080\n");
 
     document.set(ref("server"), ref("host"), ref("0.0.0.0"));
     document.set(ref("server"), ref("mode"), ref("dev"));
@@ -40,12 +39,11 @@ TEST(IniDocumentTest, UpdatingNewKeyPreservesInsertedSpacing) {
 }
 
 TEST(IniDocumentTest, RemoveKeyAndSection) {
-    auto document = read_ok(
-        "[a]\n"
-        "x = 1\n"
-        "[b]\n"
-        "y = 2\n"
-        "; b comment\n");
+    auto document = read_ok("[a]\n"
+                            "x = 1\n"
+                            "[b]\n"
+                            "y = 2\n"
+                            "; b comment\n");
 
     EXPECT_TRUE(document.remove(ref("a"), ref("x")));
     EXPECT_TRUE(document.remove_section(ref("b")));
@@ -54,13 +52,12 @@ TEST(IniDocumentTest, RemoveKeyAndSection) {
 }
 
 TEST(IniDocumentTest, RemoveSectionKeepsNextSectionLeadingComments) {
-    auto document = read_ok(
-        "[a]\n"
-        "x = 1\n"
-        "\n"
-        "; b docs\n"
-        "[b]\n"
-        "y = 2\n");
+    auto document = read_ok("[a]\n"
+                            "x = 1\n"
+                            "\n"
+                            "; b docs\n"
+                            "[b]\n"
+                            "y = 2\n");
 
     EXPECT_TRUE(document.remove_section(ref("a")));
 
@@ -72,11 +69,10 @@ TEST(IniDocumentTest, RemoveSectionKeepsNextSectionLeadingComments) {
 }
 
 TEST(IniDocumentTest, KeysReturnsUniqueNames) {
-    auto document = read_ok(
-        "[server]\n"
-        "host = first\n"
-        "port = 1\n"
-        "host = second\n");
+    auto document = read_ok("[server]\n"
+                            "host = first\n"
+                            "port = 1\n"
+                            "host = second\n");
 
     auto keys = document.keys(ref("server"));
 
@@ -130,14 +126,15 @@ TEST(IniDocumentTypedTest, GetDoubleImmuneToLcNumericLocale) {
         ~LocaleGuard() { std::setlocale(LC_NUMERIC, "C"); }
     } guard;
     const char* candidates[] = {"de_DE.UTF-8", "de-DE", "de_DE", "German_Germany"};
-    bool applied = false;
+    bool        applied      = false;
     for (const char* name : candidates) {
         if (std::setlocale(LC_NUMERIC, name) != nullptr) {
             applied = true;
             break;
         }
     }
-    if (!applied) GTEST_SKIP() << "no comma-decimal locale available";
+    if (!applied)
+        GTEST_SKIP() << "no comma-decimal locale available";
 
     auto doc = read_ok("[s]\nx = 3.14\n");
     EXPECT_DOUBLE_EQ(doc.get_double(ref("s"), ref("x")).unwrap_or(0.0), 3.14);
@@ -206,13 +203,12 @@ TEST(IniDocumentTest, NumericGetRejectsLeadingWhitespace) {
 }
 
 TEST(IniDocumentTest, ExposesLineKindsAndSectionsInSourceOrder) {
-    const auto document = read_ok(
-        "# heading\n"
-        "root = yes\n"
-        "\n"
-        "[z]\n"
-        "key = \"value\"\n"
-        "[a]\n");
+    const auto document = read_ok("# heading\n"
+                                  "root = yes\n"
+                                  "\n"
+                                  "[z]\n"
+                                  "key = \"value\"\n"
+                                  "[a]\n");
 
     const auto sections = document.sections();
     ASSERT_EQ(sections.size(), 2u);
@@ -252,12 +248,11 @@ TEST(IniDocumentTest, ClearRemovesIndicesAndAllowsReuse) {
 }
 
 TEST(IniDocumentTypedTest, GetIntChecksSigned64BitBounds) {
-    const auto document = read_ok(
-        "[s]\n"
-        "min = -9223372036854775808\n"
-        "max = 9223372036854775807\n"
-        "too_small = -9223372036854775809\n"
-        "too_large = 9223372036854775808\n");
+    const auto document = read_ok("[s]\n"
+                                  "min = -9223372036854775808\n"
+                                  "max = 9223372036854775807\n"
+                                  "too_small = -9223372036854775809\n"
+                                  "too_large = 9223372036854775808\n");
 
     auto min = document.get_int(ref("s"), ref("min"));
     auto max = document.get_int(ref("s"), ref("max"));

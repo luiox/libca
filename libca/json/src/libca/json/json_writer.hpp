@@ -27,15 +27,14 @@ struct JsonWriterOptions {
 class JsonWriter {
 public:
     /// @brief 把 JsonDocument 的 root 序列化为 Utf8String。
-    static ca::str::Utf8String write(const JsonDocument& document,
+    static ca::str::Utf8String write(const JsonDocument&      document,
                                      const JsonWriterOptions& options = JsonWriterOptions());
 
     /// @brief 把 JsonDocument 的 root 写入文件。
     /// @return 成功返回 Ok；写失败返回错误说明 Utf8String。
-    static ca::Result<void, ca::str::Utf8String> write_file(
-        const ca::str::Utf8StringRef& path,
-        const JsonDocument& document,
-        const JsonWriterOptions& options = JsonWriterOptions());
+    static ca::Result<void, ca::str::Utf8String> write_file(const ca::str::Utf8StringRef& path,
+                                                            const JsonDocument&           document,
+                                                            const JsonWriterOptions& options = JsonWriterOptions());
 };
 
-}  // namespace ca::json
+}   // namespace ca::json

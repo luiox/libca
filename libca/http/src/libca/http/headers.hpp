@@ -11,15 +11,13 @@
 namespace ca::http {
 
 /// @brief 一个保持原始大小写的 HTTP header 字段。
-struct HttpHeader
-{
+struct HttpHeader {
     std::string name;    ///< ASCII token 字段名。
     std::string value;   ///< 不含 CR/LF/NUL 的字段值。
 };
 
 /// @brief 保序、允许重复字段、按 ASCII 大小写不敏感查询的 HTTP headers。
-class HttpHeaders
-{
+class HttpHeaders {
 public:
     /// @brief 校验字段名是否为非空 RFC token。
     static bool valid_name(std::string_view name) noexcept;

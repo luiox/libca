@@ -15,29 +15,25 @@ namespace ca::log::test {
 namespace {
 
 // 测试用 OpaqueFormat：固定字符串，不依赖门面 fmt 路径。
-class LiteralFormat final : public OpaqueFormat
-{
+class LiteralFormat final : public OpaqueFormat {
 public:
     explicit LiteralFormat(std::string s)
-        : s_(std::move(s))
-    {}
+        : s_(std::move(s)) {}
     void render_to(std::string& out) const override { out += s_; }
 
 private:
     std::string s_;
 };
 
-std::shared_ptr<SpdlogBackend> make_backend(std::ostringstream& out)
-{
+std::shared_ptr<SpdlogBackend> make_backend(std::ostringstream& out) {
     auto sink   = std::make_shared<spdlog::sinks::ostream_sink_mt>(out);
     auto logger = std::make_shared<spdlog::logger>("test", sink);
-    logger->set_pattern("%v");          // 只输出消息体，便于断言
+    logger->set_pattern("%v");   // 只输出消息体，便于断言
     logger->set_level(spdlog::level::trace);
     return std::make_shared<SpdlogBackend>(logger);
 }
 
-TEST(SpdlogBackendTest, RoutesRenderedMessageToSpdlog)
-{
+TEST(SpdlogBackendTest, RoutesRenderedMessageToSpdlog) {
     std::ostringstream out;
     auto               backend = make_backend(out);
 
@@ -47,8 +43,7 @@ TEST(SpdlogBackendTest, RoutesRenderedMessageToSpdlog)
     EXPECT_NE(text.find("hello spdlog"), std::string::npos);
 }
 
-TEST(SpdlogBackendTest, AllLevelsMapped)
-{
+TEST(SpdlogBackendTest, AllLevelsMapped) {
     std::ostringstream out;
     auto               backend = make_backend(out);
 
@@ -64,13 +59,10 @@ TEST(SpdlogBackendTest, AllLevelsMapped)
     EXPECT_NE(text.find("C"), std::string::npos);
 }
 
-TEST(SpdlogBackendTest, NullLoggerIsSafe)
-{
+TEST(SpdlogBackendTest, NullLoggerIsSafe) {
     SpdlogBackend backend(nullptr);
-    EXPECT_NO_THROW({
-        backend.log(Level::Info, "t", "f", 1, LiteralFormat("dropped"));
-    });
+    EXPECT_NO_THROW({ backend.log(Level::Info, "t", "f", 1, LiteralFormat("dropped")); });
 }
 
-}  // namespace
-}  // namespace ca::log::test
+}   // namespace
+}   // namespace ca::log::test

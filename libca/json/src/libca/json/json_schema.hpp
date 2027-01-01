@@ -43,7 +43,6 @@ struct SchemaError {
 /// @return 成功返回所有 ValidationError（空表示完全匹配）；
 ///         schema 自身非法时返回 Err(SchemaError)。
 /// @note 默认收集全部失败项（不 fail-fast），便于一次性报告 contract 的所有问题。
-Result<std::vector<ValidationError>, SchemaError> validate(const JsonValue& document,
-                                                           const JsonValue& schema);
+Result<std::vector<ValidationError>, SchemaError> validate(const JsonValue& document, const JsonValue& schema);
 
-}  // namespace ca::json
+}   // namespace ca::json

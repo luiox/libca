@@ -6,10 +6,9 @@
 
 namespace ca::core::test {
 
-TEST(ArrayUtilTest, EqualsComparesElementContent)
-{
-    const ca::i32 left[] = {1, 2, 3};
-    const ca::i32 same[] = {1, 2, 3};
+TEST(ArrayUtilTest, EqualsComparesElementContent) {
+    const ca::i32 left[]      = {1, 2, 3};
+    const ca::i32 same[]      = {1, 2, 3};
     const ca::i32 different[] = {1, 2, 4};
 
     EXPECT_TRUE(ArrayUtil::equals(left, 3, same, 3));
@@ -19,8 +18,7 @@ TEST(ArrayUtilTest, EqualsComparesElementContent)
     EXPECT_FALSE(ArrayUtil::equals<ca::i32>(nullptr, 3, same, 3));
 }
 
-TEST(ArrayUtilTest, FillAssignsEveryElement)
-{
+TEST(ArrayUtilTest, FillAssignsEveryElement) {
     ca::i32 values[] = {1, 2, 3, 4};
 
     ArrayUtil::fill(values, 4, 9);
@@ -33,8 +31,7 @@ TEST(ArrayUtilTest, FillAssignsEveryElement)
     EXPECT_THROW(ArrayUtil::fill<ca::i32>(nullptr, 1, 7), std::invalid_argument);
 }
 
-TEST(ArrayUtilTest, CopyOfTruncatesOrPadsWithDefaultValues)
-{
+TEST(ArrayUtilTest, CopyOfTruncatesOrPadsWithDefaultValues) {
     const ca::i32 values[] = {1, 2, 3};
 
     auto shorter = ArrayUtil::copy_of(values, 3, 2);
@@ -54,8 +51,7 @@ TEST(ArrayUtilTest, CopyOfTruncatesOrPadsWithDefaultValues)
     EXPECT_THROW(ArrayUtil::copy_of<ca::i32>(nullptr, 1, 1), std::invalid_argument);
 }
 
-TEST(ArrayUtilTest, CopyOfRangeSlicesAndPads)
-{
+TEST(ArrayUtilTest, CopyOfRangeSlicesAndPads) {
     const ca::i32 values[] = {1, 2, 3};
 
     auto middle = ArrayUtil::copy_of_range(values, 3, 1, 3);
@@ -75,4 +71,4 @@ TEST(ArrayUtilTest, CopyOfRangeSlicesAndPads)
     EXPECT_THROW(ArrayUtil::copy_of_range<ca::i32>(nullptr, 1, 0, 1), std::invalid_argument);
 }
 
-}  // namespace ca::core::test
+}   // namespace ca::core::test

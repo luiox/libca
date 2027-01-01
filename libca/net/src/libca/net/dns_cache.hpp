@@ -15,8 +15,8 @@ namespace ca::net {
 
 /// @brief 可注入的底层 resolver 签名，与 DnsResolver::resolve 一致。
 ///        DNS 缓存的设计与注入形态见 doc:net-design-dns-cache。
-using DnsResolveFn = std::function<io::IoResult<std::vector<SocketAddress>>(
-    const std::string& host, u16 port, AddressFamily family, SocketKind kind)>;
+using DnsResolveFn = std::function<io::IoResult<std::vector<SocketAddress>>(const std::string& host, u16 port,
+                                                                            AddressFamily family, SocketKind kind)>;
 
 /// @brief 单调时钟源签名，返回当前时刻；测试可注入假时钟避免真实睡眠。
 using DnsTimeSource = std::function<std::chrono::steady_clock::time_point()>;
@@ -25,8 +25,7 @@ using DnsTimeSource = std::function<std::chrono::steady_clock::time_point()>;
 std::chrono::steady_clock::time_point default_dns_time_source() noexcept;
 
 /// @brief 缓存配置：TTL 与容量上限。
-struct CachedDnsResolverOptions
-{
+struct CachedDnsResolverOptions {
     /// 缓存条目的存活时间，必须大于 0。
     std::chrono::milliseconds ttl{60000};
 
@@ -35,8 +34,7 @@ struct CachedDnsResolverOptions
 };
 
 /// @brief 解析缓存的命中统计。
-struct DnsCacheStats
-{
+struct DnsCacheStats {
     usize hits{0};             ///< 命中且未过期的次数。
     usize misses{0};           ///< 未命中或已过期需要重新解析的次数。
     usize expiries{0};         ///< 命中缓存但条目已过期的次数。
@@ -58,20 +56,18 @@ struct DnsCacheStats
 ///   键可能造成少量重复解析（缓存击穿），由调用方按需在上游串行化。
 ///
 /// @note 同一实例可被多线程共享（内部互斥锁保护全部状态）。
-class CachedDnsResolver
-{
+class CachedDnsResolver {
 public:
     /// @brief 使用默认 resolver（DnsResolver）与默认时钟创建缓存。
     /// @throws 无；参数非法时返回 Err，不会抛出。
-    static io::IoResult<CachedDnsResolver> create(
-        const CachedDnsResolverOptions& options = CachedDnsResolverOptions());
+    static io::IoResult<CachedDnsResolver> create(const CachedDnsResolverOptions& options = CachedDnsResolverOptions());
 
     /// @brief 使用注入的 resolver 与时钟创建缓存；参数全部可注入便于测试。
     /// @param resolver 底层解析函数；为空返回 InvalidInput。
     /// @param now 时钟源；为空返回 InvalidInput。
-    static io::IoResult<CachedDnsResolver> create(
-        DnsResolveFn resolver, const CachedDnsResolverOptions& options = CachedDnsResolverOptions(),
-        DnsTimeSource now = default_dns_time_source);
+    static io::IoResult<CachedDnsResolver> create(DnsResolveFn                    resolver,
+                                                  const CachedDnsResolverOptions& options = CachedDnsResolverOptions(),
+                                                  DnsTimeSource                   now     = default_dns_time_source);
 
     CachedDnsResolver(CachedDnsResolver&& other) noexcept;
     CachedDnsResolver& operator=(CachedDnsResolver&& other) noexcept;
@@ -79,9 +75,9 @@ public:
 
     /// @brief 带缓存地解析主机名，语义与 DnsResolver::resolve 一致。
     /// @note 空主机名直接返回 InvalidInput，不进入缓存路径。
-    io::IoResult<std::vector<SocketAddress>> resolve(
-        const std::string& host, u16 port, AddressFamily family = AddressFamily::Unspecified,
-        SocketKind kind = SocketKind::Stream);
+    io::IoResult<std::vector<SocketAddress>> resolve(const std::string& host, u16 port,
+                                                     AddressFamily family = AddressFamily::Unspecified,
+                                                     SocketKind    kind   = SocketKind::Stream);
 
     /// @brief 返回累计命中统计的快照。
     DnsCacheStats stats() const;

@@ -360,7 +360,7 @@ TEST(ScheduledExecutorTest, CallableDestructorCanReenterExecutor) {
     };
     std::atomic<bool> destroyed{false};
     auto              capture = std::make_shared<ReentrantCapture>(executor, destroyed);
-    auto task                 = accepted(executor.schedule_after(24h, [capture] {}));
+    auto              task    = accepted(executor.schedule_after(24h, [capture] {}));
     capture.reset();
     EXPECT_TRUE(task.handle.cancel());
     EXPECT_TRUE(destroyed);

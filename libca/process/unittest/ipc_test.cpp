@@ -20,8 +20,7 @@
 namespace ca::process::test {
 namespace {
 
-u64 current_process_id()
-{
+u64 current_process_id() {
 #if defined(_WIN32)
     return static_cast<u64>(GetCurrentProcessId());
 #else
@@ -32,8 +31,7 @@ u64 current_process_id()
 // ---- SharedMemory ----
 
 #if defined(__linux__)
-TEST(ProcessBirthTest, ReadProcessBirthParsesSelfStat)
-{
+TEST(ProcessBirthTest, ReadProcessBirthParsesSelfStat) {
     // 回归：解析 /proc/<pid>/stat 时 cursor 曾停在 ')' 上未跳过，第 20 个
     // token 取到恒为 0 的 itrealvalue，出生戳永远为 0，pid 复用防御失效。
     // starttime 是系统启动以来的 tick 数，存活进程必大于 0。
@@ -43,8 +41,7 @@ TEST(ProcessBirthTest, ReadProcessBirthParsesSelfStat)
 }
 #endif
 
-TEST(SharedMemoryTest, CreateAndOpenShareMappedBytes)
-{
+TEST(SharedMemoryTest, CreateAndOpenShareMappedBytes) {
     const std::string name    = "libca_process_shm_" + std::to_string(current_process_id());
     auto              created = ipc::SharedMemory::create(name, 64);
     ASSERT_TRUE(created.is_ok()) << created.unwrap_err().to_string();
@@ -57,31 +54,27 @@ TEST(SharedMemoryTest, CreateAndOpenShareMappedBytes)
     EXPECT_STREQ(static_cast<const char*>(opened_memory.data()), "shared");
 }
 
-TEST(SharedMemoryTest, CreateTwiceYieldsAlreadyExists)
-{
-    const std::string name   = "libca_process_shm_dup_" + std::to_string(current_process_id());
-    auto              first  = ipc::SharedMemory::create(name, 16);
+TEST(SharedMemoryTest, CreateTwiceYieldsAlreadyExists) {
+    const std::string name  = "libca_process_shm_dup_" + std::to_string(current_process_id());
+    auto              first = ipc::SharedMemory::create(name, 16);
     ASSERT_TRUE(first.is_ok()) << first.unwrap_err().to_string();
     auto second = ipc::SharedMemory::create(name, 16);
     ASSERT_TRUE(second.is_err());
     EXPECT_EQ(second.unwrap_err().code(), ca::core::StatusCode::ALREADY_EXISTS);
 }
 
-TEST(SharedMemoryTest, OpenMissingSegmentYieldsNotFound)
-{
-    auto opened = ipc::SharedMemory::open("libca_process_shm_missing_"
-                                          + std::to_string(current_process_id()));
+TEST(SharedMemoryTest, OpenMissingSegmentYieldsNotFound) {
+    auto opened = ipc::SharedMemory::open("libca_process_shm_missing_" + std::to_string(current_process_id()));
     ASSERT_TRUE(opened.is_err());
     EXPECT_EQ(opened.unwrap_err().code(), ca::core::StatusCode::NOT_FOUND);
 }
 
-TEST(SharedMemoryTest, LifecycleReflectsOpenState)
-{
+TEST(SharedMemoryTest, LifecycleReflectsOpenState) {
     ipc::SharedMemory idle;
     EXPECT_FALSE(idle.is_open());
     EXPECT_EQ(idle.data(), nullptr);
 
-    const std::string name = "libca_process_shm_life_" + std::to_string(current_process_id());
+    const std::string name    = "libca_process_shm_life_" + std::to_string(current_process_id());
     auto              created = ipc::SharedMemory::create(name, 32);
     ASSERT_TRUE(created.is_ok()) << created.unwrap_err().to_string();
     auto memory = std::move(created).unwrap();
@@ -97,8 +90,7 @@ TEST(SharedMemoryTest, LifecycleReflectsOpenState)
 
 // ---- NamedPipe ----
 
-TEST(NamedPipeTest, ServerAndClientExchangeBytes)
-{
+TEST(NamedPipeTest, ServerAndClientExchangeBytes) {
     const std::string name   = "libca_process_pipe_" + std::to_string(current_process_id());
     auto              server = ipc::NamedPipeServer::create(name);
     ASSERT_TRUE(server.is_ok()) << server.unwrap_err().to_string();
@@ -119,28 +111,23 @@ TEST(NamedPipeTest, ServerAndClientExchangeBytes)
     worker.join();
 }
 
-TEST(NamedPipeTest, CreateTwiceYieldsAlreadyExists)
-{
+TEST(NamedPipeTest, CreateTwiceYieldsAlreadyExists) {
     const std::string name  = "libca_process_pipe_dup_" + std::to_string(current_process_id());
     auto              first = ipc::NamedPipeServer::create(name);
     ASSERT_TRUE(first.is_ok()) << first.unwrap_err().to_string();
     auto second = ipc::NamedPipeServer::create(name);
     ASSERT_TRUE(second.is_err());
-    EXPECT_EQ(second.unwrap_err().code(), ca::core::StatusCode::ALREADY_EXISTS)
-        << second.unwrap_err().to_string();
+    EXPECT_EQ(second.unwrap_err().code(), ca::core::StatusCode::ALREADY_EXISTS) << second.unwrap_err().to_string();
 }
 
-TEST(NamedPipeTest, ConnectToMissingPipeYieldsNotFound)
-{
-    auto client = ipc::NamedPipeClient::connect("libca_process_pipe_missing_"
-                                                + std::to_string(current_process_id()));
+TEST(NamedPipeTest, ConnectToMissingPipeYieldsNotFound) {
+    auto client = ipc::NamedPipeClient::connect("libca_process_pipe_missing_" + std::to_string(current_process_id()));
     ASSERT_TRUE(client.is_err());
     EXPECT_EQ(client.unwrap_err().code(), ca::core::StatusCode::NOT_FOUND);
 }
 
 // 头文件契约：对端关闭后 read 返回 Ok(0) 表示干净 EOF。
-TEST(NamedPipeTest, ReadReturnsZeroAfterPeerClose)
-{
+TEST(NamedPipeTest, ReadReturnsZeroAfterPeerClose) {
     const std::string name   = "libca_process_pipe_eof_" + std::to_string(current_process_id());
     auto              server = ipc::NamedPipeServer::create(name);
     ASSERT_TRUE(server.is_ok()) << server.unwrap_err().to_string();
@@ -154,7 +141,7 @@ TEST(NamedPipeTest, ReadReturnsZeroAfterPeerClose)
         connection.write_all("bye");
         connection.close();
     });
-    auto accepted = server_value.accept();
+    auto        accepted = server_value.accept();
     ASSERT_TRUE(accepted.is_ok()) << accepted.unwrap_err().to_string();
     auto connection = std::move(accepted).unwrap();
 
@@ -170,8 +157,7 @@ TEST(NamedPipeTest, ReadReturnsZeroAfterPeerClose)
 }
 
 // 双工往返：服务端回显，客户端分块写+读，载荷大于管道缓冲以覆盖 write_all 循环。
-TEST(NamedPipeTest, DuplexEchoRoundTrip)
-{
+TEST(NamedPipeTest, DuplexEchoRoundTrip) {
     const std::string name   = "libca_process_pipe_echo_" + std::to_string(current_process_id());
     auto              server = ipc::NamedPipeServer::create(name);
     ASSERT_TRUE(server.is_ok()) << server.unwrap_err().to_string();
@@ -192,7 +178,7 @@ TEST(NamedPipeTest, DuplexEchoRoundTrip)
         }
     });
 
-    auto        client = ipc::NamedPipeClient::connect(name);
+    auto client = ipc::NamedPipeClient::connect(name);
     ASSERT_TRUE(client.is_ok()) << client.unwrap_err().to_string();
     auto connection = std::move(client).unwrap();
 
@@ -223,8 +209,7 @@ TEST(NamedPipeTest, DuplexEchoRoundTrip)
 
 // ---- NamedSemaphore ----
 
-TEST(NamedSemaphoreTest, ReleaseMakesTimedAcquireSucceed)
-{
+TEST(NamedSemaphoreTest, ReleaseMakesTimedAcquireSucceed) {
     const std::string name      = "libca_process_sem_" + std::to_string(current_process_id());
     auto              semaphore = ipc::NamedSemaphore::create(name, 0);
     ASSERT_TRUE(semaphore.is_ok()) << semaphore.unwrap_err().to_string();
@@ -239,8 +224,7 @@ TEST(NamedSemaphoreTest, ReleaseMakesTimedAcquireSucceed)
     EXPECT_TRUE(acquired.unwrap());
 }
 
-TEST(NamedSemaphoreTest, CreateTwiceYieldsAlreadyExists)
-{
+TEST(NamedSemaphoreTest, CreateTwiceYieldsAlreadyExists) {
     const std::string name  = "libca_process_sem_dup_" + std::to_string(current_process_id());
     auto              first = ipc::NamedSemaphore::create(name, 1);
     ASSERT_TRUE(first.is_ok()) << first.unwrap_err().to_string();
@@ -249,16 +233,13 @@ TEST(NamedSemaphoreTest, CreateTwiceYieldsAlreadyExists)
     EXPECT_EQ(second.unwrap_err().code(), ca::core::StatusCode::ALREADY_EXISTS);
 }
 
-TEST(NamedSemaphoreTest, OpenMissingSemaphoreYieldsNotFound)
-{
-    auto opened = ipc::NamedSemaphore::open("libca_process_sem_missing_"
-                                            + std::to_string(current_process_id()));
+TEST(NamedSemaphoreTest, OpenMissingSemaphoreYieldsNotFound) {
+    auto opened = ipc::NamedSemaphore::open("libca_process_sem_missing_" + std::to_string(current_process_id()));
     ASSERT_TRUE(opened.is_err());
     EXPECT_EQ(opened.unwrap_err().code(), ca::core::StatusCode::NOT_FOUND);
 }
 
-TEST(NamedSemaphoreTest, InitialCountAllowsFiniteAcquires)
-{
+TEST(NamedSemaphoreTest, InitialCountAllowsFiniteAcquires) {
     const std::string name      = "libca_process_sem_cnt_" + std::to_string(current_process_id());
     auto              semaphore = ipc::NamedSemaphore::create(name, 2);
     ASSERT_TRUE(semaphore.is_ok()) << semaphore.unwrap_err().to_string();
@@ -275,8 +256,7 @@ TEST(NamedSemaphoreTest, InitialCountAllowsFiniteAcquires)
     EXPECT_FALSE(third.unwrap());
 }
 
-TEST(NamedSemaphoreTest, AcquireBlocksUntilRelease)
-{
+TEST(NamedSemaphoreTest, AcquireBlocksUntilRelease) {
     const std::string name      = "libca_process_sem_blk_" + std::to_string(current_process_id());
     auto              semaphore = ipc::NamedSemaphore::create(name, 0);
     ASSERT_TRUE(semaphore.is_ok()) << semaphore.unwrap_err().to_string();
@@ -286,15 +266,14 @@ TEST(NamedSemaphoreTest, AcquireBlocksUntilRelease)
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
         value.release();
     });
-    auto acquired = value.acquire();
+    auto        acquired = value.acquire();
     worker.join();
     ASSERT_TRUE(acquired.is_ok()) << acquired.to_string();
 }
 
 // Windows ReleaseSemaphore 计数参数是 LONG：超限须报错而非截断。
-TEST(NamedSemaphoreTest, RejectsReleaseCountBeyondLongMax)
-{
-    const std::string name = "libca_process_sem_ovf_" + std::to_string(current_process_id());
+TEST(NamedSemaphoreTest, RejectsReleaseCountBeyondLongMax) {
+    const std::string name      = "libca_process_sem_ovf_" + std::to_string(current_process_id());
     auto              semaphore = ipc::NamedSemaphore::create(name, 0);
     ASSERT_TRUE(semaphore.is_ok()) << semaphore.unwrap_err().to_string();
     auto value = std::move(semaphore).unwrap();
@@ -308,8 +287,7 @@ TEST(NamedSemaphoreTest, RejectsReleaseCountBeyondLongMax)
 
 // ---- MessageQueue ----
 
-TEST(MessageQueueTest, SenderDeliversOneWholeMessage)
-{
+TEST(MessageQueueTest, SenderDeliversOneWholeMessage) {
     const std::string name     = "libca_process_mq_" + std::to_string(current_process_id());
     auto              receiver = ipc::MessageQueue::create(name, 64);
     ASSERT_TRUE(receiver.is_ok()) << receiver.unwrap_err().to_string();
@@ -325,48 +303,42 @@ TEST(MessageQueueTest, SenderDeliversOneWholeMessage)
     EXPECT_EQ(*received.unwrap(), "message");
 }
 
-TEST(MessageQueueTest, ReceiveBlocksUntilSenderDeliversMessage)
-{
-    const std::string name =
-        "libca_process_mq_blocking_" + std::to_string(current_process_id());
-    auto receiver = ipc::MessageQueue::create(name, 64);
+TEST(MessageQueueTest, ReceiveBlocksUntilSenderDeliversMessage) {
+    const std::string name     = "libca_process_mq_blocking_" + std::to_string(current_process_id());
+    auto              receiver = ipc::MessageQueue::create(name, 64);
     ASSERT_TRUE(receiver.is_ok()) << receiver.unwrap_err().to_string();
     auto sender = ipc::MessageQueue::open(name);
     ASSERT_TRUE(sender.is_ok()) << sender.unwrap_err().to_string();
 
-    auto receiver_value = std::move(receiver).unwrap();
-    auto sender_value   = std::move(sender).unwrap();
+    auto        receiver_value = std::move(receiver).unwrap();
+    auto        sender_value   = std::move(sender).unwrap();
     std::thread worker([sender = std::move(sender_value)]() mutable {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
         sender.send("blocking");
     });
-    auto received = receiver_value.receive();
+    auto        received = receiver_value.receive();
     worker.join();
 
     ASSERT_TRUE(received.is_ok()) << received.unwrap_err().to_string();
     EXPECT_EQ(received.unwrap(), "blocking");
 }
 
-TEST(MessageQueueTest, ReceiveForReturnsEmptyOnTimeout)
-{
-    const std::string name =
-        "libca_process_mq_timeout_" + std::to_string(current_process_id());
-    auto receiver = ipc::MessageQueue::create(name, 64);
+TEST(MessageQueueTest, ReceiveForReturnsEmptyOnTimeout) {
+    const std::string name     = "libca_process_mq_timeout_" + std::to_string(current_process_id());
+    auto              receiver = ipc::MessageQueue::create(name, 64);
     ASSERT_TRUE(receiver.is_ok()) << receiver.unwrap_err().to_string();
 
     auto receiver_value = std::move(receiver).unwrap();
-    auto received = receiver_value.receive_for(std::chrono::milliseconds(5));
+    auto received       = receiver_value.receive_for(std::chrono::milliseconds(5));
 
     ASSERT_TRUE(received.is_ok()) << received.unwrap_err().to_string();
     EXPECT_FALSE(received.unwrap().has_value());
 }
 
 // 保序 + 消息边界：三条消息依次发送，逐条原样读出，不粘连。
-TEST(MessageQueueTest, PreservesMessageBoundariesAndOrder)
-{
-    const std::string name =
-        "libca_process_mq_order_" + std::to_string(current_process_id());
-    auto receiver = ipc::MessageQueue::create(name, 64);
+TEST(MessageQueueTest, PreservesMessageBoundariesAndOrder) {
+    const std::string name     = "libca_process_mq_order_" + std::to_string(current_process_id());
+    auto              receiver = ipc::MessageQueue::create(name, 64);
     ASSERT_TRUE(receiver.is_ok()) << receiver.unwrap_err().to_string();
     auto sender = ipc::MessageQueue::open(name);
     ASSERT_TRUE(sender.is_ok()) << sender.unwrap_err().to_string();
@@ -387,21 +359,17 @@ TEST(MessageQueueTest, PreservesMessageBoundariesAndOrder)
     }
 }
 
-TEST(MessageQueueTest, CreateTwiceYieldsAlreadyExists)
-{
+TEST(MessageQueueTest, CreateTwiceYieldsAlreadyExists) {
     const std::string name  = "libca_process_mq_dup_" + std::to_string(current_process_id());
     auto              first = ipc::MessageQueue::create(name, 16);
     ASSERT_TRUE(first.is_ok()) << first.unwrap_err().to_string();
     auto second = ipc::MessageQueue::create(name, 16);
     ASSERT_TRUE(second.is_err());
-    EXPECT_EQ(second.unwrap_err().code(), ca::core::StatusCode::ALREADY_EXISTS)
-        << second.unwrap_err().to_string();
+    EXPECT_EQ(second.unwrap_err().code(), ca::core::StatusCode::ALREADY_EXISTS) << second.unwrap_err().to_string();
 }
 
-TEST(MessageQueueTest, OpenMissingQueueYieldsNotFound)
-{
-    auto opened = ipc::MessageQueue::open("libca_process_mq_missing_"
-                                          + std::to_string(current_process_id()));
+TEST(MessageQueueTest, OpenMissingQueueYieldsNotFound) {
+    auto opened = ipc::MessageQueue::open("libca_process_mq_missing_" + std::to_string(current_process_id()));
     ASSERT_TRUE(opened.is_err());
     EXPECT_EQ(opened.unwrap_err().code(), ca::core::StatusCode::NOT_FOUND);
 }
@@ -410,8 +378,7 @@ TEST(MessageQueueTest, OpenMissingQueueYieldsNotFound)
 
 // remove_* 移除名字后 create 同名对象应可重建；不存在的名字幂等成功。
 // Windows 上命名对象随句柄回收，remove 恒成功，本测试主要钉住 POSIX 行为。
-TEST(IpcRemoveTest, RemoveAllowsRecreateAndIsIdempotent)
-{
+TEST(IpcRemoveTest, RemoveAllowsRecreateAndIsIdempotent) {
     const auto id = std::to_string(current_process_id());
 
     const std::string shm_name = "libca_process_rm_shm_" + id;
@@ -448,8 +415,7 @@ TEST(IpcRemoveTest, RemoveAllowsRecreateAndIsIdempotent)
 }
 
 // 非法名字（含 '/'）与 create 同口径拒绝。
-TEST(IpcRemoveTest, RemoveRejectsPathLikeName)
-{
+TEST(IpcRemoveTest, RemoveRejectsPathLikeName) {
     EXPECT_FALSE(ipc::remove_shared_memory("a/b").is_ok());
     EXPECT_FALSE(ipc::remove_semaphore("a/b").is_ok());
     EXPECT_FALSE(ipc::remove_message_queue("a/b").is_ok());
@@ -457,11 +423,9 @@ TEST(IpcRemoveTest, RemoveRejectsPathLikeName)
 
 // can_receive() 使平台能力差异可检测（issue #233）：接收端 true、发送端 false、
 // 已关闭实例 false。Windows 发送端只能写（mailslot 客户端），POSIX 两侧均可收发。
-TEST(MessageQueueTest, CanReceiveReflectsInstanceCapability)
-{
-    const std::string name =
-        "libca_process_mq_canrecv_" + std::to_string(current_process_id());
-    auto receiver = ipc::MessageQueue::create(name, 64);
+TEST(MessageQueueTest, CanReceiveReflectsInstanceCapability) {
+    const std::string name     = "libca_process_mq_canrecv_" + std::to_string(current_process_id());
+    auto              receiver = ipc::MessageQueue::create(name, 64);
     ASSERT_TRUE(receiver.is_ok()) << receiver.unwrap_err().to_string();
     auto sender = ipc::MessageQueue::open(name);
     ASSERT_TRUE(sender.is_ok()) << sender.unwrap_err().to_string();

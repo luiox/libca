@@ -21,8 +21,7 @@ namespace ca::net::test {
 namespace {
 
 // FNV-1a 64：大块数据校验和，防止解密空转或数据损坏未被察觉。
-u64 fnv1a(const u8* data, usize size)
-{
+u64 fnv1a(const u8* data, usize size) {
     u64 hash = 14695981039346656037ULL;
     for (usize index = 0; index < size; ++index) {
         hash ^= data[index];
@@ -32,38 +31,33 @@ u64 fnv1a(const u8* data, usize size)
 }
 
 // 测试资产目录：xmake 的 set_rundir 为 $(projectdir)，故相对项目根定位。
-std::string asset(const char* name)
-{
+std::string asset(const char* name) {
     const std::filesystem::path dir("libca/net/test");
     return (dir / name).string();
 }
 
 // 默认 client 配置：信任测试 CA，证书校验与主机名验证保持默认开启。
-TlsClientOptions trusted_client_options()
-{
+TlsClientOptions trusted_client_options() {
     TlsClientOptions options;
     options.ca_file = asset("tls_test_ca.pem");
     return options;
 }
 
-TlsServerContext make_server_context()
-{
+TlsServerContext make_server_context() {
     TlsServerOptions options;
     options.certificate_chain_file = asset("tls_test_server_cert.pem");
     options.private_key_file       = asset("tls_test_server_key.pem");
-    TlsServerContext               context;
-    auto                           loaded = context.load(options);
+    TlsServerContext context;
+    auto             loaded = context.load(options);
     EXPECT_TRUE(loaded.is_ok()) << (loaded.is_err() ? loaded.unwrap_err().to_string() : "");
     return context;
 }
 
 // 一对通过内存流自环完成握手的 TLS 连接：server 在独立线程 accept（阻塞内存流），
 // client 在当前线程 connect。client 失败时关闭写方向以解除 server 端阻塞。
-io::IoResult<std::pair<TlsStream, TlsStream>> handshake_pair(MemDuplex&                link,
-                                                             const std::string&       host,
-                                                             const TlsClientOptions&  client_options,
-                                                             const TlsServerContext& server_context)
-{
+io::IoResult<std::pair<TlsStream, TlsStream>> handshake_pair(MemDuplex& link, const std::string& host,
+                                                             const TlsClientOptions& client_options,
+                                                             const TlsServerContext& server_context) {
     std::promise<io::IoResult<TlsStream>> server_done;
     std::thread                           server_thread([&] {
         auto accepted = TlsStream::accept(server_context, link.b(), link.b());
@@ -84,8 +78,7 @@ io::IoResult<std::pair<TlsStream, TlsStream>> handshake_pair(MemDuplex&         
 }
 
 // client → server 单向数据往返断言（读循环直到收满）。
-void expect_transfer(TlsStream& sender, TlsStream& receiver, std::string_view payload)
-{
+void expect_transfer(TlsStream& sender, TlsStream& receiver, std::string_view payload) {
     auto sent = sender.write(reinterpret_cast<const u8*>(payload.data()), payload.size());
     ASSERT_TRUE(sent.is_ok()) << sent.unwrap_err().to_string();
     EXPECT_EQ(sent.unwrap(), payload.size());
@@ -101,11 +94,10 @@ void expect_transfer(TlsStream& sender, TlsStream& receiver, std::string_view pa
     EXPECT_EQ(received, payload);
 }
 
-TEST(TlsStreamTest, HandshakeAndBidirectionalEcho)
-{
-    auto            context = make_server_context();
-    MemDuplex       link;
-    auto            pair = handshake_pair(link, "localhost", trusted_client_options(), context);
+TEST(TlsStreamTest, HandshakeAndBidirectionalEcho) {
+    auto      context = make_server_context();
+    MemDuplex link;
+    auto      pair = handshake_pair(link, "localhost", trusted_client_options(), context);
     ASSERT_TRUE(pair.is_ok()) << pair.unwrap_err().to_string();
     auto secured           = std::move(pair).unwrap();
     auto& [client, server] = secured;
@@ -118,16 +110,15 @@ TEST(TlsStreamTest, HandshakeAndBidirectionalEcho)
     // 干净关闭：close_notify 之后对端读到数据末尾即 EOF(0)。
     auto closed = client.shutdown();
     ASSERT_TRUE(closed.is_ok()) << closed.unwrap_err().to_string();
-    u8 buffer[64];
+    u8   buffer[64];
     auto drained = server.read(buffer, sizeof(buffer));
     ASSERT_TRUE(drained.is_ok()) << drained.unwrap_err().to_string();
     EXPECT_EQ(drained.unwrap(), 0U);
 }
 
-TEST(TlsStreamTest, TransfersLargePayloadInFragments)
-{
-    auto        context = make_server_context();
-    MemDuplex   link;
+TEST(TlsStreamTest, TransfersLargePayloadInFragments) {
+    auto      context = make_server_context();
+    MemDuplex link;
     link.a().set_read_chunk(1024);   // 强制底层密文小片搬运，验证多次灌入与记录边界
     auto pair = handshake_pair(link, "localhost", trusted_client_options(), context);
     ASSERT_TRUE(pair.is_ok()) << pair.unwrap_err().to_string();
@@ -165,8 +156,7 @@ TEST(TlsStreamTest, TransfersLargePayloadInFragments)
     EXPECT_EQ(checksum, expected_checksum);
 }
 
-TEST(TlsStreamTest, RejectsHostnameMismatchByDefault)
-{
+TEST(TlsStreamTest, RejectsHostnameMismatchByDefault) {
     auto      context = make_server_context();
     MemDuplex link;
     // 证书 SAN 仅为 DNS:localhost；用别的主机名连接必须在默认校验下被拒绝。
@@ -177,8 +167,7 @@ TEST(TlsStreamTest, RejectsHostnameMismatchByDefault)
     EXPECT_NE(error.message().find("certificate"), std::string::npos) << error.message();
 }
 
-TEST(TlsStreamTest, RejectsUntrustedCertificateChain)
-{
+TEST(TlsStreamTest, RejectsUntrustedCertificateChain) {
     auto      context = make_server_context();
     MemDuplex link;
     // 信任了一个毫不相关的 CA：证书链验证必然失败。
@@ -191,10 +180,9 @@ TEST(TlsStreamTest, RejectsUntrustedCertificateChain)
     EXPECT_NE(error.message().find("certificate"), std::string::npos) << error.message();
 }
 
-TEST(TlsStreamTest, AllowsExplicitlyDisabledVerification)
-{
-    auto      context = make_server_context();
-    MemDuplex link;
+TEST(TlsStreamTest, AllowsExplicitlyDisabledVerification) {
+    auto             context = make_server_context();
+    MemDuplex        link;
     TlsClientOptions options;
     options.verify_peer = false;   // 显式 opt-out：高风险，仅测试使用
     auto pair           = handshake_pair(link, "anything.example.com", options, context);
@@ -203,8 +191,7 @@ TEST(TlsStreamTest, AllowsExplicitlyDisabledVerification)
     expect_transfer(secured.first, secured.second, "insecure but works");
 }
 
-TEST(TlsStreamTest, ReportsUncleanEofWhenPeerClosesWithoutCloseNotify)
-{
+TEST(TlsStreamTest, ReportsUncleanEofWhenPeerClosesWithoutCloseNotify) {
     auto      context = make_server_context();
     MemDuplex link;
     auto      pair = handshake_pair(link, "localhost", trusted_client_options(), context);
@@ -214,14 +201,13 @@ TEST(TlsStreamTest, ReportsUncleanEofWhenPeerClosesWithoutCloseNotify)
 
     // 模拟对端 TCP FIN 而未发 close_notify：读方应得到 UnexpectedEof 而非 EOF。
     link.a().shutdown_write();
-    u8  buffer[64];
+    u8   buffer[64];
     auto failed = server.read(buffer, sizeof(buffer));
     ASSERT_TRUE(failed.is_err());
     EXPECT_EQ(failed.unwrap_err().kind(), io::IoErrorKind::UnexpectedEof);
 }
 
-TEST(TlsStreamTest, PeerAbortDuringHandshakeSurfacesUncleanEof)
-{
+TEST(TlsStreamTest, PeerAbortDuringHandshakeSurfacesUncleanEof) {
     auto      context = make_server_context();
     MemDuplex link;
     // 对端在握手开始前就断开：client 的握手循环读到底层 EOF。
@@ -231,8 +217,7 @@ TEST(TlsStreamTest, PeerAbortDuringHandshakeSurfacesUncleanEof)
     EXPECT_EQ(client.unwrap_err().kind(), io::IoErrorKind::UnexpectedEof);
 }
 
-TEST(TlsStreamTest, CleanCloseNotifySurfacesAsEofAfterPendingData)
-{
+TEST(TlsStreamTest, CleanCloseNotifySurfacesAsEofAfterPendingData) {
     auto      context = make_server_context();
     MemDuplex link;
     auto      pair = handshake_pair(link, "localhost", trusted_client_options(), context);
@@ -244,30 +229,28 @@ TEST(TlsStreamTest, CleanCloseNotifySurfacesAsEofAfterPendingData)
     // close_notify 并表现为干净 EOF(0)，而不是 UnexpectedEof。
     ASSERT_TRUE(client.shutdown().is_ok());
 
-    u8 buffer[64];
+    u8   buffer[64];
     auto eof = server.read(buffer, sizeof(buffer));
     ASSERT_TRUE(eof.is_ok()) << eof.unwrap_err().to_string();
     EXPECT_EQ(eof.unwrap(), 0U);
 }
 
-TEST(TlsStreamTest, AlpnDefaultsToNoSelectionWithoutServerCallback)
-{
-    auto      context = make_server_context();
-    MemDuplex link;
-    TlsClientOptions options    = trusted_client_options();
-    options.alpn_protocols      = {"http/1.1"};
-    auto pair = handshake_pair(link, "localhost", options, context);
+TEST(TlsStreamTest, AlpnDefaultsToNoSelectionWithoutServerCallback) {
+    auto             context = make_server_context();
+    MemDuplex        link;
+    TlsClientOptions options = trusted_client_options();
+    options.alpn_protocols   = {"http/1.1"};
+    auto pair                = handshake_pair(link, "localhost", options, context);
     ASSERT_TRUE(pair.is_ok()) << pair.unwrap_err().to_string();
     EXPECT_FALSE(std::move(pair).unwrap().first.alpn_selected().has_value());
 }
 
-TEST(TlsStreamTest, ServerContextLoadRejectsMissingCertificate)
-{
+TEST(TlsStreamTest, ServerContextLoadRejectsMissingCertificate) {
     TlsServerOptions options;
     options.certificate_chain_file = asset("no_such_cert.pem");
     options.private_key_file       = asset("no_such_key.pem");
-    TlsServerContext               context;
-    auto                           loaded = context.load(options);
+    TlsServerContext context;
+    auto             loaded = context.load(options);
     ASSERT_TRUE(loaded.is_err());
     EXPECT_EQ(loaded.unwrap_err().kind(), io::IoErrorKind::InvalidInput);
 }
@@ -280,8 +263,7 @@ TEST(TlsStreamTest, ServerContextLoadRejectsMissingCertificate)
 // 未启用 OpenSSL 时只验证 stub 降级路径：connect/accept/load 均返回 Unsupported。
 namespace ca::net::test {
 
-TEST(TlsStreamTest, UnsupportedWithoutOpenssl)
-{
+TEST(TlsStreamTest, UnsupportedWithoutOpenssl) {
     ASSERT_FALSE(ca::net::tls_stream_supported());
 
     ca::net::TlsServerContext context;

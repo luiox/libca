@@ -13,43 +13,36 @@ using namespace ca::json;
 namespace {
 
 // 临时目录 RAII 守卫：每个用例独立目录，析构递归清理。
-class TempDirGuard
-{
+class TempDirGuard {
 public:
-    TempDirGuard()
-    {
+    TempDirGuard() {
         auto result = ca::fs::FileUtil::create_temp_directory("libca_json_kv_test_");
         if (result.is_ok()) {
             path_ = std::move(result.unwrap());
         }
     }
 
-    ~TempDirGuard()
-    {
+    ~TempDirGuard() {
         if (!path_.empty()) {
             ca::fs::FileUtil::remove_all(path_);
         }
     }
 
-    std::string file(const std::string& name) const
-    {
-        return ca::fs::PathUtil::join(path_, name);
-    }
+    std::string file(const std::string& name) const { return ca::fs::PathUtil::join(path_, name); }
 
 private:
     std::string path_;
 };
 
-}  // namespace
+}   // namespace
 
 // ============================================================================
 // 基本读写与 round-trip
 // ============================================================================
 
-TEST(KvStoreTest, SetGetAllTypes)
-{
+TEST(KvStoreTest, SetGetAllTypes) {
     TempDirGuard tmp;
-    KvStore store(tmp.file("store.json"));
+    KvStore      store(tmp.file("store.json"));
 
     store.set_string("name", "张三");
     store.set_int("age", 30);
@@ -66,10 +59,9 @@ TEST(KvStoreTest, SetGetAllTypes)
     EXPECT_EQ(store.len(), 4u);
 }
 
-TEST(KvStoreTest, SaveAndReloadRoundtrip)
-{
+TEST(KvStoreTest, SaveAndReloadRoundtrip) {
     TempDirGuard tmp;
-    auto path = tmp.file("roundtrip.json");
+    auto         path = tmp.file("roundtrip.json");
 
     KvStore store(path);
     store.set_string("名字", "值\"含\"转义");
@@ -94,10 +86,9 @@ TEST(KvStoreTest, SaveAndReloadRoundtrip)
     EXPECT_EQ(store2.path(), path);
 }
 
-TEST(KvStoreTest, SetOverwritesValueAndType)
-{
+TEST(KvStoreTest, SetOverwritesValueAndType) {
     TempDirGuard tmp;
-    KvStore store(tmp.file("overwrite.json"));
+    KvStore      store(tmp.file("overwrite.json"));
 
     store.set_int("k", 1);
     EXPECT_EQ(store.get_int("k", 0), 1);
@@ -115,10 +106,9 @@ TEST(KvStoreTest, SetOverwritesValueAndType)
 // 默认值语义
 // ============================================================================
 
-TEST(KvStoreTest, DefaultsOnMissingKey)
-{
+TEST(KvStoreTest, DefaultsOnMissingKey) {
     TempDirGuard tmp;
-    KvStore store(tmp.file("empty.json"));
+    KvStore      store(tmp.file("empty.json"));
 
     EXPECT_EQ(store.get_string("missing", "fallback"), "fallback");
     EXPECT_EQ(store.get_int("missing", 7), 7);
@@ -134,10 +124,9 @@ TEST(KvStoreTest, DefaultsOnMissingKey)
     EXPECT_EQ(store.len(), 0u);
 }
 
-TEST(KvStoreTest, TypeMismatchFallsBackToDefault)
-{
+TEST(KvStoreTest, TypeMismatchFallsBackToDefault) {
     TempDirGuard tmp;
-    KvStore store(tmp.file("typed.json"));
+    KvStore      store(tmp.file("typed.json"));
     store.set_string("s", "text");
     store.set_int("i", 5);
     store.set_bool("b", true);
@@ -159,10 +148,9 @@ TEST(KvStoreTest, TypeMismatchFallsBackToDefault)
 // load：缺文件 / 坏 JSON / 非 object 根 / 不支持的值类型
 // ============================================================================
 
-TEST(KvStoreTest, LoadMissingFileReturnsEmptyStore)
-{
+TEST(KvStoreTest, LoadMissingFileReturnsEmptyStore) {
     TempDirGuard tmp;
-    auto path = tmp.file("not_exist.json");
+    auto         path = tmp.file("not_exist.json");
 
     auto result = KvStore::load(path);
     ASSERT_TRUE(result.is_ok());
@@ -178,10 +166,9 @@ TEST(KvStoreTest, LoadMissingFileReturnsEmptyStore)
     EXPECT_EQ(std::move(reload).unwrap().get_int("first", 0), 1);
 }
 
-TEST(KvStoreTest, LoadInvalidJsonFails)
-{
+TEST(KvStoreTest, LoadInvalidJsonFails) {
     TempDirGuard tmp;
-    auto path = tmp.file("broken.json");
+    auto         path = tmp.file("broken.json");
     ASSERT_TRUE(ca::fs::FileUtil::write_text(path, "{ not valid json !!").is_ok());
 
     auto result = KvStore::load(path);
@@ -191,10 +178,9 @@ TEST(KvStoreTest, LoadInvalidJsonFails)
     EXPECT_FALSE(err.message.is_empty());
 }
 
-TEST(KvStoreTest, LoadNonObjectRootFails)
-{
+TEST(KvStoreTest, LoadNonObjectRootFails) {
     TempDirGuard tmp;
-    auto path = tmp.file("array_root.json");
+    auto         path = tmp.file("array_root.json");
     ASSERT_TRUE(ca::fs::FileUtil::write_text(path, "[1, 2, 3]").is_ok());
 
     auto result = KvStore::load(path);
@@ -202,22 +188,19 @@ TEST(KvStoreTest, LoadNonObjectRootFails)
     EXPECT_FALSE(std::move(result).unwrap_err().message.is_empty());
 }
 
-TEST(KvStoreTest, LoadUnsupportedValueTypeFails)
-{
+TEST(KvStoreTest, LoadUnsupportedValueTypeFails) {
     TempDirGuard tmp;
-    auto path = tmp.file("nested.json");
+    auto         path = tmp.file("nested.json");
     ASSERT_TRUE(ca::fs::FileUtil::write_text(path, R"({"ok": 1, "nested": {"a": 2}})").is_ok());
 
     auto result = KvStore::load(path);
     ASSERT_TRUE(result.is_err());
-    EXPECT_NE(std::move(result).unwrap_err().message.to_std_string().find("nested"),
-              std::string::npos);
+    EXPECT_NE(std::move(result).unwrap_err().message.to_std_string().find("nested"), std::string::npos);
 }
 
-TEST(KvStoreTest, LoadStripsUtf8Bom)
-{
+TEST(KvStoreTest, LoadStripsUtf8Bom) {
     TempDirGuard tmp;
-    auto path = tmp.file("bom.json");
+    auto         path = tmp.file("bom.json");
     ASSERT_TRUE(ca::fs::FileUtil::write_text(path, "\xEF\xBB\xBF{\"k\": \"v\"}").is_ok());
 
     auto result = KvStore::load(path);
@@ -229,16 +212,15 @@ TEST(KvStoreTest, LoadStripsUtf8Bom)
 // remove / save 后重读
 // ============================================================================
 
-TEST(KvStoreTest, RemovePersistsAfterSave)
-{
+TEST(KvStoreTest, RemovePersistsAfterSave) {
     TempDirGuard tmp;
-    auto path = tmp.file("remove.json");
+    auto         path = tmp.file("remove.json");
 
     KvStore store(path);
     store.set_string("a", "1");
     store.set_string("b", "2");
     ASSERT_TRUE(store.remove("a"));
-    EXPECT_FALSE(store.remove("a"));  // 再删返回 false
+    EXPECT_FALSE(store.remove("a"));   // 再删返回 false
     EXPECT_EQ(store.len(), 1u);
     ASSERT_TRUE(store.save().is_ok());
 
@@ -249,10 +231,9 @@ TEST(KvStoreTest, RemovePersistsAfterSave)
     EXPECT_EQ(store2.get_string("b", ""), "2");
 }
 
-TEST(KvStoreTest, DoubleRoundtripKeepsPrecision)
-{
+TEST(KvStoreTest, DoubleRoundtripKeepsPrecision) {
     TempDirGuard tmp;
-    auto path = tmp.file("precision.json");
+    auto         path = tmp.file("precision.json");
 
     KvStore store(path);
     store.set_double("v", 0.1);
@@ -275,13 +256,12 @@ TEST(KvStoreTest, DoubleRoundtripKeepsPrecision)
 // 线程安全冒烟：并发 set/get/save 不崩溃、最终一致
 // ============================================================================
 
-TEST(KvStoreTest, ConcurrentAccessSmoke)
-{
+TEST(KvStoreTest, ConcurrentAccessSmoke) {
     TempDirGuard tmp;
-    KvStore store(tmp.file("concurrent.json"));
+    KvStore      store(tmp.file("concurrent.json"));
 
     constexpr int kThreads = 4;
-    constexpr int kIters = 200;
+    constexpr int kIters   = 200;
 
     std::vector<std::thread> threads;
     for (int t = 0; t < kThreads; ++t) {

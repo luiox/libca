@@ -49,9 +49,9 @@ bool Utf8Twine::is_empty() const noexcept {
 
 usize Utf8Twine::child_bytes(const Child& c, Kind k) const noexcept {
     switch (k) {
-        case Kind::Ref:   return c.ref.byte_length();
-        case Kind::Twine: return c.twine ? c.twine->byte_length() : 0;
-        case Kind::Empty: return 0;
+    case Kind::Ref: return c.ref.byte_length();
+    case Kind::Twine: return c.twine ? c.twine->byte_length() : 0;
+    case Kind::Empty: return 0;
     }
     return 0;
 }
@@ -64,9 +64,15 @@ usize Utf8Twine::byte_length() const noexcept {
 
 void Utf8Twine::append_child(Utf8StringBuilder& b, const Child& c, Kind k) const {
     switch (k) {
-        case Kind::Ref:   if (!c.ref.is_empty()) b.append(c.ref); break;
-        case Kind::Twine: if (c.twine) c.twine->append_to(b);     break;
-        case Kind::Empty: break;
+    case Kind::Ref:
+        if (!c.ref.is_empty())
+            b.append(c.ref);
+        break;
+    case Kind::Twine:
+        if (c.twine)
+            c.twine->append_to(b);
+        break;
+    case Kind::Empty: break;
     }
 }
 
@@ -101,4 +107,4 @@ Utf8StringPooledPtr Utf8Twine::materialize(Utf8StringPool& pool) const {
     return pool.intern(s.ref());
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

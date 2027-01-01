@@ -47,19 +47,19 @@ public:
     /// @brief 从 std::chrono::system_clock::time_point 构造时间戳。
     /// @pre duration_cast 的中间运算及纳秒结果须可表示；浮点 Rep 须有限。
     template<typename DurationT>
-    static constexpr Timestamp from_time_point(
-        std::chrono::time_point<std::chrono::system_clock, DurationT> value) noexcept {
+    static constexpr Timestamp
+    from_time_point(std::chrono::time_point<std::chrono::system_clock, DurationT> value) noexcept {
         const auto since_epoch = std::chrono::duration_cast<std::chrono::nanoseconds>(value.time_since_epoch());
         return Timestamp(since_epoch.count());
     }
 
     /// @brief 从整数 system_clock time_point 构造，超出 i64 纳秒范围返回 nullopt。
     /// @details Rep 限制、亚纳秒截断与 Duration::checked_from_chrono 一致。
-    template<typename DurationT,
-             std::enable_if_t<std::is_integral_v<typename DurationT::rep> &&
-                                  (sizeof(typename DurationT::rep) <= sizeof(ca::u64)), ca::i32> = 0>
-    static constexpr std::optional<Timestamp> checked_from_time_point(
-        std::chrono::time_point<std::chrono::system_clock, DurationT> value) noexcept {
+    template<typename DurationT, std::enable_if_t<std::is_integral_v<typename DurationT::rep> &&
+                                                      (sizeof(typename DurationT::rep) <= sizeof(ca::u64)),
+                                                  ca::i32> = 0>
+    static constexpr std::optional<Timestamp>
+    checked_from_time_point(std::chrono::time_point<std::chrono::system_clock, DurationT> value) noexcept {
         const auto duration = Duration::checked_from_chrono(value.time_since_epoch());
         if (!duration) {
             return std::nullopt;
@@ -75,20 +75,16 @@ public:
     constexpr ca::i64 unix_seconds() const noexcept { return nanoseconds_ / 1000000000; }
     /// @brief Unix epoch 毫秒索引，向负无穷取整。epoch 前不足一毫秒时返回 -1。
     /// @see doc:time-design-negative-epoch
-    constexpr ca::i64 unix_milliseconds_floor() const noexcept {
-        return floor_units(1000000);
-    }
+    constexpr ca::i64 unix_milliseconds_floor() const noexcept { return floor_units(1000000); }
     /// @brief Unix epoch 秒索引，向负无穷取整。epoch 前不足一秒时返回 -1。
     /// @see doc:time-design-negative-epoch
-    constexpr ca::i64 unix_seconds_floor() const noexcept {
-        return floor_units(1000000000);
-    }
+    constexpr ca::i64 unix_seconds_floor() const noexcept { return floor_units(1000000000); }
 
     /// @brief 转换为 std::chrono::system_clock::time_point。
     /// @pre duration_cast 的中间运算及目标 system_clock::duration 的计数须可表示。
     constexpr std::chrono::system_clock::time_point to_time_point() const noexcept {
-        const auto duration = std::chrono::duration_cast<std::chrono::system_clock::duration>(
-            std::chrono::nanoseconds(nanoseconds_));
+        const auto duration =
+            std::chrono::duration_cast<std::chrono::system_clock::duration>(std::chrono::nanoseconds(nanoseconds_));
         return std::chrono::system_clock::time_point(duration);
     }
 
@@ -147,7 +143,8 @@ public:
     constexpr bool operator>=(Timestamp other) const noexcept { return nanoseconds_ >= other.nanoseconds_; }
 
 private:
-    explicit constexpr Timestamp(ca::i64 nanoseconds) noexcept : nanoseconds_(nanoseconds) {}
+    explicit constexpr Timestamp(ca::i64 nanoseconds) noexcept
+        : nanoseconds_(nanoseconds) {}
 
     constexpr ca::i64 floor_units(ca::i64 scale) const noexcept {
         const ca::i64 truncated = nanoseconds_ / scale;
@@ -157,4 +154,4 @@ private:
     ca::i64 nanoseconds_{0};
 };
 
-}  // namespace ca::time
+}   // namespace ca::time

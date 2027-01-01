@@ -14,33 +14,28 @@ namespace ca::str {
 // detect_bom：各类型命中
 // ============================================================================
 
-TEST(BomTest, DetectsUtf8)
-{
+TEST(BomTest, DetectsUtf8) {
     EXPECT_EQ(detect_bom("\xEF\xBB\xBFhello"sv), BomType::Utf8);
     // 恰好只有完整 BOM
     EXPECT_EQ(detect_bom("\xEF\xBB\xBF"sv), BomType::Utf8);
 }
 
-TEST(BomTest, DetectsUtf16Le)
-{
+TEST(BomTest, DetectsUtf16Le) {
     EXPECT_EQ(detect_bom("\xFF\xFEh\x00i\x00"sv), BomType::Utf16Le);
     EXPECT_EQ(detect_bom("\xFF\xFE"sv), BomType::Utf16Le);
 }
 
-TEST(BomTest, DetectsUtf16Be)
-{
+TEST(BomTest, DetectsUtf16Be) {
     EXPECT_EQ(detect_bom("\xFE\xFF\x00h\x00i"sv), BomType::Utf16Be);
     EXPECT_EQ(detect_bom("\xFE\xFF"sv), BomType::Utf16Be);
 }
 
-TEST(BomTest, DetectsUtf32Le)
-{
+TEST(BomTest, DetectsUtf32Le) {
     EXPECT_EQ(detect_bom("\xFF\xFE\x00\x00h\x00\x00\x00"sv), BomType::Utf32Le);
     EXPECT_EQ(detect_bom("\xFF\xFE\x00\x00"sv), BomType::Utf32Le);
 }
 
-TEST(BomTest, DetectsUtf32Be)
-{
+TEST(BomTest, DetectsUtf32Be) {
     EXPECT_EQ(detect_bom("\x00\x00\xFE\xFF\x00\x00\x00h"sv), BomType::Utf32Be);
     EXPECT_EQ(detect_bom("\x00\x00\xFE\xFF"sv), BomType::Utf32Be);
 }
@@ -49,14 +44,12 @@ TEST(BomTest, DetectsUtf32Be)
 // detect_bom：前缀重叠判别与长度不足不误判
 // ============================================================================
 
-TEST(BomTest, Utf32LeWinsOverUtf16LePrefix)
-{
+TEST(BomTest, Utf32LeWinsOverUtf16LePrefix) {
     // FF FE 00 00 与 FF FE 前缀重叠，必须判为更长的 UTF-32LE。
     EXPECT_EQ(detect_bom("\xFF\xFE\x00\x00"sv), BomType::Utf32Le);
 }
 
-TEST(BomTest, TruncatedBomDoesNotOverMatch)
-{
+TEST(BomTest, TruncatedBomDoesNotOverMatch) {
     // FF FE 00 只有 3 字节：不能确认 UTF-32LE 的完整 4 字节序列，判回 UTF-16LE。
     EXPECT_EQ(detect_bom("\xFF\xFE\x00"sv), BomType::Utf16Le);
     // EF BB 只有 2 字节：不足完整 UTF-8 BOM，返回 None。
@@ -69,8 +62,7 @@ TEST(BomTest, TruncatedBomDoesNotOverMatch)
     EXPECT_EQ(detect_bom("\xEF"sv), BomType::None);
 }
 
-TEST(BomTest, NoBomCases)
-{
+TEST(BomTest, NoBomCases) {
     EXPECT_EQ(detect_bom(""sv), BomType::None);
     EXPECT_EQ(detect_bom("plain ascii"sv), BomType::None);
     EXPECT_EQ(detect_bom("{\"key\": 1}"sv), BomType::None);
@@ -82,8 +74,7 @@ TEST(BomTest, NoBomCases)
 // bom_byte_length
 // ============================================================================
 
-TEST(BomTest, ByteLengthPerType)
-{
+TEST(BomTest, ByteLengthPerType) {
     EXPECT_EQ(bom_byte_length(BomType::None), 0u);
     EXPECT_EQ(bom_byte_length(BomType::Utf8), 3u);
     EXPECT_EQ(bom_byte_length(BomType::Utf16Le), 2u);
@@ -96,28 +87,25 @@ TEST(BomTest, ByteLengthPerType)
 // strip_bom
 // ============================================================================
 
-TEST(BomTest, StripRemovesBomOnly)
-{
+TEST(BomTest, StripRemovesBomOnly) {
     EXPECT_EQ(strip_bom("\xEF\xBB\xBFhello"sv), "hello"sv);
     EXPECT_EQ(strip_bom("\xFF\xFEh\x00i\x00"sv), "h\x00i\x00"sv);
     EXPECT_EQ(strip_bom("\xFE\xFF\x00h\x00i"sv), "\x00h\x00i"sv);
     EXPECT_EQ(strip_bom("\x00\x00\xFE\xFF\x00\x00\x00h"sv), "\x00\x00\x00h"sv);
 }
 
-TEST(BomTest, StripWithoutBomReturnsInputUnchanged)
-{
-    std::string_view input = "no bom here";
+TEST(BomTest, StripWithoutBomReturnsInputUnchanged) {
+    std::string_view input    = "no bom here";
     std::string_view stripped = strip_bom(input);
     EXPECT_EQ(stripped, input);
-    EXPECT_EQ(stripped.data(), input.data());  // 零拷贝：同一底层指针
+    EXPECT_EQ(stripped.data(), input.data());   // 零拷贝：同一底层指针
     EXPECT_EQ(strip_bom(""sv), ""sv);
-    EXPECT_EQ(strip_bom("\xEF\xBB"sv), "\xEF\xBB"sv);  // 截断 BOM 原样保留
+    EXPECT_EQ(strip_bom("\xEF\xBB"sv), "\xEF\xBB"sv);   // 截断 BOM 原样保留
 }
 
-TEST(BomTest, StripOnlyBomYieldsEmpty)
-{
+TEST(BomTest, StripOnlyBomYieldsEmpty) {
     EXPECT_EQ(strip_bom("\xEF\xBB\xBF"sv), ""sv);
-    EXPECT_EQ(strip_bom("\xFF\xFE\x00\x00"sv), ""sv);  // UTF-32LE 全剥离
+    EXPECT_EQ(strip_bom("\xFF\xFE\x00\x00"sv), ""sv);   // UTF-32LE 全剥离
 }
 
-}  // namespace ca::str
+}   // namespace ca::str

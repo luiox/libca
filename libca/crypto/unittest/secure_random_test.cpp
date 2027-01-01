@@ -22,13 +22,13 @@ TEST(SecureRandomTest, ReturnsTheRequestedLength) {
 }
 
 TEST(SecureRandomTest, FillsTheBufferWithFreshBytes) {
-    constexpr ca::usize SIZE = 32;
-    auto first_result = secure_random_bytes(SIZE);
-    auto second_result = secure_random_bytes(SIZE);
+    constexpr ca::usize SIZE          = 32;
+    auto                first_result  = secure_random_bytes(SIZE);
+    auto                second_result = secure_random_bytes(SIZE);
     ASSERT_TRUE(first_result.is_ok());
     ASSERT_TRUE(second_result.is_ok());
 
-    const auto first = first_result.unwrap();
+    const auto first  = first_result.unwrap();
     const auto second = second_result.unwrap();
     ASSERT_EQ(first.len(), SIZE);
     ASSERT_EQ(second.len(), SIZE);
@@ -39,4 +39,4 @@ TEST(SecureRandomTest, FillsTheBufferWithFreshBytes) {
     EXPECT_FALSE(std::equal(first.as_ptr(), first.as_ptr() + SIZE, second.as_ptr()));
 }
 
-}  // namespace ca::crypto
+}   // namespace ca::crypto

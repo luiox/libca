@@ -33,9 +33,9 @@ public:
     template<typename T, typename = std::enable_if_t<!std::is_same_v<std::decay_t<T>, Any>>>
     Any(T&& value) {
         using Raw = std::decay_t<T>;
-        ptr_ = new Raw(std::forward<T>(value));
-        tag_ = type_id<Raw>();
-        dtor_ = [](void* p) { delete static_cast<Raw*>(p); };
+        ptr_      = new Raw(std::forward<T>(value));
+        tag_      = type_id<Raw>();
+        dtor_     = [](void* p) { delete static_cast<Raw*>(p); };
         if constexpr (std::is_copy_constructible_v<Raw>) {
             copy_ = [](const void* p) -> void* { return new Raw(*static_cast<const Raw*>(p)); };
         }
@@ -44,8 +44,8 @@ public:
     /// 拷贝构造：可拷贝值会复制；仅移动值复制后为空 Any。
     Any(const Any& other) {
         if (other.ptr_ && other.copy_) {
-            ptr_ = other.copy_(other.ptr_);
-            tag_ = other.tag_;
+            ptr_  = other.copy_(other.ptr_);
+            tag_  = other.tag_;
             dtor_ = other.dtor_;
             copy_ = other.copy_;
         }
@@ -75,8 +75,8 @@ public:
     void reset() noexcept {
         if (ptr_ && dtor_) {
             dtor_(ptr_);
-            ptr_ = nullptr;
-            tag_ = nullptr;
+            ptr_  = nullptr;
+            tag_  = nullptr;
             dtor_ = nullptr;
             copy_ = nullptr;
         }
@@ -94,14 +94,16 @@ public:
     /// @brief 类型匹配则返回指针，否则返回 nullptr。取值的安全方式。
     template<typename T>
     std::decay_t<T>* as() noexcept {
-        if (tag_ != type_id<std::decay_t<T>>()) return nullptr;
+        if (tag_ != type_id<std::decay_t<T>>())
+            return nullptr;
         return static_cast<std::decay_t<T>*>(ptr_);
     }
 
     /// @copydoc as()
     template<typename T>
     const std::decay_t<T>* as() const noexcept {
-        if (tag_ != type_id<std::decay_t<T>>()) return nullptr;
+        if (tag_ != type_id<std::decay_t<T>>())
+            return nullptr;
         return static_cast<const std::decay_t<T>*>(ptr_);
     }
 
@@ -129,10 +131,10 @@ private:
         swap(copy_, other.copy_);
     }
 
-    void* ptr_ = nullptr;
-    const void* tag_ = nullptr;
-    void (*dtor_)(void*) = nullptr;
+    void*       ptr_            = nullptr;
+    const void* tag_            = nullptr;
+    void (*dtor_)(void*)        = nullptr;
     void* (*copy_)(const void*) = nullptr;
 };
 
-} // namespace ca::core
+}   // namespace ca::core

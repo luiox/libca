@@ -6,13 +6,17 @@
 #include <string>
 #include <utility>
 
-namespace ca::core { namespace test {
+namespace ca::core {
+namespace test {
 
 using namespace testing;
 
 namespace {
-    struct Point { i32 x; i32 y; };
-}
+struct Point {
+    i32 x;
+    i32 y;
+};
+}   // namespace
 
 TEST(AnyTest, DefaultConstructed) {
     Any a;
@@ -35,13 +39,13 @@ TEST(AnyTest, HoldString) {
 }
 
 TEST(AnyTest, CastWrite) {
-    Any a = 10;
+    Any a         = 10;
     a.cast<int>() = 99;
     EXPECT_EQ(a.cast<int>(), 99);
 }
 
 TEST(AnyTest, AsOk) {
-    Any a = 42;
+    Any   a = 42;
     auto* p = a.as<int>();
     ASSERT_NE(p, nullptr);
     EXPECT_EQ(*p, 42);
@@ -58,7 +62,7 @@ TEST(AnyTest, AsEmpty) {
 }
 
 TEST(AnyTest, AsConst) {
-    const Any a = 42;
+    const Any  a = 42;
     const int* p = a.as<int>();
     ASSERT_NE(p, nullptr);
     EXPECT_EQ(*p, 42);
@@ -89,7 +93,7 @@ TEST(AnyTest, MoveConstruct) {
 TEST(AnyTest, CopyAssign) {
     Any a = 42;
     Any b = std::string("world");
-    b = a;
+    b     = a;
     EXPECT_TRUE(b.is<int>());
     EXPECT_EQ(b.cast<int>(), 42);
     EXPECT_TRUE(a.is<int>());
@@ -98,7 +102,7 @@ TEST(AnyTest, CopyAssign) {
 TEST(AnyTest, MoveAssign) {
     Any a = 42;
     Any b = std::string("world");
-    b = std::move(a);
+    b     = std::move(a);
     EXPECT_FALSE(a.has_value());
     EXPECT_TRUE(b.is<int>());
     EXPECT_EQ(b.cast<int>(), 42);
@@ -138,8 +142,8 @@ TEST(AnyTest, MoveOnlyCopyYieldsEmpty) {
 }
 
 TEST(AnyTest, TypeTagStable) {
-    auto id_int = type_id<int>();
-    auto id_int2 = type_id<int>();
+    auto id_int    = type_id<int>();
+    auto id_int2   = type_id<int>();
     auto id_double = type_id<double>();
     EXPECT_EQ(id_int, id_int2);
     EXPECT_NE(id_int, id_double);
@@ -147,9 +151,10 @@ TEST(AnyTest, TypeTagStable) {
 
 TEST(AnyTest, SelfAssignment) {
     Any a = 42;
-    a = a;
+    a     = a;
     EXPECT_TRUE(a.is<int>());
     EXPECT_EQ(a.cast<int>(), 42);
 }
 
-}} // namespace ca::core::test
+}   // namespace test
+}   // namespace ca::core

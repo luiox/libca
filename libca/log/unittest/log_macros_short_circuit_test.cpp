@@ -24,33 +24,33 @@ namespace ca::log::test {
 
 // lambda / 探测对象构造计数（各用例独立变量）。
 // 流式输出与 fmt 格式化渲染计数（全局，便于在 fmt 特化内递增）。
-int g_probe_stream_count  = 0;
-int g_probe_format_count  = 0;
+int g_probe_stream_count = 0;
+int g_probe_format_count = 0;
 
 /// @brief 探测对象：构造即计数，附带 operator<< 供流式路径探测。
-class Probe
-{
+class Probe {
 public:
-    explicit Probe(int* constructed) : constructed_(constructed) { ++(*constructed_); }
+    explicit Probe(int* constructed)
+        : constructed_(constructed) {
+        ++(*constructed_);
+    }
 
     int* constructed_;
 };
 
-std::ostream& operator<<(std::ostream& out, const Probe& /*probe*/)
-{
+std::ostream& operator<<(std::ostream& out, const Probe& /*probe*/) {
     ++g_probe_stream_count;
     out << "probe";
     return out;
 }
 
-}  // namespace ca::log::test
+}   // namespace ca::log::test
 
 // fmt 渲染探测：formatter 只有在真正格式化时才被调起。显式特化必须位于 fmt 命名空间。
-template <> struct fmt::formatter<ca::log::test::Probe> : fmt::formatter<std::string_view>
-{
-    template <typename FormatContext>
-    auto format(const ca::log::test::Probe& probe, FormatContext& context) const
-    {
+template<>
+struct fmt::formatter<ca::log::test::Probe> : fmt::formatter<std::string_view> {
+    template<typename FormatContext>
+    auto format(const ca::log::test::Probe& probe, FormatContext& context) const {
         ++ca::log::test::g_probe_format_count;
         return fmt::formatter<std::string_view>::format("probe", context);
     }
@@ -60,22 +60,19 @@ namespace ca::log::test {
 namespace {
 
 // RAII 清理 registry，避免用例间污染。
-class RegistryGuard
-{
+class RegistryGuard {
 public:
     ~RegistryGuard() { LoggerRegistry::clear(); }
 };
 
-void reset_probe_counters(int* constructed)
-{
-    *constructed          = 0;
-    g_probe_stream_count  = 0;
-    g_probe_format_count  = 0;
+void reset_probe_counters(int* constructed) {
+    *constructed         = 0;
+    g_probe_stream_count = 0;
+    g_probe_format_count = 0;
 }
 
 // 注册一个级别为 level 的 default target。
-void register_logger_with_level(Level level)
-{
+void register_logger_with_level(Level level) {
     auto backend = std::make_shared<CaptureBackend>();
     auto logger  = std::make_shared<Logger>(backend);
     logger->set_level(level);
@@ -83,41 +80,46 @@ void register_logger_with_level(Level level)
 }
 
 // 运行期级别不满足（Info < Error_）：实参 lambda 不得被调用。
-TEST(LogMacroShortCircuitTest, RuntimeDisabledLevelSkipsLambdaEvaluation)
-{
+TEST(LogMacroShortCircuitTest, RuntimeDisabledLevelSkipsLambdaEvaluation) {
     RegistryGuard guard;
     register_logger_with_level(Level::Error_);
 
     int eval_count = 0;
-    CA_LOG_INFO("eager {}", [&eval_count] { ++eval_count; return 42; }());
+    CA_LOG_INFO("eager {}", [&eval_count] {
+        ++eval_count;
+        return 42;
+    }());
 
     EXPECT_EQ(eval_count, 0);
 }
 
 // 未注册 target：LoggerRegistry::get 返回 nullptr，同样必须短路。
-TEST(LogMacroShortCircuitTest, UnregisteredTargetSkipsLambdaEvaluation)
-{
+TEST(LogMacroShortCircuitTest, UnregisteredTargetSkipsLambdaEvaluation) {
     RegistryGuard guard;
 
     int eval_count = 0;
-    CA_LOG_CRITICAL("nobody home {}", [&eval_count] { ++eval_count; return 7; }());
+    CA_LOG_CRITICAL("nobody home {}", [&eval_count] {
+        ++eval_count;
+        return 7;
+    }());
 
     EXPECT_EQ(eval_count, 0);
 }
 
 // 编译期被裁剪的级别（默认 CA_COMPILE_LOG_LEVEL=2 即 Info，Trace/Debug 不生成调用）：
 // 实参零求值，该行为由 if constexpr 固有保证，此处测试固化之，防止未来改造回退。
-TEST(LogMacroShortCircuitTest, CompileTimeDisabledLevelSkipsLambdaEvaluation)
-{
+TEST(LogMacroShortCircuitTest, CompileTimeDisabledLevelSkipsLambdaEvaluation) {
     int eval_count = 0;
-    CA_LOG_TRACE("compile-time disabled {}", [&eval_count] { ++eval_count; return 1; }());
+    CA_LOG_TRACE("compile-time disabled {}", [&eval_count] {
+        ++eval_count;
+        return 1;
+    }());
 
     EXPECT_EQ(eval_count, 0);
 }
 
 // 探测对象：运行期级别不满足时，对象构造、operator<<、fmt 渲染均不发生。
-TEST(LogMacroShortCircuitTest, RuntimeDisabledLevelSkipsProbeObject)
-{
+TEST(LogMacroShortCircuitTest, RuntimeDisabledLevelSkipsProbeObject) {
     RegistryGuard guard;
     register_logger_with_level(Level::Critical);
 
@@ -132,8 +134,7 @@ TEST(LogMacroShortCircuitTest, RuntimeDisabledLevelSkipsProbeObject)
 
 // 自证探测装置有效：级别放行时三路计数器都会真实工作。
 // 注意 fmt 走 formatter 而不走 operator<<，故 stream 计数仅在直接流式输出时递增。
-TEST(LogMacroShortCircuitTest, ProbeRigDetectsEvaluationWhenEnabled)
-{
+TEST(LogMacroShortCircuitTest, ProbeRigDetectsEvaluationWhenEnabled) {
     RegistryGuard guard;
     register_logger_with_level(Level::Trace);
 
@@ -153,13 +154,12 @@ TEST(LogMacroShortCircuitTest, ProbeRigDetectsEvaluationWhenEnabled)
 }
 
 // target 表达式只求值一次：宏内暂存后供 registry 查找与分发两处使用（防回归）。
-TEST(LogMacroShortCircuitTest, TargetExpressionEvaluatedOnce)
-{
+TEST(LogMacroShortCircuitTest, TargetExpressionEvaluatedOnce) {
     RegistryGuard guard;
     register_logger_with_level(Level::Trace);
 
-    int target_calls = 0;
-    auto target_name = [&target_calls] {
+    int  target_calls = 0;
+    auto target_name  = [&target_calls] {
         ++target_calls;
         return "default";
     };
@@ -169,5 +169,5 @@ TEST(LogMacroShortCircuitTest, TargetExpressionEvaluatedOnce)
     EXPECT_EQ(target_calls, 1);
 }
 
-}  // namespace
-}  // namespace ca::log::test
+}   // namespace
+}   // namespace ca::log::test

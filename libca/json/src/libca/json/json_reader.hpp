@@ -33,18 +33,16 @@ public:
     /// @note 重复 key 语义：对象内出现同名 key 时，**保序保留全部**成员，不做去重，
     ///       `JsonValue::find()` 返回首个匹配。RFC 8259 未规定重复 key 处理，本库选择
     ///       首个优先且不丢弃后续副本。（此前实现为后者覆盖前者，为消除 O(n^2) 装配已调整。）
-    static ca::Result<JsonDocument, ParseError> read(
-        const ca::str::Utf8StringRef& input,
-        const JsonReaderOptions& options = JsonReaderOptions());
+    static ca::Result<JsonDocument, ParseError> read(const ca::str::Utf8StringRef& input,
+                                                     const JsonReaderOptions&      options = JsonReaderOptions());
 
     /// @brief 从文件解析 JSON 为 JsonDocument。
     /// @param path 文件路径。
     /// @param options 解析选项。
     /// @return 成功返回 JsonDocument；打开失败或格式错误返回 ParseError。
     /// @note 重复 key 语义同 read()：保序保留全部，find() 返回首个。
-    static ca::Result<JsonDocument, ParseError> read_file(
-        const ca::str::Utf8StringRef& path,
-        const JsonReaderOptions& options = JsonReaderOptions());
+    static ca::Result<JsonDocument, ParseError> read_file(const ca::str::Utf8StringRef& path,
+                                                          const JsonReaderOptions&      options = JsonReaderOptions());
 };
 
-}  // namespace ca::json
+}   // namespace ca::json
